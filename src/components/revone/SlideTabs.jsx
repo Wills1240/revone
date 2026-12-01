@@ -1,11 +1,11 @@
 // Onglets glissants et changement de contenu (grammaire de mouvement Hotelis, aux couleurs REVONE).
 //
 // TabBar    : un plateau, une pastille or qui glisse d'un onglet à l'autre avec la courbe iOS (560 ms).
-// SlideSwitch : au changement, l'ancien contenu s'efface rapidement en glissant à l'opposé, puis le nouveau arrive du
-//               côté de son onglet, ses cartes montant en cascade. Les deux ne se chevauchent pas visuellement.
+// SlideSwitch : au changement, l'ancien contenu s'efface rapidement en glissant à l'opposé, puis le nouveau glisse
+//               depuis le côté de son onglet. Mouvement purement horizontal, sans chevauchement visible.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { IOS_EASE, useReveal } from "@/hooks/useReveal";
+const IOS_EASE = "cubic-bezier(0.32, 0.72, 0, 1)"; // courbe iOS (Hotelis)
 
 const LEAVE_MS = 300;
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -134,7 +134,6 @@ export function SlidePanel({ leaving, dir, animateIn, children, className = "" }
     );
     return () => leave.cancel(); // un panneau qui revient avant la fin de sa sortie doit réapparaître
   }, [leaving, dir]);
-  useReveal(ref, animateIn && !leaving, 1000, 110);
   return (
     <div ref={ref} className={`${leaving ? "pointer-events-none absolute inset-x-0 top-0" : ""} ${className}`} aria-hidden={leaving || undefined} inert={leaving ? "" : undefined}>
       {children}

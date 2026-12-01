@@ -38,7 +38,7 @@ export default function Topbar({ initials = "◈", incidents = 0, requests = 0, 
   }, [open]);
 
   return (
-    <header className="rv-topbar animate-fade-in-down" style={{ height: 58 }}>
+    <header className="rv-topbar" style={{ height: 58 }}>
       <div className="h-full pl-4 pr-3 md:pl-5 flex items-center gap-3 md:gap-5">
         <Logo size={20} to="/dashboard" />
 

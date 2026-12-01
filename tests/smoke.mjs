@@ -74,6 +74,8 @@ try {
   ok('profil d\'inscription enregistré avec préférences de notification', r.data.length === 1 && r.data[0].company === 'Raven' && r.data[0].notify_first_view === true);
   r = await api('GET', '/api/auth/me', { token: T }); ok('me', r.data.user.email === 'owner@test.com');
   r = await api('GET', '/api/auth/me'); ok('me sans jeton : 401', r.status === 401);
+  r = await api('GET', '/api/auth/session'); ok('état de session sans erreur pour un visiteur', r.status === 200 && r.data.user === null);
+  r = await api('GET', '/api/auth/session', { token: T }); ok('état de session pour un connecté', r.data.user?.id === owner.id);
   await api('POST', '/api/auth/register', { body: { email: 'other@test.com', password: 'Str0ng!Pass', first_name: 'O', last_name: 'T' } });
   r = await api('POST', '/api/auth/verify-otp', { body: { email: 'other@test.com', otpCode: await lastOtp() } });
   const T2 = r.data.access_token; const other = r.data.user;
@@ -128,6 +130,8 @@ try {
   ok('file_url externe refusé', r.status === 400);
   r = await ent('POST', 'TrackedFile', { token: T, body: { original_name: 'Contrat.pdf', display_name: 'Contrat.pdf', file_type: 'application/pdf', size_bytes: pdf.length, file_url: fileUrl } });
   ok('TrackedFile créé', r.status === 200); const file = r.data;
+  ok('empreinte du contenu fixée par le serveur (jamais par le client)', file.content_sha256 === crypto.createHash('sha256').update(pdf).digest('hex') && file.size_bytes === pdf.length);
+  r = await ent('POST', 'TrackedFile', { token: T2, body: { original_name: 'x.pdf', display_name: 'x.pdf', file_url: fileUrl } }); ok("rattacher le fichier importé d'un autre utilisateur : refusé", r.status === 400);
   r = await ent('GET', 'TrackedFile', { token: T2 }); ok('isolation : l\'autre utilisateur ne voit rien', r.data.length === 0);
   r = await ent('PUT', 'TrackedFile', { token: T2, id: file.id, body: { display_name: 'hack' } }); ok('modification par un tiers refusée', r.status === 404);
   r = await api('POST', `/api/files/${file.id}/fingerprint`, { token: T, body: { sequence: 'ABCDEFGH2345', map: [] } });
@@ -183,6 +187,7 @@ try {
   ok('aucun jeton dans l\'URL du fichier', !/[?&]vt=/.test(FURL) && FURL === `/api/public/links/${tk}/file`);
   ok('cookie de lecture HttpOnly, SameSite=Strict, limité au chemin du lien', !!VC && r.cookies.some((c) => c.startsWith('rv_viewer=') && /HttpOnly/i.test(c) && /SameSite=Strict/i.test(c) && c.includes(`Path=/api/public/links/${tk}`)));
   r = await api('GET', FURL, { cookie: VC }); ok('flux du fichier avec session', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
+  ok('PDF intégrable par le site uniquement (frame-ancestors self)', r.headers.get('content-security-policy') === "frame-ancestors 'self'");
   r = await api('GET', FURL); ok('flux du fichier sans session : 401', r.status === 401);
   r = await api('GET', FURL, { cookie: VC, headers: { 'User-Agent': 'Autre-Navigateur/1.0' } }); ok('session liée à l\'appareil : autre navigateur refusé', r.status === 401 && r.data.error.code === 'session_device_mismatch');
   r = await api('GET', FURL, { cookie: VC, headers: { Range: 'bytes=0-9' } }); ok('Range : 206', r.status === 206 && r.data.length === 10);

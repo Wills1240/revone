@@ -330,7 +330,8 @@
 }
 
 .animate-fade-in-down { animation: fadeInDown 0.3s ease forwards; }
-.animate-slide-up { animation: slideUp 0.4s ease forwards; opacity: 0; }
+/* Aucune apparition verticale : les pages et leurs blocs glissent uniquement à l'horizontale (grammaire Hotelis) */
+.animate-slide-up { animation: fadeIn 0.3s ease forwards; }
 .animate-fade-in { animation: fadeIn 0.3s ease forwards; }
 .animate-node-pulse { animation: nodePulse 2s ease-in-out infinite; }
 .animate-dot-pulse { animation: dotPulse 1.8s ease-in-out infinite; }
@@ -410,8 +411,6 @@
   }
   .rv-skip-link:focus { top: 12px; }
 
-  /* Bloc qui apparaît en cascade (listes, cartes) */
-  .rv-rise { animation: slideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 
 :where(a, button, input, select, textarea, [tabindex], summary):focus-visible {
@@ -453,4 +452,60 @@ html, body { overflow-x: clip; }
 .rv-card-press:active { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   .btn-primary:active, .btn-secondary:active, .btn-danger:active, .rv-press:active, .rv-card-press:hover, .rv-card-press:active { transform: none; }
+}
+
+/* ── Recherche (grammaire du nouveau site IFGBF, aux couleurs REVONE) ────────── */
+/* Le fond se floute, le champ en pilule s'ouvre depuis son centre, puis les rubriques apparaissent dans un panneau
+   détaché, en cascade de haut en bas. Fermeture : mouvement inverse, plus court. */
+.rv-search { position: fixed; inset: 0; z-index: 9000; display: grid; align-content: start; justify-items: center; gap: 12px; padding: 14vh 16px 24px; }
+.rv-search__backdrop { position: absolute; inset: 0; background: rgba(12, 11, 6, 0.55); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border: 0; cursor: default; }
+.rv-search.is-open .rv-search__backdrop { animation: rvSearchBgIn 0.7s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-search.is-closing .rv-search__backdrop { animation: rvSearchBgOut 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-search__box {
+  position: relative; display: flex; align-items: center; gap: 12px; width: min(680px, calc(100vw - 32px));
+  padding: 8px 10px 8px 22px; background: var(--bg-elevated); border-radius: 999px; color: var(--gold-dark);
+  box-shadow: 0 30px 80px rgba(10, 8, 0, 0.35), 0 0 0 1px rgba(201, 168, 76, 0.40);
+  transition: box-shadow 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.rv-search__box:focus-within { box-shadow: 0 30px 80px rgba(10, 8, 0, 0.35), 0 0 0 3px var(--gold); }
+.rv-search__box input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: transparent; font-family: var(--font-body); font-size: 16px; color: var(--text-primary); }
+.rv-search__box input::placeholder { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text-muted); }
+.rv-search__box input:focus-visible { outline: none; }
+.rv-search.is-open .rv-search__box { animation: rvSearchBoxIn 0.9s cubic-bezier(0.22, 1.12, 0.36, 1) backwards; }
+.rv-search.is-closing .rv-search__box { animation: rvSearchBoxOut 0.42s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.rv-search.is-open .rv-search__box > * { animation: rvSearchFade 0.6s cubic-bezier(0.32, 0.72, 0, 1) 0.3s backwards; }
+
+/* Panneau des rubriques : détaché du champ, juste en dessous */
+.rv-search__panel {
+  position: relative; width: min(680px, calc(100vw - 32px)); max-height: 62vh; overflow-y: auto; padding: 8px;
+  background: var(--bg-elevated); border-radius: 22px; box-shadow: 0 30px 80px rgba(10, 8, 0, 0.30), 0 0 0 1px var(--rv-border);
+  overscroll-behavior: contain;
+}
+.rv-search.is-open .rv-search__panel { animation: rvSearchPanelIn 0.7s cubic-bezier(0.32, 0.72, 0, 1) 0.12s backwards; }
+.rv-search.is-closing .rv-search__panel { animation: rvSearchPanelOut 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.rv-search__group { padding: 10px 14px 6px; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+.rv-search__item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 14px; text-align: left; cursor: pointer;
+  color: var(--text-primary); transition: background 0.3s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.3s;
+}
+.rv-search__item[aria-selected="true"] { background: var(--gold-subtle); box-shadow: inset 3px 0 0 var(--gold); }
+.rv-search__item mark { background: transparent; color: var(--gold-dark); font-weight: 600; }
+/* Cascade de haut en bas : chaque rubrique descend en place, l'une après l'autre (délai fixé par sa position) */
+.rv-search__cascade { animation: rvSearchItemDown 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.rv-search__empty { margin: 0; padding: 22px; text-align: center; font-family: var(--font-body); font-size: 14px; color: var(--text-muted); }
+
+@keyframes rvSearchBgIn { from { opacity: 0; backdrop-filter: blur(0) saturate(100%); -webkit-backdrop-filter: blur(0) saturate(100%); } }
+@keyframes rvSearchBgOut { to { opacity: 0; backdrop-filter: blur(0) saturate(100%); -webkit-backdrop-filter: blur(0) saturate(100%); } }
+@keyframes rvSearchBoxIn {
+  0% { opacity: 0; transform: translateY(-38px) scale(0.84); clip-path: inset(0 40% 0 40% round 999px); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 999px); }
+}
+@keyframes rvSearchBoxOut { to { opacity: 0; transform: translateY(-22px) scale(0.92); clip-path: inset(0 34% 0 34% round 999px); } }
+@keyframes rvSearchFade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rvSearchPanelIn { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+@keyframes rvSearchPanelOut { to { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+@keyframes rvSearchItemDown { from { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rv-search *, .rv-search__backdrop, .rv-search__box, .rv-search__panel, .rv-search__cascade { animation: none !important; }
 }

@@ -100,7 +100,7 @@ export default function AuthenticatedLayout() {
       </div>
 
       {pendingInvites.length > 0 && (
-        <aside aria-label="Invitations de collaboration" className="fixed top-[76px] md:top-[118px] right-4 md:right-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in-down" style={{ background: "var(--bg-elevated)", border: "1px solid var(--gold)" }}>
+        <aside aria-label="Invitations de collaboration" className="fixed top-[76px] md:top-[118px] right-4 md:right-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in" style={{ background: "var(--bg-elevated)", border: "1px solid var(--gold)" }}>
           <div className="flex items-start gap-3">
             <div className="flex items-center justify-center flex-shrink-0" style={{ width: 32, height: 32, background: "var(--gold-subtle)", borderRadius: 16, color: "var(--gold-dark)" }}>
               <UserPlus size={16} aria-hidden />

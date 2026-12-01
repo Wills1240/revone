@@ -16,6 +16,19 @@ import ContactMessagesPanel from "@/components/admin/ContactMessagesPanel";
 import PaymentMethodsPanel from "@/components/admin/PaymentMethodsPanel";
 import AdminSecurityPanel from "@/components/admin/AdminSecurityPanel";
 import SmtpPanel from "@/components/admin/SmtpPanel";
+import PlatformPanel from "@/components/admin/PlatformPanel";
+import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
+import { formatBytes } from "@/lib/format";
+
+const ADMIN_TABS = [
+  { value: "users", label: "UTILISATEURS" },
+  { value: "platform", label: "PLATEFORME" },
+  { value: "securite", label: "SÉCURITÉ" },
+  { value: "config", label: "CONFIGURATION" },
+  { value: "payments", label: "PAIEMENT" },
+  { value: "smtp", label: "E-MAIL (SMTP)" },
+  { value: "messages", label: "MESSAGES" },
+];
 
 export default function Admin() {
   const { user, isLoadingAuth } = useAuth();
@@ -151,6 +164,7 @@ export default function Admin() {
 
 // ─── Tableau de bord administrateur ──────────────────────────────────────────
 function AdminDashboard({ onLock, onExpired }) {
+  const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -186,7 +200,7 @@ function AdminDashboard({ onLock, onExpired }) {
   async function changeRole(userId, newRole) {
     try {
       await db.entities.User.update(userId, { role: newRole });
-      toast.success(`◈ Rôle mis à jour : ${newRole}`);
+      toast.success(`Rôle mis à jour : ${newRole === "admin" ? "administrateur" : "utilisateur"}`);
       load();
     } catch (err) {
       toast.error(err?.message || "Erreur lors du changement de rôle");
@@ -196,7 +210,7 @@ function AdminDashboard({ onLock, onExpired }) {
   async function deleteUser(userId) {
     const ok = await confirmAction({
       title: "SUPPRIMER L'UTILISATEUR",
-      message: "Cet utilisateur sera définitivement supprimé de la plateforme.",
+      message: "Ce compte et toutes ses données (fichiers, liens, journaux) seront définitivement supprimés.",
       detail: "Cette action est irréversible.",
       confirmLabel: "SUPPRIMER",
       variant: "danger",
@@ -204,7 +218,7 @@ function AdminDashboard({ onLock, onExpired }) {
     if (!ok) return;
     try {
       await db.entities.User.delete(userId);
-      toast.success("◈ Utilisateur supprimé");
+      toast.success("Utilisateur supprimé avec toutes ses données");
       load();
     } catch (err) {
       toast.error(err?.message || "Erreur lors de la suppression");
@@ -219,8 +233,8 @@ function AdminDashboard({ onLock, onExpired }) {
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
       {/* Header */}
-      <header className="sticky top-0 z-10 px-6 py-3 flex items-center justify-between"
-        style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--rv-border)" }}>
+      <div className="sticky top-0 z-10 rv-shell pt-2 md:pt-3">
+      <header className="rv-topbar px-5 flex items-center justify-between" style={{ height: 58 }}>
         <div className="flex items-center gap-3">
           <Logo size={20} to="/" />
           <span className="font-display text-[10px] uppercase tracking-[0.2em] px-3 py-1"
@@ -229,28 +243,26 @@ function AdminDashboard({ onLock, onExpired }) {
           </span>
         </div>
         <button onClick={onLock} className="btn-secondary" style={{ padding: "8px 14px" }}>
-          <Lock size={12} /> VERROUILLER
+          <span className="inline-flex items-center gap-2"><Lock size={12} aria-hidden /> VERROUILLER</span>
         </button>
       </header>
+      </div>
 
-      <div className="max-w-[1600px] mx-auto px-6 md:px-10 py-8 space-y-6">
+      <div className="rv-shell py-8 space-y-6">
         {/* Titre */}
         <div>
           <p className="label-tech mb-2">◈ ADMINISTRATION PLATEFORME</p>
           <h1 className="font-display text-[28px]" style={{ color: "var(--text-primary)" }}>CENTRE DE CONTRÔLE REVONE</h1>
         </div>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-2 flex-wrap mb-6">
-          <TabButton active={tab === "users"} onClick={() => setTab("users")} label="◈ UTILISATEURS" />
-          <TabButton active={tab === "securite"} onClick={() => setTab("securite")} label="◈ SÉCURITÉ" />
-          <TabButton active={tab === "config"} onClick={() => setTab("config")} label="◈ CONFIGURATION" />
-          <TabButton active={tab === "payments"} onClick={() => setTab("payments")} label="◈ PAIEMENT" />
-          <TabButton active={tab === "smtp"} onClick={() => setTab("smtp")} label="◈ E-MAIL (SMTP)" />
-          <TabButton active={tab === "messages"} onClick={() => setTab("messages")} label="◈ MESSAGES" />
+        {/* Onglets : plateau à pastille glissante, contenu glissant (grammaire Hotelis) */}
+        <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
+          <TabBar label="Sections de l'administration" value={tab} onChange={setTab} items={ADMIN_TABS} />
         </div>
 
-        {tab === "users" && (
+        <SlideSwitch value={tab} order={ADMIN_TABS.map((t) => t.value)} render={(current) => (
+        <div className="space-y-6">
+        {current === "users" && (
         <>
         {/* Statistiques globales */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -273,7 +285,7 @@ function AdminDashboard({ onLock, onExpired }) {
           <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--rv-border)" }}>
             <div className="flex items-center gap-2">
               <UserCog size={14} style={{ color: "var(--gold-dark)" }} />
-              <div className="label-tech">◈ GESTION DES UTILISATEURS — {users.length} INSCRITS</div>
+              <div className="label-tech">◈ GESTION DES UTILISATEURS : {users.length} INSCRIT{users.length > 1 ? "S" : ""}</div>
             </div>
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
@@ -294,7 +306,7 @@ function AdminDashboard({ onLock, onExpired }) {
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>── AUCUN UTILISATEUR ──</div>
+              <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>AUCUN UTILISATEUR</div>
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: "var(--rv-border)" }}>
@@ -309,7 +321,7 @@ function AdminDashboard({ onLock, onExpired }) {
                       {u.full_name || "Nom non renseigné"}
                     </div>
                     <div className="mt-0.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-                      {u.email} · Inscrit le {u.created_date ? new Date(u.created_date).toLocaleDateString("fr-FR") : "?"}
+                      {u.email}, inscrit le {u.created_date ? new Date(u.created_date).toLocaleDateString("fr-FR") : "?"}, {formatBytes(u.storage_used_bytes || 0)} stockés
                     </div>
                   </div>
                   {u.role === "admin" && (
@@ -319,6 +331,7 @@ function AdminDashboard({ onLock, onExpired }) {
                     </span>
                   )}
                   <select
+                    aria-label={`Rôle de ${u.email}`}
                     value={u.role || "user"}
                     onChange={(e) => changeRole(u.id, e.target.value)}
                     className="rv-input"
@@ -327,11 +340,13 @@ function AdminDashboard({ onLock, onExpired }) {
                     <option value="user">Utilisateur</option>
                     <option value="admin">Admin</option>
                   </select>
-                  <button onClick={() => deleteUser(u.id)} disabled={u.role === "admin"}
+                  <QuotaEditor user={u} onSaved={load} />
+                  <button onClick={() => deleteUser(u.id)} disabled={u.id === me?.id}
                     className="p-2 transition-colors hover:bg-[var(--crimson-bg)]"
-                    style={{ color: u.role === "admin" ? "var(--text-muted)" : "var(--crimson)", borderRadius: 3, cursor: u.role === "admin" ? "not-allowed" : "pointer" }}
-                    title={u.role === "admin" ? "Impossible de supprimer un admin" : "Supprimer"}>
-                    <Trash2 size={14} />
+                    style={{ color: u.id === me?.id ? "var(--text-muted)" : "var(--crimson)", borderRadius: 3, cursor: u.id === me?.id ? "not-allowed" : "pointer" }}
+                    aria-label={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : `Supprimer ${u.email}`}
+                    title={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : "Supprimer"}>
+                    <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
               ))}
@@ -344,7 +359,7 @@ function AdminDashboard({ onLock, onExpired }) {
           <div className="flex items-start gap-3">
             <Shield size={16} style={{ color: "var(--gold-dark)", flexShrink: 0, marginTop: 1 }} />
             <div>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>◈ CONFORMITÉ — LOI IVOIRIENNE</p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>◈ CONFORMITÉ : LOI IVOIRIENNE</p>
               <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 Toutes les actions effectuées depuis ce centre de contrôle sont soumises à la loi ivoirienne de protection des données personnelles (Loi n° 2013-450 du 19 juin 2013). Les données personnelles des utilisateurs ne doivent être consultées que dans le cadre strict de la gestion technique de la plateforme et de l'assistance aux utilisateurs.
               </p>
@@ -354,32 +369,42 @@ function AdminDashboard({ onLock, onExpired }) {
         </>
         )}
 
-        {tab === "securite" && <AdminSecurityPanel />}
+        {current === "platform" && <PlatformPanel />}
 
-        {tab === "config" && <SiteConfigPanel />}
+        {current === "securite" && <AdminSecurityPanel />}
 
-        {tab === "payments" && <PaymentMethodsPanel />}
+        {current === "config" && <SiteConfigPanel />}
 
-        {tab === "smtp" && <SmtpPanel />}
+        {current === "payments" && <PaymentMethodsPanel />}
 
-        {tab === "messages" && <ContactMessagesPanel />}
+        {current === "smtp" && <SmtpPanel />}
+
+        {current === "messages" && <ContactMessagesPanel />}
+        </div>
+        )} />
       </div>
     </div>
   );
 }
 
-function TabButton({ active, onClick, label }) {
+// Quota de stockage d'un utilisateur, en Mo (vide : valeur par défaut du serveur ; 0 : illimité)
+function QuotaEditor({ user, onSaved }) {
+  const [value, setValue] = useState(user.storage_quota_mb ?? "");
+  const [saving, setSaving] = useState(false);
+  const dirty = String(value) !== String(user.storage_quota_mb ?? "");
+  async function save() {
+    setSaving(true);
+    try { await db.admin.setQuota(user.id, value === "" ? null : Number(value)); toast.success("Quota enregistré"); onSaved?.(); }
+    catch (e) { toast.error(e.message); }
+    setSaving(false);
+  }
   return (
-    <button onClick={onClick}
-      className="font-display text-[11px] uppercase tracking-[0.1em] px-4 py-2 transition-colors"
-      style={{
-        background: active ? "var(--gold-subtle)" : "var(--bg-input)",
-        border: `1px solid ${active ? "var(--border-strong)" : "var(--border-input)"}`,
-        borderRadius: 3,
-        color: active ? "var(--gold-dark)" : "var(--text-muted)",
-      }}>
-      {label}
-    </button>
+    <div className="hidden lg:flex items-center gap-1">
+      <input type="number" min={0} inputMode="numeric" placeholder="Défaut" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Quota de ${user.email} en Mo`}
+        className="rv-input" style={{ width: 96, padding: "6px 8px", fontSize: 12 }} title="Quota en Mo (vide : défaut, 0 : illimité)" />
+      <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>Mo</span>
+      {dirty && <button onClick={save} disabled={saving} className="btn-secondary" style={{ padding: "5px 10px", fontSize: 11 }}>{saving ? "..." : "OK"}</button>}
+    </div>
   );
 }
 

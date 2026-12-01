@@ -1,104 +1,183 @@
-import { db } from '@/api/client';
+import { db, getMeta } from '@/api/client';
 
-import { useEffect, useRef, useState } from "react";
-
-import { FileText, Download, Shield, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { FileText, Download, Shield, Loader2, ShieldCheck, ShieldAlert, Activity, Link2, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
+import { useAuth } from "@/lib/AuthContext";
+import { useLiveRefresh } from "@/lib/realtime";
+import { PageSkeleton, ErrorState, EmptyState, Skeleton } from "@/components/revone/PageState";
+import { formatDateTime, formatBytes } from "@/lib/format";
 
+// Rapports de preuve : pour un document, vérification serveur de chaque chaîne de journal, puis émission d'un
+// rapport PDF certifié (empreinte du contenu, intégrité, ancrage externe, journal complet).
 export default function Reports() {
-  const [files, setFiles] = useState([]);
-  const [links, setLinks] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [selectedFile, setSelectedFile] = useState("");
+  const { user } = useAuth();
+  const [files, setFiles] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState("");
+  const [detail, setDetail] = useState(null); // { links, events, verifications }
+  const [detailLoading, setDetailLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const { me, allFileIds } = useCollaboratorFiles();
-  const meRef = useRef(me);
-  const allFileIdsRef = useRef(allFileIds);
-  useEffect(() => { meRef.current = me; allFileIdsRef.current = allFileIds; }, [me, allFileIds]);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const results = await Promise.allSettled([
-          db.entities.TrackedFile.list("-created_date"),
-          db.entities.ProtectedLink.filter({ file_id: { $in: allFileIdsRef.current || [] } }, { sort: "-created_date", limit: 500 }),
-          db.entities.TrackingEvent.list("-created_date", 500),
-        ]);
-        if (cancelled) return;
-        const allFiles = results[0].status === 'fulfilled' ? results[0].value : [];
-        const lRes = results[1].status === 'fulfilled' ? results[1].value : null;
-        const allLinks = lRes ? (Array.isArray(lRes) ? lRes : lRes.items || []) : [];
-        const allEvents = results[2].status === 'fulfilled' ? results[2].value : [];
+  const load = useCallback(async () => {
+    try {
+      const [f, links, events] = await Promise.all([
+        db.entities.TrackedFile.list("-created_date", 1000),
+        db.entities.ProtectedLink.count({ is_revoked: false }),
+        db.entities.TrackingEvent.count({}),
+      ]);
+      setFiles(f); setStats({ files: f.length, links, events }); setError(null);
+    } catch (e) { setError(e); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ["TrackedFile", "ProtectedLink", "TrackingEvent"]);
 
-        // Filter to only show owned or collaborated files
-        const fileIdSet = new Set(allFileIdsRef.current);
-        const userId = meRef.current?.id;
-        setFiles(allFiles.filter((f) => fileIdSet.has(f.id)));
-        setLinks(allLinks.filter((l) => fileIdSet.has(l.file_id) || (userId && l.created_by_id === userId)));
-        setEvents(allEvents.filter((e) => fileIdSet.has(e.file_id) || (userId && e.owner_id === userId)));
-      } catch (err) {
-        console.error('Reports load error:', err);
-      }
+  // Vérification du document choisi (recalcul serveur de chaque chaîne)
+  const inspect = useCallback(async (fileId) => {
+    if (!fileId) { setDetail(null); return; }
+    setDetailLoading(true);
+    try {
+      const [links, events] = await Promise.all([
+        db.entities.ProtectedLink.filter({ file_id: fileId }, { sort: "created_date", limit: 500 }),
+        db.entities.TrackingEvent.filter({ file_id: fileId }, { sort: "created_date", limit: 5000 }),
+      ]);
+      const verifications = await Promise.all(links.map((l) => db.links.verify(l.id).catch((e) => ({ ok: false, reason: e.message, count: 0 }))));
+      setDetail({ links, events, verifications });
+    } catch (e) {
+      toast.error(e.message || "Vérification impossible");
+      setDetail(null);
     }
-    load();
-    const interval = setInterval(load, 20000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [allFileIds.length > 0]);
+    setDetailLoading(false);
+  }, []);
+  useEffect(() => { inspect(selected); }, [selected, inspect]);
 
-  async function generate(fileId) {
-    const file = files.find((f) => f.id === fileId);
-    if (!file) return;
+  async function generate() {
+    const file = files.find((f) => f.id === selected);
+    if (!file || !detail) return;
     setGenerating(true);
-    const fileLinks = links.filter((l) => l.file_id === fileId);
-    const report = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>RevOne — Rapport ${file.display_name}</title>
-<style>body{font-family:Georgia,serif;max-width:800px;margin:40px auto;padding:0 24px;color:#1a1a1a;background:#f7f7f5}h1{font-size:26px;border-bottom:2px solid #c9a84c;padding-bottom:8px}h2{font-size:16px;text-transform:uppercase;letter-spacing:.08em;margin-top:32px;color:#5a5a5a}.meta{font-family:monospace;font-size:11px;color:#777;background:#fff;padding:12px;border-left:3px solid #c9a84c}</style></head><body>
-<h1>◈ RAPPORT DE TRAÇABILITÉ REVONE</h1>
-<div class="meta">Fichier : <b>${file.display_name}</b><br/>Émis le : ${new Date().toLocaleString("fr-FR")}</div>
-<h2>Liens de protection (${fileLinks.length})</h2>
-<p>${fileLinks.map(l => `Token: ${l.access_token.slice(0,8)}... — ${l.view_count} vues — ${l.is_revoked ? "Révoqué" : "Actif"}`).join("<br/>") || "Aucun"}</p>
-</body></html>`;
-    const blob = new Blob([report], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `revone-rapport-${file.display_name.replace(/\W+/g, "-")}.html`; a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Rapport généré");
+    try {
+      const [{ buildTraceReport }, meta] = await Promise.all([import("@/lib/reportPdf"), getMeta().catch(() => ({}))]);
+      const bytes = await buildTraceReport({ file, ...detail, author: user?.full_name ? `${user.full_name} (${user.email})` : user?.email, appVersion: meta.version });
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: `REVONE-rapport-${file.display_name.replace(/[^\p{L}\p{N}._-]+/gu, "-").slice(0, 80)}.pdf` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast.success("Rapport PDF généré");
+    } catch (e) {
+      console.error(e);
+      toast.error("Le rapport n'a pas pu être généré. Réessayez.");
+    }
     setGenerating(false);
   }
 
+  if (error && !files) return <ErrorState error={error} onRetry={load} />;
+  if (!files) return <PageSkeleton stats={3} rows={3} />;
+
+  const file = files.find((f) => f.id === selected);
+  const allOk = detail?.verifications.every((v) => v.ok);
   return (
     <div className="space-y-6">
-      <div><p className="label-tech mb-2">◈ DOCUMENTS CERTIFIÉS</p><h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RAPPORTS D'EXPERTISE</h1></div>
-      <div className="rv-card p-4 md:p-6">
-        <h2 className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>GÉNÉRER UN RAPPORT</h2>
-        <p className="font-body text-[12px] mb-5" style={{ color: "var(--text-secondary)" }}>Sélectionnez un fichier pour produire un rapport HTML certifié.</p>
-        <div className="flex gap-3 flex-wrap">
-          <select value={selectedFile} onChange={(e) => setSelectedFile(e.target.value)} className="flex-1 min-w-0 px-3 py-2 font-body text-[13px]"
-            style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", color: "var(--text-primary)", borderRadius: 3 }}>
-            <option value="">— Choisir un fichier —</option>
-            {files.map((f) => <option key={f.id} value={f.id}>{f.display_name}</option>)}
-          </select>
-          <button disabled={!selectedFile || generating} onClick={() => generate(selectedFile)} className="btn-primary inline-flex items-center gap-2" style={{ opacity: !selectedFile ? 0.5 : 1 }}>
-            {generating ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}<span>GÉNÉRER</span>
-          </button>
-        </div>
+      <div>
+        <p className="label-tech mb-2">◈ DOCUMENTS CERTIFIÉS</p>
+        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RAPPORTS DE PREUVE</h1>
+        <p className="font-body text-[13px] mt-2 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
+          Pour un document, REVONE recalcule l'intégrité de chaque journal de consultation, puis émet un rapport PDF opposable : empreinte du contenu, chaîne vérifiée, ancrage externe et liste complète des événements.
+        </p>
       </div>
+
       <div className="grid grid-cols-3 gap-3 md:gap-4">
-        <Stat label="FICHIERS" value={files.length} icon={<FileText size={16} />} />
-        <Stat label="LIENS ACTIFS" value={links.filter((l) => !l.is_revoked).length} icon={<Shield size={16} />} />
-        <Stat label="ÉVÉNEMENTS" value={events.length} icon={<Download size={16} />} />
+        <Stat label="DOCUMENTS" value={stats?.files ?? 0} icon={FileText} />
+        <Stat label="LIENS ACTIFS" value={stats?.links ?? 0} icon={Link2} />
+        <Stat label="ÉVÉNEMENTS JOURNALISÉS" value={stats?.events ?? 0} icon={Activity} />
       </div>
+
+      {files.length === 0 ? (
+        <EmptyState icon={FileText} title="AUCUN DOCUMENT" text="Importez et protégez un document : son rapport de preuve sera disponible ici." action={<a href="/files?action=upload" className="btn-primary inline-flex"><span>IMPORTER UN FICHIER</span></a>} />
+      ) : (
+        <div className="rv-card p-4 md:p-6">
+          <h2 className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>ÉMETTRE UN RAPPORT</h2>
+          <p className="font-body text-[12px] mb-4" style={{ color: "var(--text-secondary)" }}>Choisissez le document : la vérification démarre immédiatement.</p>
+          <div className="flex gap-3 flex-wrap items-end">
+            <div className="flex-1 min-w-[220px]">
+              <label htmlFor="rep-file" className="label-tech block mb-1">DOCUMENT</label>
+              <select id="rep-file" value={selected} onChange={(e) => setSelected(e.target.value)} className="rv-input">
+                <option value="">Choisir un document</option>
+                {files.map((f) => <option key={f.id} value={f.id}>{f.display_name}</option>)}
+              </select>
+            </div>
+            <button disabled={!detail || generating || detailLoading} onClick={generate} className="btn-primary inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-2">{generating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} GÉNÉRER LE PDF</span>
+            </button>
+          </div>
+
+          {selected && (
+            <div className="mt-6" aria-live="polite">
+              {detailLoading || !detail ? (
+                <div className="space-y-3" aria-busy="true"><Skeleton className="h-16 w-full" /><Skeleton className="h-24 w-full" /></div>
+              ) : (
+                <>
+                  <div className="p-4 flex items-start gap-3" style={{ background: allOk ? "var(--emerald-bg)" : "var(--crimson-bg)", border: `1px solid ${allOk ? "var(--emerald)" : "var(--crimson)"}`, borderRadius: 4 }}>
+                    {allOk ? <ShieldCheck size={20} style={{ color: "var(--emerald)" }} aria-hidden /> : <ShieldAlert size={20} style={{ color: "var(--crimson)" }} aria-hidden />}
+                    <div>
+                      <div className="font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: allOk ? "var(--emerald)" : "var(--crimson)" }}>
+                        {detail.links.length === 0 ? "AUCUN LIEN PROTÉGÉ" : allOk ? "JOURNAUX INTÈGRES" : "ALTÉRATION DÉTECTÉE"}
+                      </div>
+                      <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
+                        {detail.links.length} lien{detail.links.length > 1 ? "s" : ""} protégé{detail.links.length > 1 ? "s" : ""}, {detail.events.length} événement{detail.events.length > 1 ? "s" : ""}. {file?.size_bytes ? `Taille : ${formatBytes(file.size_bytes)}.` : ""}
+                      </p>
+                      {file?.content_sha256 && <HashLine label="Empreinte SHA-256 du contenu" value={file.content_sha256} />}
+                    </div>
+                  </div>
+                  {detail.links.length > 0 && (
+                    <ul className="mt-4 space-y-2">
+                      {detail.links.map((l, i) => {
+                        const v = detail.verifications[i];
+                        return (
+                          <li key={l.id} className="p-3 flex items-start gap-3 flex-wrap" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+                            <Shield size={16} style={{ color: v.ok ? "var(--emerald)" : "var(--crimson)", marginTop: 2 }} aria-hidden />
+                            <div className="flex-1 min-w-0">
+                              <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{l.config?.recipient_email || "Tout détenteur du lien et du code"}</div>
+                              <div className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
+                                Créé le {formatDateTime(l.created_date)}, {l.view_count || 0} consultation{(l.view_count || 0) > 1 ? "s" : ""}{l.is_revoked ? ", révoqué" : ""}
+                              </div>
+                              <div className="font-body text-[12px] mt-1" style={{ color: v.ok ? "var(--emerald)" : "var(--crimson)" }}>
+                                {v.ok ? `Journal intègre : ${v.count} événement${v.count > 1 ? "s" : ""} vérifié${v.count > 1 ? "s" : ""}${v.anchored ? `, ancré hors serveur (n° ${v.anchored.anchor_id})` : ""}.` : `Journal altéré${v.broken_at ? ` à l'événement ${v.broken_at}` : ""} : ${v.reason}`}
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function Stat({ label, value, icon }) {
+function HashLine({ label, value }) {
+  return (
+    <div className="mt-2 flex items-center gap-2 flex-wrap">
+      <span className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{label} :</span>
+      <code className="text-[12px] px-1.5 py-0.5" style={{ fontFamily: "ui-monospace, Consolas, monospace", background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-primary)" }}>{value.slice(0, 16)}</code>
+      <button type="button" className="rv-iconbtn" style={{ width: 28, height: 28 }} aria-label="Copier l'empreinte complète" onClick={() => { navigator.clipboard?.writeText(value); toast.success("Empreinte copiée"); }}>
+        <Copy size={13} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+function Stat({ label, value, icon: Icon }) {
   return (
     <div className="rv-card p-3 md:p-5">
-      <div className="flex items-center justify-between mb-2"><span className="label-tech" style={{ color: "var(--text-muted)" }}>{label}</span><span style={{ color: "var(--text-secondary)" }}>{icon}</span></div>
-      <div className="font-display text-[22px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{value}</div>
+      <div className="flex items-center justify-between mb-2"><span className="label-tech">{label}</span><Icon size={16} style={{ color: "var(--text-secondary)" }} aria-hidden /></div>
+      <div className="font-display text-[22px] md:text-[28px] tabular-nums" style={{ color: "var(--text-primary)" }}>{value}</div>
     </div>
   );
 }
