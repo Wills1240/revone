@@ -1,9 +1,9 @@
 {
   "name": "revone",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "REVONE — plateforme de protection et de traçabilité documentaire (front React + API Node autonome)",
+  "description": "REVONE : plateforme de protection et de traçabilité documentaire (front React et API Node autonome)",
   "engines": {
     "node": ">=22.13"
   },
@@ -17,7 +17,14 @@
     "test": "node tests/smoke.mjs",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p tsconfig.server.json",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "preview": "vite preview",
+    "secret": "node scripts/secret.js",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    "verify": "node scripts/verify-data.js",
+    "delete-user": "node scripts/delete-user.js",
     "reset-admin-code": "node scripts/reset-admin-code.js"
   },
   "dependencies": {
@@ -78,6 +85,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
+    "@types/node": "^22.20.7",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "cross-env": "^7.0.3",
@@ -88,6 +96,7 @@
     "globals": "^15.14.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
     "vite": "^6.1.0"
   },
   "overrides": {
