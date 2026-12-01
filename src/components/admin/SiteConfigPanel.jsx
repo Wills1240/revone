@@ -3,7 +3,7 @@ import { db } from '@/api/client';
 import { useState, useEffect } from "react";
 
 import { toast } from "sonner";
-import { Save, Loader2, Building2, Share2, Phone, Mail, FileText, CreditCard, Plus, Check } from "lucide-react";
+import { Loader2, Building2, Share2, Phone, FileText, CreditCard, Plus, Check } from "lucide-react";
 
 export default function SiteConfigPanel() {
   const [config, setConfig] = useState(null);

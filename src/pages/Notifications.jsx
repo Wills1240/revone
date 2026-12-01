@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Bell, Trash2, CheckCheck, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/api/client";
-import { isNotification, groupOf, GROUP_LABELS, routeFor, notifyChanged } from "@/lib/alertTypes";
+import { isNotification, groupOf, routeFor, notifyChanged } from "@/lib/alertTypes";
 import NotificationItem from "@/components/revone/NotificationItem";
 
 const FILTERS = [["all", "TOUTES"], ["unread", "NON LUES"], ["request", "DEMANDES"], ["collaboration", "COLLABORATION"], ["authorization", "AUTORISATIONS"], ["activity", "ACTIVITÉ"]];

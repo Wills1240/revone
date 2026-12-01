@@ -4,7 +4,7 @@ import { isIncident } from '@/lib/alertTypes';
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Plus, FileText, AlertTriangle, Activity, Network, Shield, MapPin, Clock, User, Mail } from "lucide-react";
+import { Plus, FileText, AlertTriangle, Activity, Network, Shield, MapPin, Clock, User } from "lucide-react";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
 
 function timeAgo(iso) {

@@ -4,33 +4,42 @@ import { toast } from "sonner";
 import { confirmAction } from "@/lib/confirmDialog";
 import { KeyRound, Eye, EyeOff, ShieldAlert } from "lucide-react";
 
-// Le code administrateur est stocké haché côté serveur : il n'est plus jamais affiché ni lisible.
+// Règle identique à celle du serveur : 10 à 64 caractères, sans espace, au moins 3 types de caractères.
+const classes = (s) => [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(s)).length;
+export const adminCodeValid = (s) => /^\S{10,64}$/.test(s) && classes(s) >= 3;
+
+// Le code administrateur est stocké haché côté serveur : il n'est jamais affiché ni lisible.
 export default function AdminSecurityPanel() {
   const [currentCode, setCurrentCode] = useState("");
   const [newCode, setNewCode] = useState("");
   const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [caseSensitive, setCaseSensitive] = useState(true);
 
-  const [caseSensitive, setCaseSensitive] = useState(false);
-  useEffect(() => { fetch("/api/admin/access-code/policy", { headers: { Authorization: `Bearer ${localStorage.getItem("revone_token")}`, "X-Admin-Grant": sessionStorage.getItem("revone_admin_grant") || "" } }).then((r) => r.json()).then((p) => setCaseSensitive(!!p.case_sensitive)).catch(() => {}); }, []);
-  const valid = /^\S{4,64}$/.test(newCode.trim());
+  useEffect(() => {
+    let alive = true;
+    db.admin.codePolicy().then((p) => { if (alive) setCaseSensitive(!!p.case_sensitive); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const next = newCode.trim();
+  const valid = adminCodeValid(next);
 
   async function handleSave(e) {
     e.preventDefault();
-    if (!valid) { toast.error("Le code doit contenir 4 à 64 caractères, sans espace"); return; }
+    if (!valid) { toast.error("Code trop faible : 10 caractères minimum, sans espace, avec 3 types de caractères."); return; }
     const ok = await confirmAction({
       title: "REMPLACER LE CODE D'ACCÈS",
       message: "Le code d'accès administrateur va être remplacé définitivement.",
-      detail: "L'ancien code ne fonctionnera plus — seul le nouveau permettra d'accéder au centre de contrôle.",
+      detail: "L'ancien code ne fonctionnera plus : seul le nouveau permettra d'accéder au centre de contrôle.",
       confirmLabel: "REMPLACER LE CODE",
       variant: "danger",
     });
     if (!ok) return;
     setSaving(true);
     try {
-      await db.admin.changeCode(currentCode.trim(), newCode.trim(), caseSensitive);
+      await db.admin.changeCode(currentCode.trim(), next, caseSensitive);
       setCurrentCode(""); setNewCode("");
-      toast.success("◈ Code d'accès remplacé");
+      toast.success("Code d'accès remplacé");
     } catch (err) {
       toast.error(err?.message || "Erreur lors de l'enregistrement du code");
     }
@@ -38,30 +47,43 @@ export default function AdminSecurityPanel() {
   }
 
   const field = { letterSpacing: "0.2em", fontWeight: 700 };
+  const rules = [
+    { ok: next.length >= 10 && next.length <= 64, label: "10 à 64 caractères" },
+    { ok: next.length > 0 && !/\s/.test(next), label: "aucun espace" },
+    { ok: classes(next) >= 3, label: "3 types : minuscules, majuscules, chiffres, symboles" },
+  ];
   return (
     <div className="rv-card">
       <div className="px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-        <KeyRound size={14} style={{ color: "var(--gold-dark)" }} />
-        <div className="label-tech">◈ CODE D'ACCÈS ADMINISTRATEUR</div>
+        <KeyRound size={14} style={{ color: "var(--gold-dark)" }} aria-hidden />
+        <h2 className="label-tech">◈ CODE D'ACCÈS ADMINISTRATEUR</h2>
       </div>
       <div className="p-5 space-y-5">
         <form onSubmit={handleSave} className="space-y-3">
           <div>
-            <label className="label-tech block mb-2">CODE ACTUEL</label>
+            <label htmlFor="adm-current" className="label-tech block mb-2">CODE ACTUEL</label>
             <div className="relative">
-              <input type={show ? "text" : "password"} value={currentCode} onChange={(e) => setCurrentCode(e.target.value)} className="rv-input font-display w-full" style={{ ...field, paddingRight: 44 }} autoComplete="off" required />
-              <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-70" style={{ color: "var(--text-muted)" }} title={show ? "Masquer" : "Afficher"}>
+              <input id="adm-current" type={show ? "text" : "password"} value={currentCode} onChange={(e) => setCurrentCode(e.target.value)} className="rv-input font-display w-full" style={{ ...field, paddingRight: 44 }} autoComplete="off" required />
+              <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-70" style={{ color: "var(--text-muted)" }} aria-label={show ? "Masquer les codes" : "Afficher les codes"}>
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
           <div>
-            <label className="label-tech block mb-2">NOUVEAU CODE (4 À 64 CARACTÈRES, SANS ESPACE)</label>
-            <input type={show ? "text" : "password"} value={newCode} onChange={(e) => setNewCode(e.target.value)} className="rv-input font-display w-full" style={field} autoComplete="off" maxLength={64} />
+            <label htmlFor="adm-new" className="label-tech block mb-2">NOUVEAU CODE</label>
+            <input id="adm-new" type={show ? "text" : "password"} value={newCode} onChange={(e) => setNewCode(e.target.value)} className="rv-input font-display w-full" style={field} autoComplete="off" maxLength={64} aria-describedby="adm-rules" />
+            <ul id="adm-rules" className="mt-2 space-y-1">
+              {rules.map((r) => (
+                <li key={r.label} className="font-body text-[12px] flex items-center gap-2" style={{ color: r.ok ? "var(--emerald)" : "var(--text-muted)" }}>
+                  <span aria-hidden className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: r.ok ? "var(--emerald)" : "var(--rv-border)" }} />
+                  {r.label}
+                </li>
+              ))}
+            </ul>
           </div>
           <label className="flex items-start gap-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
             <input type="checkbox" className="mt-1" checked={caseSensitive} onChange={(e) => setCaseSensitive(e.target.checked)} />
-            <span>Respecter les majuscules / minuscules. <em style={{ color: "var(--text-muted)" }}>Décoché (recommandé pour éviter les erreurs de frappe) : « Revone123 », « REVONE123 » et « revone123 » sont acceptés.</em></span>
+            <span>Respecter les majuscules et minuscules (recommandé). <em style={{ color: "var(--text-muted)" }}>Décoché : la casse est ignorée à la saisie.</em></span>
           </label>
           <button type="submit" disabled={saving || !valid || !currentCode} className="btn-primary w-full inline-flex items-center justify-center gap-2">
             <span>{saving ? "ENREGISTREMENT…" : "REMPLACER LE CODE ◈"}</span>
@@ -69,9 +91,9 @@ export default function AdminSecurityPanel() {
         </form>
         <div className="p-4" style={{ background: "var(--bg-base)", border: "1px dashed var(--rv-border)", borderRadius: 3 }}>
           <div className="flex items-start gap-2">
-            <ShieldAlert size={14} style={{ color: "var(--crimson)", flexShrink: 0, marginTop: 1 }} />
+            <ShieldAlert size={14} style={{ color: "var(--crimson)", flexShrink: 0, marginTop: 1 }} aria-hidden />
             <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-              Le code est conservé sous forme hachée sur le serveur : il ne peut pas être relu. Code oublié : serveur arrêté, tapez « npm run reset-admin-code » (remet Revone123) ou « npm run reset-admin-code MonCode ».
+              Le code est conservé sous forme hachée sur le serveur : il ne peut pas être relu. Code oublié : serveur arrêté, exécutez « npm run reset-admin-code -- NouveauCode » sur le serveur.
             </p>
           </div>
         </div>

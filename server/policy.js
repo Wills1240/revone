@@ -7,7 +7,7 @@
 //   - scope(ctx)  : périmètre SQL des enregistrements visibles (filtrage et pagination dans la base) ;
 //   - read(ctx, r): vérification finale, enregistrement par enregistrement (défense en profondeur) ;
 //   - create / update / del : contrôle et assainissement des écritures.
-import { selectEntities, getEntity } from './db/index.js';
+import { selectEntities, getEntity, getUpload } from './db/index.js';
 import { HttpError, badRequest, forbidden } from './http.js';
 import { encrypt, decrypt, randomToken } from './security.js';
 import { alertMeta } from './alertCategory.js';
@@ -82,7 +82,16 @@ export const policies = {
       if (d.file_url && !FILE_URL_RE.test(d.file_url)) throw badRequest('file_url doit provenir de l\'import REVONE.');
       const out = only(d, ['original_name', 'display_name', 'file_type', 'size_bytes', 'folder', 'file_url', 'tags', 'description', 'template_id']);
       out.original_name = String(out.original_name).slice(0, 255); out.display_name = String(out.display_name).slice(0, 255);
-      return { ...out, status: 'active', risk_level: 'low', steg_sequence: '', steg_map: [] };
+      // Empreinte du contenu : reprise de l'import (calculée par le serveur), jamais fournie par le client.
+      // Le fichier importé doit appartenir à l'utilisateur.
+      let contentSha256 = null;
+      if (out.file_url) {
+        const up = getUpload(String(out.file_url).split('/').pop());
+        if (!up || up.owner_id !== c.user?.id) throw badRequest('Fichier importé introuvable.');
+        contentSha256 = up.sha256 || null;
+        out.size_bytes = up.size;
+      }
+      return { ...out, content_sha256: contentSha256, status: 'active', risk_level: 'low', steg_sequence: '', steg_map: [] };
     },
     /** @param {Ctx} c @param {Record<string, any>} r @param {Record<string, any>} p */
     update(c, r, p) { need(isOwner(c.user, r)); return only(p, ['display_name', 'folder', 'tags', 'description', 'status', 'risk_level']); },

@@ -124,7 +124,8 @@ export async function streamUpload(req, res, up, { inline = true, name } = {}) {
     'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Accept-Ranges': 'bytes',
     // Types non affichables sans risque : téléchargement neutre, jamais interprétés par le navigateur.
     // (Les types sûrs n'ont pas de CSP restrictive : la visionneuse PDF intégrée des navigateurs en serait bloquée.)
-    ...(safe ? {} : { 'Content-Security-Policy': "sandbox; default-src 'none'" }),
+    // Types sûrs : affichables dans un cadre du site lui-même (lecteur PDF), jamais d'un site tiers.
+    'Content-Security-Policy': safe ? "frame-ancestors 'self'" : "sandbox; default-src 'none'; frame-ancestors 'none'",
   };
   let start = 0; let end = size - 1; let status = 200;
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');

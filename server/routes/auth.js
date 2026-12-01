@@ -137,6 +137,8 @@ export function registerAuthRoutes(r) {
     if (ctx.auth?.via === 'cookie' && ctx.auth.payload && Date.now() / 1000 - ctx.auth.payload.iat > 86400) setSessionCookie(ctx.res, issueAccessToken(u));
     return { user: publicUser(u) };
   });
+  // État de session sans erreur : utilisé au chargement de l'application (un visiteur non connecté n'est pas une erreur)
+  r.get('/api/auth/session', (ctx) => ({ user: ctx.user ? publicUser(ctx.user) : null }));
   r.post('/api/auth/logout', (ctx) => {
     clearSessionCookies(ctx.res);
     return { ok: true };

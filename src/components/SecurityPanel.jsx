@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { db } from "@/api/client";
+import { confirmAction } from "@/lib/confirmDialog";
 import { Shield, KeyRound, Smartphone, Copy, LogOut } from "lucide-react";
 
 const box = { background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 };
@@ -121,7 +122,7 @@ function PasswordSection() {
     e.preventDefault();
     if (next !== conf) { toast.error("Les mots de passe ne correspondent pas."); return; }
     setBusy(true);
-    try { await db.auth.changePassword(cur, next); setCur(""); setNext(""); setConf(""); toast.success("● Mot de passe modifié — les autres appareils sont déconnectés"); }
+    try { await db.auth.changePassword(cur, next); setCur(""); setNext(""); setConf(""); toast.success("Mot de passe modifié. Vos autres appareils ont été déconnectés."); }
     catch (err) { toast.error(err.message); }
     setBusy(false);
   }
@@ -138,7 +139,8 @@ function PasswordSection() {
 
 function SessionsSection() {
   async function all() {
-    if (!window.confirm("Déconnecter tous vos appareils, y compris celui-ci ?")) return;
+    const ok = await confirmAction({ title: "DÉCONNECTER TOUS LES APPAREILS", message: "Toutes les sessions ouvertes seront fermées, y compris celle-ci.", confirmLabel: "TOUT DÉCONNECTER", variant: "danger" });
+    if (!ok) return;
     await db.auth.logoutAll(); window.location.href = "/login";
   }
   return (

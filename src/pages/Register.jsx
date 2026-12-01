@@ -119,7 +119,7 @@ export default function Register() {
     setOtpError(null);
     try {
       const result = await db.auth.verifyOtp({ email: data.email.trim().toLowerCase(), otpCode });
-      if (!result?.access_token) throw new Error("Vérification impossible.");
+      if (!result?.user) throw new Error("Vérification impossible.");
       window.location.href = safeReturnTo("/dashboard");
     } catch (err) {
       setOtpError(err?.message ?? "Code invalide. Vérifiez votre e-mail et réessayez.");

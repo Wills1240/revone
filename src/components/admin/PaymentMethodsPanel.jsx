@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { confirmAction } from "@/lib/confirmDialog";
 import {
   CreditCard, Smartphone, Plus, Trash2, Loader2, Save, X, Check,
-  Power, Upload, GripVertical, Eye, EyeOff, Key, Building2, Globe,
+  Power, Upload, Eye, EyeOff, Key, Building2, Globe,
 } from "lucide-react";
 
 const TYPE_OPTIONS = [

@@ -1,6 +1,6 @@
 import { db } from '@/api/client';
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { safeReturnTo } from "@/lib/authReturnTo";
 

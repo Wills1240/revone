@@ -1,96 +1,63 @@
 import { db } from '@/api/client';
 
 import { useState, useEffect, useCallback, useRef } from "react";
-
-function asArray(v) {
-  if (!v) return [];
-  return Array.isArray(v) ? v : v.items || [];
-}
+import { useAuth } from "@/lib/AuthContext";
+import { useLiveRefresh } from "@/lib/realtime";
 
 /**
- * Hook that returns file IDs and collaboration data for the current user.
- * Toutes les requêtes sont filtrées côté serveur (RLS + query) — l'utilisateur
- * ne reçoit que ses propres fichiers et ceux qui lui sont explicitement partagés.
+ * Fichiers et collaborations de l'utilisateur courant. Toutes les requêtes sont filtrées côté serveur :
+ * l'utilisateur ne reçoit que ses propres fichiers et ceux qui lui sont explicitement partagés.
+ * Rafraîchi en temps réel (aucun sondage).
  */
 export function useCollaboratorFiles() {
-  const [me, setMe] = useState(null);
+  const { user } = useAuth();
   const [ownedFiles, setOwnedFiles] = useState([]);
   const [collaborators, setCollaborators] = useState([]);
   const [sharedWithMe, setSharedWithMe] = useState([]);
   const [collabLinks, setCollabLinks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const loadingRef = useRef(false);
 
   const load = useCallback(async () => {
-    if (loadingRef.current) return;
+    if (!user || loadingRef.current) return;
     loadingRef.current = true;
     try {
-      const user = await db.auth.me();
-      setMe(user);
-
-      // 1. Fichiers possédés + invitations envoyées + invitations reçues
       const [files, collabs, shared] = await Promise.all([
         db.entities.TrackedFile.list("-created_date"),
         db.entities.DocumentCollaborator.filter({ owner_id: user.id }),
         db.entities.DocumentCollaborator.filter({ collaborator_email: user.email }),
       ]);
-
       setOwnedFiles(files);
       setCollaborators(collabs);
       setSharedWithMe(shared);
-
-      // 2. IDs de fichiers visibles = propres + partagés acceptés
-      const acceptedFileIds = new Set(
-        shared.filter((c) => c.status === "accepted").map((c) => c.file_id)
-      );
-      const allIds = [...new Set([...files.map((f) => f.id), ...acceptedFileIds])];
-
-      // 3. Liens uniquement pour ces fichiers (filtré côté serveur — pas de fuite)
+      const acceptedFileIds = [...new Set(shared.filter((c) => c.status === "accepted").map((c) => c.file_id))];
       let links = [];
-      if (allIds.length > 0) {
-        const page = await db.entities.ProtectedLink.filter(
-          { file_id: { $in: allIds } },
-          { sort: "-created_date", limit: 500 }
-        );
-        links = asArray(page);
+      if (acceptedFileIds.length > 0) {
+        links = await db.entities.ProtectedLink.filter({ file_id: { $in: acceptedFileIds } }, { sort: "-created_date", limit: 500 });
       }
-      setCollabLinks(links.filter((l) => acceptedFileIds.has(l.file_id)));
+      setCollabLinks(links);
+      setError(null);
     } catch (err) {
-      console.error("useCollaboratorFiles error:", err);
+      setError(err);
     }
     loadingRef.current = false;
     setLoading(false);
-  }, []);
+  }, [user]);
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 30000);
-    return () => clearInterval(interval);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ["TrackedFile", "DocumentCollaborator", "ProtectedLink"], { enabled: !!user });
 
   const ownedFileIds = ownedFiles.map((f) => f.id);
-  const collaboratedFileIds = sharedWithMe
-    .filter((c) => c.status === "accepted")
-    .map((c) => c.file_id);
+  const collaboratedFileIds = sharedWithMe.filter((c) => c.status === "accepted").map((c) => c.file_id);
   const allFileIds = [...new Set([...ownedFileIds, ...collaboratedFileIds])];
   const collaboratedLinkIds = collabLinks.map((l) => l.id);
-
-  const collabLinkToFileMap = {};
-  for (const l of collabLinks) {
-    collabLinkToFileMap[l.id] = l.file_id;
-  }
-
-  const sharedFileMap = {};
-  for (const c of sharedWithMe) {
-    if (c.status === "accepted") {
-      sharedFileMap[c.file_id] = c;
-    }
-  }
-
+  const collabLinkToFileMap = Object.fromEntries(collabLinks.map((l) => [l.id, l.file_id]));
+  const sharedFileMap = Object.fromEntries(sharedWithMe.filter((c) => c.status === "accepted").map((c) => [c.file_id, c]));
   const pendingInvites = sharedWithMe.filter((c) => c.status === "pending");
 
   return {
-    me,
+    me: user,
     ownedFiles,
     ownedFileIds,
     collaboratedFileIds,
@@ -102,6 +69,7 @@ export function useCollaboratorFiles() {
     sharedWithMe,
     pendingInvites,
     loading,
+    error,
     reload: load,
   };
 }

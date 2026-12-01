@@ -17,25 +17,25 @@
     /* Or */
     --gold:           #C9A84C;
     --gold-light:     #E8C96E;
-    --gold-dark:      #A8892A;
+    --gold-dark:      #7D6420; /* or « texte » : contraste AA (4,5:1) sur fond ivoire */
     --gold-dim:       #8A6F2E;
     --gold-glow:      rgba(201, 168, 76, 0.18);
     --gold-subtle:    rgba(201, 168, 76, 0.08);
 
     /* Sémantique */
-    --crimson:        #C0392B;
+    --crimson:        #B03224;
     --crimson-bg:     rgba(192,57,43,0.07);
-    --emerald:        #1E7A41;
+    --emerald:        #19693A;
     --emerald-bg:     rgba(30,122,65,0.07);
-    --amber:          #C07A00;
+    --amber:          #8F5B00;
     --amber-bg:       rgba(192,122,0,0.08);
-    --ice:            #4A7A94;
+    --ice:            #3F6C84;
     --ice-bg:         rgba(74,122,148,0.07);
 
     /* Texte */
     --text-primary:   #1A1A1A;
     --text-secondary: #5A5650;
-    --text-muted:     #9A9690;
+    --text-muted:     #6B675F; /* AA sur tous les fonds clairs */
     --text-accent:    #C9A84C;
     --text-inverse:   #F7F7F5;
 
@@ -51,6 +51,13 @@
     --shadow-md:  0 4px 12px rgba(26,26,26,0.10), 0 2px 4px rgba(26,26,26,0.06);
     --shadow-lg:  0 8px 32px rgba(26,26,26,0.12), 0 4px 8px rgba(26,26,26,0.06);
     --shadow-gold: 0 0 0 3px rgba(201,168,76,0.20);
+    --on-gold:      #141414;
+    --bg-translucent: rgba(247, 247, 245, 0.92);
+    --backdrop:     rgba(20, 19, 15, 0.55);
+    --viewer-paper: #FFFFFF;
+    --skeleton-a:   rgba(26, 26, 26, 0.06);
+    --skeleton-b:   rgba(26, 26, 26, 0.11);
+    color-scheme: light;
 
     --background: 40 7% 97%;
     --foreground: 0 0% 10%;
@@ -92,6 +99,45 @@
   }
 
   .dark {
+    --bg-base:        #0F0F0E;
+    --bg-surface:     #151513;
+    --bg-elevated:    #1B1B19;
+    --bg-card:        #171715;
+    --bg-hover:       #23231F;
+    --bg-input:       #121211;
+    --gold:           #C9A84C;
+    --gold-light:     #E8C96E;
+    --gold-dark:      #D9BC63;
+    --gold-dim:       #B8994A;
+    --gold-glow:      rgba(201, 168, 76, 0.24);
+    --gold-subtle:    rgba(201, 168, 76, 0.10);
+    --crimson:        #E5675A;
+    --crimson-bg:     rgba(229, 103, 90, 0.12);
+    --emerald:        #3DBB6E;
+    --emerald-bg:     rgba(61, 187, 110, 0.12);
+    --amber:          #E0A43A;
+    --amber-bg:       rgba(224, 164, 58, 0.12);
+    --ice:            #7FB2CC;
+    --ice-bg:         rgba(127, 178, 204, 0.12);
+    --text-primary:   #EDEBE6;
+    --text-secondary: #B9B5AD;
+    --text-muted:     #8E8A83;
+    --text-accent:    #C9A84C;
+    --text-inverse:   #0F0F0E;
+    --rv-border:      rgba(237, 235, 230, 0.10);
+    --border-strong:  rgba(201, 168, 76, 0.45);
+    --border-subtle:  rgba(237, 235, 230, 0.05);
+    --border-input:   rgba(237, 235, 230, 0.18);
+    --shadow-sm:  0 1px 3px rgba(0,0,0,0.40), 0 1px 2px rgba(0,0,0,0.30);
+    --shadow-md:  0 4px 14px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.30);
+    --shadow-lg:  0 10px 36px rgba(0,0,0,0.55), 0 4px 8px rgba(0,0,0,0.35);
+    --shadow-gold: 0 0 0 3px rgba(201,168,76,0.28);
+    --bg-translucent: rgba(15, 15, 14, 0.90);
+    --backdrop:     rgba(0, 0, 0, 0.66);
+    --viewer-paper: #FFFFFF;
+    --skeleton-a:   rgba(237, 235, 230, 0.05);
+    --skeleton-b:   rgba(237, 235, 230, 0.10);
+    color-scheme: dark;
     --background: 0 0% 6%;
     --foreground: 40 7% 97%;
     --card: 0 0% 8%;
@@ -205,7 +251,7 @@
 
   .btn-primary {
     background: var(--gold);
-    color: var(--bg-base);
+    color: var(--on-gold);
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -295,3 +341,116 @@
 .stagger-2 { animation-delay: 0.12s; }
 .stagger-3 { animation-delay: 0.18s; }
 .stagger-4 { animation-delay: 0.24s; }
+/* ── Composants transverses (v1.1) ───────────────────────────────────────── */
+@layer components {
+  /* Squelettes de chargement : reflet doux, désactivé si l'utilisateur limite les animations */
+  .rv-skeleton {
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 37%, var(--skeleton-a) 63%);
+    background-size: 400% 100%;
+    animation: rvShimmer 1.4s ease infinite;
+  }
+  .rv-loader { display: inline-flex; gap: 8px; }
+  .rv-loader span {
+    width: 9px; height: 9px; background: var(--gold); transform: rotate(45deg);
+    animation: rvDiamond 1.1s ease-in-out infinite;
+  }
+  .rv-loader span:nth-child(2) { animation-delay: 0.15s; }
+  .rv-loader span:nth-child(3) { animation-delay: 0.3s; }
+
+  .rv-kbd {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.08em;
+    padding: 2px 6px; border: 1px solid var(--rv-border); border-bottom-width: 2px; border-radius: 3px;
+    color: var(--text-muted); background: var(--bg-input); white-space: nowrap;
+  }
+  .rv-backdrop { background: var(--backdrop); backdrop-filter: blur(3px); animation: fadeIn 0.18s ease forwards; }
+  .rv-palette {
+    background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: var(--shadow-lg);
+    animation: rvPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .rv-palette [cmdk-group-heading] {
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--text-muted); padding: 10px 12px 6px;
+  }
+  .rv-palette-item { border-radius: 4px; }
+  .rv-palette-item[data-selected="true"] { background: var(--gold-subtle); box-shadow: inset 2px 0 0 var(--gold); }
+
+  /* Gabarit commun : l'en-tête, la barre d'état et le contenu ont exactement la même largeur */
+  .rv-shell { width: 100%; max-width: 1600px; margin-left: auto; margin-right: auto; padding-left: 16px; padding-right: 16px; }
+  @media (min-width: 768px) { .rv-shell { padding-left: 40px; padding-right: 40px; } }
+
+  .rv-topbar {
+    background: var(--bg-translucent); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid var(--rv-border); border-radius: 14px; box-shadow: var(--shadow-md);
+  }
+  .rv-statusbar {
+    background: var(--bg-translucent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--rv-border); border-radius: 10px;
+  }
+  .rv-menu { background: var(--bg-elevated); border: 1px solid var(--rv-border); border-radius: 10px; box-shadow: var(--shadow-lg); overflow: hidden; animation: rvPop 0.22s cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+  /* Plateau d'onglets et pastille glissante (grammaire Hotelis) */
+  .rv-tabbar { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; }
+  .rv-tab-pill { background: var(--gold); border-radius: 9px; box-shadow: 0 6px 18px rgba(201, 168, 76, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+  .rv-tab { color: var(--text-secondary); border-radius: 9px; transition: color 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  .rv-tab:hover { color: var(--text-primary); }
+  .rv-tab[data-active] { color: var(--on-gold); font-weight: 600; }
+  .rv-tab[data-active]:hover { color: var(--on-gold); }
+  .rv-iconbtn {
+    display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 17px;
+    color: var(--text-secondary); transition: background 0.2s, color 0.2s;
+  }
+  .rv-iconbtn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .rv-menuitem { color: var(--text-primary); transition: background 0.15s; }
+  .rv-menuitem:hover, .rv-menuitem:focus-visible { background: var(--bg-hover); }
+
+  /* Accessibilité : lien d'évitement et focus clavier toujours visible */
+  .rv-skip-link {
+    position: fixed; left: 12px; top: -60px; z-index: 10001; padding: 10px 16px; background: var(--gold); color: var(--on-gold);
+    font-family: var(--font-display); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 3px; transition: top 0.2s;
+  }
+  .rv-skip-link:focus { top: 12px; }
+
+  /* Bloc qui apparaît en cascade (listes, cartes) */
+  .rv-rise { animation: slideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
+:where(a, button, input, select, textarea, [tabindex], summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@keyframes rvShimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes rvDiamond { 0%, 100% { opacity: 0.25; transform: rotate(45deg) scale(0.75); } 50% { opacity: 1; transform: rotate(45deg) scale(1); } }
+@keyframes rvPop { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+/* Respect du réglage système « réduire les animations » */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  .rv-skeleton { animation: none; }
+}
+
+/* ── Mouvement « Cupertino » (aligné sur Hotelis) ────────────────────────── */
+/* Scène des pages : les deux pages se croisent pendant le glissement, sans barre de défilement horizontale */
+.rv-stage { position: relative; overflow-x: clip; }
+/* Pas de will-change permanent : il ferait des éléments position:fixed (barres, fenêtres) des enfants du bloc glissant. */
+.rv-page { width: 100%; background: var(--bg-base); }
+html, body { overflow-x: clip; }
+
+/* Pression iOS : l'élément se compresse sous le doigt puis revient avec un ressort */
+.btn-primary, .btn-secondary, .btn-danger, .rv-press {
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s, background 0.2s, box-shadow 0.3s;
+}
+.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-danger:active:not(:disabled), .rv-press:active {
+  transform: scale(0.965);
+  transition-duration: 0.12s;
+}
+.rv-card-press { transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.3s; }
+.rv-card-press:hover { transform: translate3d(0, -2px, 0); box-shadow: var(--shadow-md); }
+.rv-card-press:active { transform: scale(0.985); }
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:active, .btn-secondary:active, .btn-danger:active, .rv-press:active, .rv-card-press:hover, .rv-card-press:active { transform: none; }
+}

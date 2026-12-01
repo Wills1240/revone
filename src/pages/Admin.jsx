@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { confirmAction } from "@/lib/confirmDialog";
 import {
   Shield, Lock, Users, FileText, Link as LinkIcon, AlertTriangle,
-  Loader2, Trash2, Search, ChevronRight, Activity, Eye, EyeOff, UserCog,
-  CheckCircle2, X, TrendingUp
+  Loader2, Trash2, Search, Activity, Eye, EyeOff, UserCog,
+  CheckCircle2, TrendingUp
 } from "lucide-react";
 import Logo from "@/components/revone/Logo";
 import { useAuth } from "@/lib/AuthContext";
@@ -24,6 +24,16 @@ export default function Admin() {
   const [error, setError] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [showCode, setShowCode] = useState(false);
+
+  // L'état du droit d'administration est confirmé par le serveur (cookie HttpOnly), y compris après rechargement.
+  useEffect(() => {
+    if (!user || user.role !== 'admin') return;
+    let alive = true;
+    db.admin.grantStatus().then((g) => { if (alive) setUnlocked(!!g.active); }).catch(() => {});
+    const onLocked = () => setUnlocked(false);
+    window.addEventListener('revone:admin-locked', onLocked);
+    return () => { alive = false; window.removeEventListener('revone:admin-locked', onLocked); };
+  }, [user]);
 
   async function handleUnlock(e) {
     e.preventDefault();
@@ -91,11 +101,12 @@ export default function Admin() {
                     required
                     type={showCode ? "text" : "password"}
                     value={code}
-                    onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(""); }}
+                    onChange={(e) => { setCode(e.target.value); setError(""); }}
                     className="rv-input text-center w-full"
                     style={{ letterSpacing: "0.4em", fontSize: 20, fontWeight: 700, paddingRight: 44 }}
                     placeholder="• • • • • •"
-                    maxLength={12}
+                    maxLength={64}
+                    aria-label="Code d'accès administrateur"
                     autoComplete="off"
                     autoFocus
                   />
@@ -104,7 +115,7 @@ export default function Admin() {
                     onClick={() => setShowCode(!showCode)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-70"
                     style={{ color: "var(--text-muted)" }}
-                    title={showCode ? "Masquer le code" : "Afficher le code"}
+                    aria-label={showCode ? "Masquer le code" : "Afficher le code"}
                   >
                     {showCode ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -159,7 +170,7 @@ function AdminDashboard({ onLock, onExpired }) {
       setMyAlerts(st.alerts);
       setMyEvents(st.events);
     } catch (err) {
-      if (err.status === 403) { db.admin.lock(); onExpired?.(); toast.error("Session administrateur expirée — ressaisissez le code."); }
+      if (err.status === 403) { onExpired?.(); toast.error("Session administrateur expirée : ressaisissez le code."); }
       else toast.error(err?.message || "Erreur lors du chargement des données");
     }
     setLoading(false);

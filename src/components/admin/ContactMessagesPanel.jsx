@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 
 import { toast } from "sonner";
 import { confirmAction } from "@/lib/confirmDialog";
-import { Mail, Trash2, MailOpen, Reply, Archive, Loader2, Clock } from "lucide-react";
+import { Mail, Trash2, MailOpen, Reply, Archive, Loader2 } from "lucide-react";
 
 export default function ContactMessagesPanel() {
   const [messages, setMessages] = useState([]);

@@ -1,31 +1,27 @@
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { db, getToken } from '@/api/client';
+import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
+import { toast } from 'sonner';
+import { db } from '@/api/client';
+import { queryClientInstance } from '@/lib/query-client';
 
 const AuthContext = createContext(null);
 
-// État d'authentification global. Les routes publiques (accueil, lecteur sécurisé…) ne sont jamais bloquées :
-// seule ProtectedRoute redirige vers /login quand il n'y a pas de session.
+// État d'authentification global. La session vit dans un cookie HttpOnly : on interroge simplement le serveur.
+// Les routes publiques (accueil, lecteur sécurisé…) ne sont jamais bloquées ; seule ProtectedRoute redirige.
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
   const [authError, setAuthError] = useState(null);
 
   const checkUserAuth = useCallback(async () => {
-    if (!getToken()) {
-      setUser(null); setIsAuthenticated(false); setIsLoadingAuth(false); setAuthChecked(true);
-      return null;
-    }
     try {
       setIsLoadingAuth(true);
-      const me = await db.auth.me();
-      setUser(me); setIsAuthenticated(true); setAuthError(null);
+      const me = await db.auth.session();
+      setUser(me); setAuthError(me ? null : { type: 'auth_required', message: 'Non connecté' });
       return me;
     } catch (error) {
-      setUser(null); setIsAuthenticated(false);
-      if (error.status === 401 || error.status === 403) setAuthError({ type: 'auth_required', message: 'Session expirée' });
-      else setAuthError({ type: 'network', message: error.message });
+      setUser(null);
+      setAuthError(error.status === 401 || error.status === 403 ? { type: 'auth_required', message: 'Session expirée' } : { type: 'network', message: error.message });
       return null;
     } finally {
       setIsLoadingAuth(false); setAuthChecked(true);
@@ -34,18 +30,36 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => { checkUserAuth(); }, [checkUserAuth]);
 
+  // Session expirée pendant l'utilisation : retour à la connexion, puis à la page en cours après reconnexion.
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      queryClientInstance.clear();
+      const here = window.location.pathname + window.location.search;
+      if (!/^\/(login|register|v\/|invite\/|reset-password|forgot-password)/.test(window.location.pathname)) {
+        toast.error('Votre session a expiré. Reconnectez-vous pour continuer.', { id: 'session-expired' });
+        window.history.replaceState(null, '', `/login?redirect=${encodeURIComponent(here)}`);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    };
+    window.addEventListener('revone:session-expired', onExpired);
+    return () => window.removeEventListener('revone:session-expired', onExpired);
+  }, []);
+
   const logout = useCallback((shouldRedirect = true) => {
-    setUser(null); setIsAuthenticated(false);
+    setUser(null);
+    queryClientInstance.clear();
     return db.auth.logout(shouldRedirect ? '/' : undefined);
   }, []);
 
   const navigateToLogin = useCallback(() => db.auth.redirectToLogin(window.location.pathname + window.location.search), []);
 
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated, isLoadingAuth, isLoadingPublicSettings: false, authError, authChecked, logout, navigateToLogin, checkUserAuth, checkAppState: checkUserAuth }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const value = useMemo(() => ({
+    user, setUser, isAuthenticated: !!user, isLoadingAuth, isLoadingPublicSettings: false, authError, authChecked,
+    logout, navigateToLogin, checkUserAuth, checkAppState: checkUserAuth,
+  }), [user, isLoadingAuth, authError, authChecked, logout, navigateToLogin, checkUserAuth]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

@@ -1,7 +1,7 @@
 import { db } from '@/api/client';
 
-import { useRef, useState, useEffect } from "react";
-import { Upload, Loader2, CheckCircle2, AlertTriangle, Shield } from "lucide-react";
+import { useRef, useState } from "react";
+import { Upload, Loader2, AlertTriangle, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 import JSZip from "jszip";

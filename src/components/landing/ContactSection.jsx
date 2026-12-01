@@ -3,7 +3,7 @@ import { db } from '@/api/client';
 import { useState, useEffect } from "react";
 
 import { toast } from "sonner";
-import { Mail, Phone, MapPin, Send, Loader2, CheckCircle2, Linkedin, Twitter, Instagram, Facebook, Youtube } from "lucide-react";
+import { Mail, Phone, MapPin, Send, CheckCircle2, Linkedin, Twitter, Instagram, Facebook, Youtube } from "lucide-react";
 
 export default function ContactSection() {
   const [config, setConfig] = useState(null);
