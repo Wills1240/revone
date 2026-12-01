@@ -1,455 +1,362 @@
-import { db } from '@/api/client';
-
-import { useEffect, useMemo, useRef, useState } from "react";
-
-import { Globe, MapPin, Activity, Users, Monitor, Smartphone, Tablet, Clock, FileText, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Activity, AlertTriangle, ChevronRight, Clock, FileText, Globe, List, MapPin, Monitor, Share2, Smartphone, Tablet, Users,
+} from "lucide-react";
+import { db } from "@/api/client";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
+import { useLiveRefresh } from "@/lib/realtime";
+import { frenchCountry } from "@/lib/geoUtils";
+import { formatDateTime } from "@/lib/format";
+import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/revone/PageState";
 import TraceDiagram from "@/components/revone/TraceDiagram";
+import StatTile from "@/components/lists/StatTile";
+import StatusChip from "@/components/lists/StatusChip";
+import RefreshNotice from "@/components/lists/RefreshNotice";
+import TeamOverview from "@/components/lists/TeamOverview";
+import { useLoader } from "@/components/lists/useLoader";
+import { plural } from "@/components/lists/batch";
 
-const COUNTRY_FR = {
-  "France": "France", "United States": "États-Unis", "United Kingdom": "Royaume-Uni",
-  "Germany": "Allemagne", "Spain": "Espagne", "Italy": "Italie", "Belgium": "Belgique",
-  "Switzerland": "Suisse", "Canada": "Canada", "Morocco": "Maroc", "Algeria": "Algérie",
-  "Tunisia": "Tunisie", "Senegal": "Sénégal", "Ivory Coast": "Côte d'Ivoire",
-  "Cameroon": "Cameroun", "Congo": "Congo", "Gabon": "Gabon", "Madagascar": "Madagascar",
-  "Mali": "Mali", "Burkina Faso": "Burkina Faso", "Guinea": "Guinée", "Togo": "Togo",
-  "Benin": "Bénin", "Niger": "Niger", "Chad": "Tchad", "Rwanda": "Rwanda",
-  "Burundi": "Burundi", "Mauritania": "Mauritanie", "Reunion": "La Réunion",
-  "Netherlands": "Pays-Bas", "Portugal": "Portugal", "Luxembourg": "Luxembourg",
-  "China": "Chine", "Japan": "Japon", "South Korea": "Corée du Sud", "India": "Inde",
-  "Brazil": "Brésil", "Argentina": "Argentine", "Mexico": "Mexique",
-  "Australia": "Australie", "Russia": "Russie", "South Africa": "Afrique du Sud",
-  "Egypt": "Égypte", "Nigeria": "Nigéria", "Ghana": "Ghana",
-};
-
-function frenchCountry(name) { return COUNTRY_FR[name] || name || "Inconnu"; }
+const VIEWS = [
+  { value: "team", label: "ÉQUIPE", icon: Users },
+  { value: "trace", label: "TRAÇAGE", icon: Share2 },
+];
+const VIEW_ORDER = VIEWS.map((v) => v.value);
+const SUB_TABS = [
+  { value: "geo", label: "GÉOGRAPHIE", icon: Globe },
+  { value: "devices", label: "APPAREILS", icon: Monitor },
+  { value: "events", label: "ÉVÉNEMENTS", icon: Activity },
+  { value: "journal", label: "JOURNAL", icon: List },
+];
+const SUB_ORDER = SUB_TABS.map((t) => t.value);
 
 const EVENT_LABELS = {
   view: "Consultation", screenshot_attempt: "Tentative de capture",
   copy_attempt: "Tentative de copie", print_attempt: "Tentative d'impression",
-  download_attempt: "Tentative de téléchargement", devtools_open: "Outils développeur",
+  download_attempt: "Tentative de téléchargement", devtools_open: "Outils de développement ouverts",
   code_invalid: "Code incorrect saisi", unauthorized_attempt: "Personne non reconnue", geo_violation: "Hors zone autorisée",
   visibility_hidden: "Page masquée", access_request: "Demande d'accès",
 };
+const eventLabel = (type) => EVENT_LABELS[type] || type;
+const isBlockedType = (type) => type.includes("attempt") || type.includes("devtools") || type === "code_invalid" || type === "geo_violation";
+const DEVICE_LABELS = { desktop: "Ordinateur", mobile: "Téléphone mobile", tablet: "Tablette" };
+const DEVICE_ICONS = { desktop: Monitor, mobile: Smartphone, tablet: Tablet };
+const ACTIVE_MS = 5 * 60 * 1000;
 
-function eventLabel(type) { return EVENT_LABELS[type] || type; }
+const VIEW_PARAM = { equipe: "team", tracage: "trace" };
+const PARAM_OF = { team: "equipe", trace: "tracage" };
+const viewFromUrl = () => VIEW_PARAM[new URLSearchParams(window.location.search).get("vue")] || null;
 
 export default function NetworkPage() {
-  const [events, setEvents] = useState([]);
-  const [links, setLinks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedFileId, setSelectedFileId] = useState(null);
-  const [activeTab, setActiveTab] = useState("geo");
-  const { me, allFileIds } = useCollaboratorFiles();
-  const meRef = useRef(me);
-  const allFileIdsRef = useRef(allFileIds);
-  useEffect(() => { meRef.current = me; allFileIdsRef.current = allFileIds; }, [me, allFileIds]);
+  const { me, allFileIds, ownedFiles, loading: collabLoading, error: collabError, reload: reloadCollab } = useCollaboratorFiles();
+  const fileKey = allFileIds.join(",");
+  const { data, loading, error, staleError, load } = useLoader(async () => {
+    const ids = fileKey ? fileKey.split(",") : [];
+    const [events, links, collaborators] = await Promise.all([
+      db.entities.TrackingEvent.list("-created_date", 500),
+      ids.length ? db.entities.ProtectedLink.filter({ file_id: { $in: ids } }, { sort: "-created_date", limit: 500 }) : [],
+      db.entities.DocumentCollaborator.list("-created_date", 500),
+    ]);
+    return { events, links: Array.isArray(links) ? links : links?.items || [], collaborators };
+  }, { initial: { events: [], links: [], collaborators: [] } });
 
+  useEffect(() => { if (!collabLoading) load(true); }, [collabLoading, fileKey, load]);
+  useLiveRefresh(load, ["DocumentCollaborator", "ProtectedLink", "TrackingEvent"], { enabled: !collabLoading });
+
+  const [view, setView] = useState(viewFromUrl);
+  const collaborators = useMemo(() => data?.collaborators || [], [data]);
+  // Vue par défaut, choisie une fois : l'équipe si elle existe, sinon le traçage
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const results = await Promise.allSettled([
-          db.entities.TrackingEvent.list("-created_date", 500),
-          db.entities.ProtectedLink.filter({ file_id: { $in: allFileIdsRef.current || [] } }, { sort: "-created_date", limit: 500 }),
-        ]);
-        const e = results[0].status === 'fulfilled' ? results[0].value : [];
-        const lRes = results[1].status === 'fulfilled' ? results[1].value : null;
-        const allLinks = lRes ? (Array.isArray(lRes) ? lRes : lRes.items || []) : [];
-        if (cancelled) return;
-        const fileIdSet = new Set(allFileIdsRef.current);
-        const visible = meRef.current
-          ? e.filter((ev) => fileIdSet.has(ev.file_id) || ev.owner_id === meRef.current.id)
-          : e;
-        setEvents(visible);
-        setLinks(allLinks);
-      } catch (err) { console.error('Network load error:', err); }
-      setLoading(false);
-    }
-    load();
-    const interval = setInterval(load, 20000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [allFileIds.length > 0]);
+    if (view === null && !loading) setView(collaborators.length ? "team" : "trace");
+  }, [view, loading, collaborators.length]);
+  const selectView = (v) => {
+    setView(v);
+    const url = new URL(window.location.href); url.searchParams.set("vue", PARAM_OF[v]);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+  };
 
-  // Group links by file_id to create file selector list
-  const filesWithTracking = useMemo(() => {
-    const fileMap = new Map();
-    const fileIdSet = new Set(allFileIdsRef.current);
-    const userId = meRef.current?.id;
-
-    links.forEach((l) => {
-      if (!fileIdSet.has(l.file_id) && l.created_by_id !== userId) return;
-      const fid = l.file_id;
-      if (!fileMap.has(fid)) {
-        const cfg = l.config || {};
-        fileMap.set(fid, {
-          id: fid,
-          name: cfg.display_name || cfg.original_name || "Document",
-          linkCount: 0, eventCount: 0, activeReaders: 0,
-        });
-      }
-      fileMap.get(fid).linkCount++;
-    });
-
-    events.forEach((e) => {
-      if (fileMap.has(e.file_id)) {
-        const f = fileMap.get(e.file_id);
-        f.eventCount++;
-        if (Date.now() - new Date(e.created_date).getTime() < 5 * 60 * 1000) f.activeReaders++;
-      }
-    });
-
-    return Array.from(fileMap.values()).sort((a, b) => b.eventCount - a.eventCount);
-  }, [events, links]);
-
-  // Auto-select first file
-  useEffect(() => {
-    if (!selectedFileId && filesWithTracking.length > 0) {
-      setSelectedFileId(filesWithTracking[0].id);
-    }
-  }, [filesWithTracking, selectedFileId]);
-
-  // Filter to selected file
-  const fileEvents = useMemo(() => events.filter((e) => e.file_id === selectedFileId), [events, selectedFileId]);
-  const fileLinks = useMemo(() => links.filter((l) => l.file_id === selectedFileId), [links, selectedFileId]);
-  const selectedFile = filesWithTracking.find((f) => f.id === selectedFileId);
-
-  // Distributions for selected file
-  const byCountry = useMemo(() => {
+  // Nom lisible d'un document : fichier possédé, invitation reçue, ou configuration du lien
+  const names = useMemo(() => {
     const m = new Map();
-    fileEvents.forEach((e) => { if (e.country) { const fr = frenchCountry(e.country); m.set(fr, (m.get(fr) ?? 0) + 1); } });
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
-  }, [fileEvents]);
+    for (const l of data?.links || []) { const n = l.config?.display_name || l.config?.original_name; if (n) m.set(l.file_id, n); }
+    for (const c of collaborators) if (c.file_display_name) m.set(c.file_id, c.file_display_name);
+    for (const f of ownedFiles || []) if (f.display_name) m.set(f.id, f.display_name);
+    return m;
+  }, [data, collaborators, ownedFiles]);
+  const fileName = useMemo(() => (id, row) => names.get(id) || row?.file_display_name || "Document", [names]);
 
-  const byCity = useMemo(() => {
-    const m = new Map();
-    fileEvents.forEach((e) => { if (e.city) m.set(e.city, (m.get(e.city) ?? 0) + 1); });
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  }, [fileEvents]);
-
-  const byEventType = useMemo(() => {
-    const m = new Map();
-    fileEvents.forEach((e) => { if (e.event_type) m.set(e.event_type, (m.get(e.event_type) ?? 0) + 1); });
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
-  }, [fileEvents]);
-
-  const byDevice = useMemo(() => {
-    const m = new Map();
-    fileEvents.forEach((e) => { const dt = e.device_fp?.deviceType || "desktop"; m.set(dt, (m.get(dt) ?? 0) + 1); });
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
-  }, [fileEvents]);
-
-  const byBrand = useMemo(() => {
-    const m = new Map();
-    fileEvents.forEach((e) => { const b = e.device_fp?.brand; if (b) m.set(b, (m.get(b) ?? 0) + 1); });
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  }, [fileEvents]);
-
-  const recentEvents = useMemo(() => fileEvents.slice(0, 20), [fileEvents]);
-
-  const maxCountry = byCountry[0]?.[1] ?? 1;
-  const maxCity = byCity[0]?.[1] ?? 1;
-  const maxEvent = byEventType[0]?.[1] ?? 1;
-  const maxBrand = byBrand[0]?.[1] ?? 1;
-
-  const tabs = [
-    { id: "geo", label: "GÉOGRAPHIE" },
-    { id: "devices", label: "APPAREILS" },
-    { id: "events", label: "ÉVÉNEMENTS" },
-    { id: "journal", label: "JOURNAL" },
-  ];
+  if (collabError && !(data?.links || []).length) {
+    return (
+      <div className="space-y-6">
+        <PageTitle />
+        <ErrorState error={collabError} title="RÉSEAU INDISPONIBLE" onRetry={async () => { await reloadCollab(); load(); }} />
+      </div>
+    );
+  }
+  if (loading || view === null) return <PageSkeleton stats={4} rows={4} label="Chargement du réseau" />;
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="label-tech mb-2">◈ RÉSEAU DE DIFFUSION</p>
-        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>TRAÇAGE PAR DOCUMENT</h1>
-        <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
-          Sélectionnez un document pour visualiser son schéma de traçage en temps réel.
-        </p>
-      </div>
-
-      {/* File selector */}
-      <div className="rv-card">
-        <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-          <span className="label-tech">◈ VOS DOCUMENTS PROTÉGÉS — {filesWithTracking.length} FICHIER{filesWithTracking.length > 1 ? "S" : ""}</span>
-        </div>
-        {loading ? (
-          <div className="p-8 text-center font-display text-[12px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--text-muted)" }}>◈ CHARGEMENT...</div>
-        ) : filesWithTracking.length === 0 ? (
-          <div className="p-8 text-center">
-            <FileText size={28} style={{ color: "var(--text-muted)", margin: "0 auto 12px" }} />
-            <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun document protégé. Protégez un fichier depuis la page Fichiers.</p>
-          </div>
-        ) : (
-          <div className="divide-y" style={{ borderColor: "var(--rv-border)" }}>
-            {filesWithTracking.map((f) => {
-              const isSelected = f.id === selectedFileId;
-              return (
-                <button
-                  key={f.id}
-                  onClick={() => setSelectedFileId(f.id)}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors"
-                  style={{ background: isSelected ? "var(--gold-subtle)" : "transparent", borderLeft: isSelected ? "3px solid var(--gold)" : "3px solid transparent" }}
-                >
-                  <div className="flex items-center justify-center flex-shrink-0" style={{ width: 32, height: 32, background: isSelected ? "var(--gold-subtle)" : "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--gold-dark)" }}>
-                    <FileText size={16} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{f.name}</div>
-                    <div className="flex items-center gap-2 mt-0.5 font-display text-[10px] uppercase tracking-[0.08em] flex-wrap" style={{ color: "var(--text-muted)" }}>
-                      <span>{f.linkCount} destinataire{f.linkCount > 1 ? "s" : ""}</span>
-                      <span>·</span>
-                      <span>{f.eventCount} événement{f.eventCount > 1 ? "s" : ""}</span>
-                      {f.activeReaders > 0 && (
-                        <>
-                          <span>·</span>
-                          <span style={{ color: "var(--emerald)" }} className="inline-flex items-center gap-1">
-                            <span className="animate-dot-pulse" style={{ width: 6, height: 6, borderRadius: 3, background: "var(--emerald)", display: "inline-block" }} />
-                            {f.activeReaders} actif{f.activeReaders > 1 ? "s" : ""}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <ChevronRight size={16} style={{ color: isSelected ? "var(--gold-dark)" : "var(--text-muted)", flexShrink: 0 }} />
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Selected file view */}
-      {selectedFile && !loading && (
+      <PageTitle />
+      {error ? <ErrorState error={error} onRetry={() => load()} title="RÉSEAU INDISPONIBLE" /> : (
         <>
-          {/* Trace diagram for this file */}
-          <TraceDiagram events={fileEvents} links={fileLinks} ownerName={me?.full_name || me?.email || "VOUS"} fileName={selectedFile.name} />
-
-          {/* Per-file stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-            <Stat label="ÉVÉNEMENTS" value={fileEvents.length} icon={<Activity size={16} />} />
-            <Stat label="PAYS" value={byCountry.length} icon={<Globe size={16} />} />
-            <Stat label="VILLES" value={new Set(fileEvents.map((e) => e.city).filter(Boolean)).size} icon={<MapPin size={16} />} />
-            <Stat label="DESTINATAIRES" value={fileLinks.length} icon={<Users size={16} />} />
+          <RefreshNotice error={staleError} onRetry={() => load(true)} />
+          <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
+            <TabBar label="Vues du réseau" items={VIEWS} value={view} onChange={selectView} />
           </div>
-
-          {/* Tabs */}
-          <div className="flex gap-1 flex-wrap">
-            {tabs.map((t) => (
-              <button key={t.id} onClick={() => setActiveTab(t.id)}
-                className="px-3 md:px-4 py-2 font-display text-[11px] uppercase tracking-[0.1em] transition-colors"
-                style={{ background: activeTab === t.id ? "var(--text-primary)" : "transparent", color: activeTab === t.id ? "var(--bg-base)" : "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab content */}
-          {activeTab === "geo" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rv-card">
-                <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                  <span className="label-tech">◈ DISTRIBUTION PAR PAYS</span>
-                </div>
-                {byCountry.length === 0 ? (
-                  <div className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun accès enregistré.</div>
-                ) : (
-                  <ul className="p-4 space-y-3">
-                    {byCountry.slice(0, 12).map(([country, count]) => (
-                      <li key={country}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-display text-[12px]" style={{ color: "var(--text-primary)" }}>{country}</span>
-                          <span className="label-tech">{count} accès</span>
-                        </div>
-                        <div style={{ height: 4, background: "var(--bg-elevated)", borderRadius: 2, overflow: "hidden" }}>
-                          <div style={{ width: `${(count / maxCountry) * 100}%`, height: "100%", background: "var(--gold)", borderRadius: 2 }} />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div className="rv-card">
-                <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                  <span className="label-tech">◈ TOP 10 VILLES</span>
-                </div>
-                {byCity.length === 0 ? (
-                  <div className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucune ville enregistrée.</div>
-                ) : (
-                  <ul className="p-4 space-y-3">
-                    {byCity.map(([city, count]) => (
-                      <li key={city}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="inline-flex items-center gap-1.5 font-display text-[12px]" style={{ color: "var(--text-primary)" }}>
-                            <MapPin size={10} style={{ color: "var(--gold-dark)" }} /> {city}
-                          </span>
-                          <span className="label-tech">{count}</span>
-                        </div>
-                        <div style={{ height: 4, background: "var(--bg-elevated)", borderRadius: 2, overflow: "hidden" }}>
-                          <div style={{ width: `${(count / maxCity) * 100}%`, height: "100%", background: "var(--gold-dim)", borderRadius: 2 }} />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+          <SlideSwitch value={view} order={VIEW_ORDER} render={(v) => (
+            <div role="tabpanel" aria-label={VIEWS.find((x) => x.value === v)?.label}>
+              {v === "team"
+                ? <TeamOverview me={me} rows={collaborators} fileName={fileName} onChanged={() => load(true)} />
+                : <TraceView me={me} events={data?.events || []} links={data?.links || []} allFileIds={allFileIds} collaborators={collaborators} fileName={fileName} />}
             </div>
-          )}
-
-          {activeTab === "devices" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rv-card">
-                <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                  <span className="label-tech">◈ TYPE D'APPAREIL</span>
-                </div>
-                <ul className="p-4 space-y-3">
-                  {byDevice.map(([type, count]) => {
-                    const labels = { desktop: "Ordinateur / laptop", mobile: "Téléphone mobile", tablet: "Tablette" };
-                    const icons = { mobile: <Smartphone size={14} />, tablet: <Tablet size={14} />, desktop: <Monitor size={14} /> };
-                    return (
-                      <li key={type}>
-                        <div className="flex items-center gap-2 justify-between mb-1">
-                          <span className="inline-flex items-center gap-2 font-display text-[12px]" style={{ color: "var(--text-primary)" }}>
-                            <span style={{ color: "var(--gold-dark)" }}>{icons[type] || <Monitor size={14} />}</span>
-                            {labels[type] || type}
-                          </span>
-                          <span className="label-tech">{count}</span>
-                        </div>
-                        <div style={{ height: 4, background: "var(--bg-elevated)", borderRadius: 2, overflow: "hidden" }}>
-                          <div style={{ width: `${(count / (fileEvents.length || 1)) * 100}%`, height: "100%", background: "var(--gold)", borderRadius: 2 }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="rv-card">
-                <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                  <span className="label-tech">◈ MARQUES D'APPAREILS</span>
-                </div>
-                {byBrand.length === 0 ? (
-                  <div className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Données de marque non disponibles.</div>
-                ) : (
-                  <ul className="p-4 space-y-3">
-                    {byBrand.map(([brand, count]) => (
-                      <li key={brand}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-display text-[12px]" style={{ color: "var(--text-primary)" }}>{brand}</span>
-                          <span className="label-tech">{count}</span>
-                        </div>
-                        <div style={{ height: 4, background: "var(--bg-elevated)", borderRadius: 2, overflow: "hidden" }}>
-                          <div style={{ width: `${(count / maxBrand) * 100}%`, height: "100%", background: "var(--emerald)", borderRadius: 2 }} />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "events" && (
-            <div className="rv-card">
-              <div className="p-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                <span className="label-tech">◈ DISTRIBUTION PAR TYPE D'ÉVÉNEMENT</span>
-              </div>
-              {byEventType.length === 0 ? (
-                <div className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun événement enregistré.</div>
-              ) : (
-                <ul className="p-4 space-y-4">
-                  {byEventType.map(([type, count]) => {
-                    const isBlocked = type.includes("attempt") || type.includes("devtools") || type === "code_invalid" || type === "unauthorized_attempt" || type === "geo_violation";
-                    return (
-                      <li key={type}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="inline-flex items-center gap-2 font-display text-[12px]" style={{ color: "var(--text-primary)" }}>
-                            <span style={{ width: 6, height: 6, borderRadius: 3, background: isBlocked ? "var(--crimson)" : "var(--emerald)", flexShrink: 0, display: "inline-block" }} />
-                            {eventLabel(type)}
-                          </span>
-                          <div className="flex items-center gap-3">
-                            <span className="label-tech px-2 py-0.5" style={{ background: isBlocked ? "var(--crimson-bg)" : "var(--bg-elevated)", color: isBlocked ? "var(--crimson)" : "var(--text-muted)", borderRadius: 2 }}>
-                              {isBlocked ? "BLOQUÉ" : "NORMAL"}
-                            </span>
-                            <span className="label-tech">{count}</span>
-                          </div>
-                        </div>
-                        <div style={{ height: 4, background: "var(--bg-elevated)", borderRadius: 2, overflow: "hidden" }}>
-                          <div style={{ width: `${(count / maxEvent) * 100}%`, height: "100%", background: isBlocked ? "var(--crimson)" : "var(--gold)", borderRadius: 2 }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {activeTab === "journal" && (
-            <div className="rv-card">
-              <div className="p-4 flex items-center justify-between" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                <span className="label-tech">◈ JOURNAL DES ACCÈS RÉCENTS (20 DERNIERS)</span>
-                <span className="label-tech" style={{ color: "var(--text-muted)" }}>{fileEvents.length} TOTAL</span>
-              </div>
-              {recentEvents.length === 0 ? (
-                <div className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun accès enregistré.</div>
-              ) : (
-                <ul>
-                  {recentEvents.map((e) => {
-                    const fp = e.device_fp || {};
-                    const brand = fp.brand || "", model = fp.model || "", os = fp.os || "", browser = fp.browser || "";
-                    const deviceType = fp.deviceType || "desktop";
-                    const isBlocked = e.action_blocked;
-                    const deviceIcons = { mobile: <Smartphone size={11} />, tablet: <Tablet size={11} />, desktop: <Monitor size={11} /> };
-                    return (
-                      <li key={e.id} className="p-4" style={{ borderBottom: "1px solid var(--rv-border)", borderLeft: `3px solid ${isBlocked ? "var(--crimson)" : "var(--emerald)"}` }}>
-                        <div className="flex items-start gap-3 flex-wrap">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1.5">
-                              <span className="label-tech px-2 py-0.5" style={{ background: isBlocked ? "var(--crimson-bg)" : "var(--bg-elevated)", color: isBlocked ? "var(--crimson)" : "var(--text-secondary)", borderRadius: 2, fontSize: 9 }}>
-                                {eventLabel(e.event_type)}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                              <span style={{ color: "var(--gold-dark)" }}>{deviceIcons[deviceType] || deviceIcons.desktop}</span>
-                              {brand && <span className="font-display text-[11px] uppercase tracking-[0.08em]" style={{ color: "var(--text-primary)" }}>{brand}{model ? ` ${model}` : ""}</span>}
-                              {os && <span className="font-display text-[10px]" style={{ color: "var(--text-secondary)" }}>· {os}</span>}
-                              {browser && <span className="font-display text-[10px]" style={{ color: "var(--text-muted)" }}>· {browser}</span>}
-                            </div>
-                            <div className="flex items-center gap-3 flex-wrap">
-                              {(e.city || e.country) && (
-                                <span className="inline-flex items-center gap-1 font-display text-[10px] uppercase tracking-[0.08em]" style={{ color: "var(--text-muted)" }}>
-                                  <MapPin size={9} /> {[e.city, frenchCountry(e.country)].filter(Boolean).join(", ")}
-                                </span>
-                              )}
-                              {e.ip_address && <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>IP : {e.ip_address}</span>}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 font-display text-[10px] uppercase tracking-[0.1em] w-full md:w-auto" style={{ color: "var(--text-muted)" }}>
-                            <Clock size={10} /> {new Date(e.created_date).toLocaleString("fr-FR")}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
+          )} />
         </>
       )}
     </div>
   );
 }
 
-function Stat({ label, value, icon }) {
+function PageTitle() {
   return (
-    <div className="rv-card p-4 md:p-5">
-      <div className="flex items-center justify-between mb-2">
-        <span className="label-tech" style={{ color: "var(--text-muted)" }}>{label}</span>
-        <span style={{ color: "var(--text-secondary)" }}>{icon}</span>
-      </div>
-      <div className="font-display text-[22px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{value}</div>
+    <div>
+      <p className="label-tech mb-2">◈ RÉSEAU · ÉQUIPE ET DIFFUSION</p>
+      <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RÉSEAU</h1>
+      <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
+        Les associés de chaque document et leurs permissions, puis le schéma de diffusion de chaque document en temps réel.
+      </p>
     </div>
+  );
+}
+
+// ─── Traçage par document ──────────────────────────────────────────────────────
+function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
+  const [selectedId, setSelectedId] = useState(null);
+  const [tab, setTab] = useState("geo");
+
+  const visibleEvents = useMemo(() => {
+    const set = new Set(allFileIds);
+    return me ? events.filter((e) => set.has(e.file_id) || e.owner_id === me.id) : events;
+  }, [events, allFileIds, me]);
+
+  const docs = useMemo(() => {
+    const set = new Set(allFileIds);
+    const m = new Map();
+    for (const l of links) {
+      if (!set.has(l.file_id) && l.created_by_id !== me?.id) continue;
+      if (!m.has(l.file_id)) m.set(l.file_id, { id: l.file_id, name: fileName(l.file_id), linkCount: 0, eventCount: 0, activeReaders: new Set(), team: 0 });
+      m.get(l.file_id).linkCount++;
+    }
+    const now = Date.now();
+    for (const e of visibleEvents) {
+      const d = m.get(e.file_id); if (!d) continue;
+      d.eventCount++;
+      if (now - new Date(e.created_date).getTime() < ACTIVE_MS && e.link_id) d.activeReaders.add(e.link_id);
+    }
+    for (const c of collaborators) { const d = m.get(c.file_id); if (d && c.status === "accepted") d.team++; }
+    return [...m.values()].map((d) => ({ ...d, activeReaders: d.activeReaders.size })).sort((a, b) => b.eventCount - a.eventCount);
+  }, [links, visibleEvents, collaborators, allFileIds, me, fileName]);
+
+  // Sélection : premier document par défaut, ou de nouveau le premier si le document choisi disparaît
+  const selected = docs.find((d) => d.id === selectedId) || docs[0] || null;
+  const fileEvents = useMemo(() => (selected ? visibleEvents.filter((e) => e.file_id === selected.id) : []), [visibleEvents, selected]);
+  const fileLinks = useMemo(() => (selected ? links.filter((l) => l.file_id === selected.id) : []), [links, selected]);
+
+  const stats = useMemo(() => {
+    const count = (keyFn, limit) => {
+      const m = new Map();
+      for (const e of fileEvents) { const k = keyFn(e); if (k) m.set(k, (m.get(k) || 0) + 1); }
+      const arr = [...m.entries()].sort((a, b) => b[1] - a[1]);
+      return limit ? arr.slice(0, limit) : arr;
+    };
+    return {
+      byCountry: count((e) => (e.country ? frenchCountry(e.country) : null)),
+      byCity: count((e) => e.city, 10),
+      byType: count((e) => e.event_type),
+      byDevice: count((e) => e.device_fp?.deviceType || "desktop"),
+      byBrand: count((e) => e.device_fp?.brand, 8),
+    };
+  }, [fileEvents]);
+
+  if (!docs.length) {
+    return (
+      <EmptyState icon={FileText} title="AUCUN DOCUMENT DIFFUSÉ"
+        text="Le schéma de traçage apparaît dès qu'un document protégé a été partagé avec au moins un destinataire."
+        action={<Link to="/files" className="btn-primary inline-flex items-center gap-2"><Share2 size={14} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>PROTÉGER ET PARTAGER</span></Link>} />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="rv-card" aria-labelledby="trace-docs">
+        <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+          <h2 id="trace-docs" className="label-tech">◈ Vos documents diffusés · {plural(docs.length, "fichier", "fichiers")}</h2>
+        </div>
+        <ul>
+          {docs.map((f, i) => {
+            const isSelected = f.id === selected?.id;
+            return (
+              <li key={f.id} style={{ borderTop: i ? "1px solid var(--rv-border)" : "none" }}>
+                <button type="button" onClick={() => setSelectedId(f.id)} aria-pressed={isSelected}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)] focus-visible:[outline-offset:-2px]"
+                  style={{ background: isSelected ? "var(--gold-subtle)" : "transparent", boxShadow: isSelected ? "inset 3px 0 0 var(--gold)" : "none" }}>
+                  <span className="flex items-center justify-center flex-shrink-0" aria-hidden
+                    style={{ width: 32, height: 32, background: "var(--bg-elevated)", border: `1px solid ${isSelected ? "var(--border-strong)" : "var(--rv-border)"}`, borderRadius: 4, color: "var(--gold-dark)" }}>
+                    <FileText size={15} />
+                  </span>
+                  <span className="flex-1 min-w-0 block">
+                    <span className="block font-body text-[14px] truncate" style={{ color: "var(--text-primary)", fontWeight: isSelected ? 600 : 400 }}>{f.name}</span>
+                    <span className="flex items-center gap-x-2 gap-y-0.5 mt-0.5 font-body text-[12px] flex-wrap" style={{ color: "var(--text-secondary)" }}>
+                      <span>{plural(f.linkCount, "destinataire")}</span>
+                      <span aria-hidden>·</span>
+                      <span>{plural(f.eventCount, "événement")}</span>
+                      {f.team > 0 && (<><span aria-hidden>·</span><span>{plural(f.team, "associé")}</span></>)}
+                      {f.activeReaders > 0 && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className="inline-flex items-center gap-1" style={{ color: "var(--emerald)" }}>
+                            <span className="animate-dot-pulse" aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: "var(--emerald)", display: "inline-block" }} />
+                            {plural(f.activeReaders, "lecteur actif", "lecteurs actifs")}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden style={{ color: isSelected ? "var(--gold-dark)" : "var(--text-muted)", flexShrink: 0 }} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {selected && (
+        <>
+          <TraceDiagram events={fileEvents} links={fileLinks} ownerName={me?.full_name || me?.email || "VOUS"} fileName={selected.name} />
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            <StatTile label="ÉVÉNEMENTS" value={fileEvents.length} icon={Activity} />
+            <StatTile label="PAYS" value={stats.byCountry.length} icon={Globe} />
+            <StatTile label="VILLES" value={new Set(fileEvents.map((e) => e.city).filter(Boolean)).size} icon={MapPin} />
+            <StatTile label="DESTINATAIRES" value={fileLinks.length} icon={Users} />
+          </div>
+
+          <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
+            <TabBar label={`Analyse de ${selected.name}`} items={SUB_TABS} value={tab} onChange={setTab} />
+          </div>
+
+          <SlideSwitch value={tab} order={SUB_ORDER} render={(t) => (
+            <div role="tabpanel" aria-label={SUB_TABS.find((x) => x.value === t)?.label}>
+              {t === "geo" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <BarList title="◈ Répartition par pays" rows={stats.byCountry.slice(0, 12)} unit="accès" empty="Aucun accès localisé pour ce document." />
+                  <BarList title="◈ Dix premières villes" rows={stats.byCity} icon={MapPin} color="var(--gold-dim)" empty="Aucune ville enregistrée." />
+                </div>
+              )}
+              {t === "devices" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <BarList title="◈ Type d'appareil" rows={stats.byDevice.map(([k, n]) => [DEVICE_LABELS[k] || k, n, DEVICE_ICONS[k] || Monitor])} total={fileEvents.length} empty="Aucun appareil enregistré." />
+                  <BarList title="◈ Marques d'appareils" rows={stats.byBrand} color="var(--emerald)" empty="Marques non disponibles pour ces lectures." />
+                </div>
+              )}
+              {t === "events" && (
+                <BarList title="◈ Répartition par type d'événement" empty="Aucun événement enregistré."
+                  rows={stats.byType.map(([k, n]) => [eventLabel(k), n, null, isBlockedType(k)])} />
+              )}
+              {t === "journal" && <Journal events={fileEvents} />}
+            </div>
+          )} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// Liste à barres : libellé, nombre, barre proportionnelle (or, ou rouge pour une action bloquée)
+function BarList({ title, rows, unit, icon: RowIcon, color = "var(--gold)", total, empty }) {
+  const max = total || rows[0]?.[1] || 1;
+  return (
+    <section className="rv-card" aria-label={title.replace("◈ ", "")}>
+      <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+        <h3 className="label-tech">{title}</h3>
+      </div>
+      {rows.length === 0 ? (
+        <p className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{empty}</p>
+      ) : (
+        <ul className="p-4 space-y-3.5">
+          {rows.map(([label, n, Icon, blocked]) => {
+            const LeadIcon = Icon || RowIcon;
+            return (
+              <li key={label}>
+                <div className="flex items-center justify-between gap-3 mb-1.5">
+                  <span className="inline-flex items-center gap-2 font-body text-[13px] min-w-0" style={{ color: "var(--text-primary)" }}>
+                    {LeadIcon && <LeadIcon size={13} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} />}
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <span className="flex items-center gap-2 flex-shrink-0">
+                    {blocked !== undefined && <StatusChip tone={blocked ? "crimson" : "muted"}>{blocked ? "BLOQUÉ" : "NORMAL"}</StatusChip>}
+                    <span className="font-display text-[12px]" style={{ color: "var(--text-secondary)" }}>{n}{unit ? ` ${unit}` : ""}</span>
+                  </span>
+                </div>
+                <div style={{ height: 5, background: "var(--bg-elevated)", borderRadius: 3, overflow: "hidden" }} aria-hidden>
+                  <div style={{ width: `${Math.max(2, (n / max) * 100)}%`, height: "100%", background: blocked ? "var(--crimson)" : color, borderRadius: 3 }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Journal({ events }) {
+  const recent = events.slice(0, 20);
+  return (
+    <section className="rv-card" aria-label="Journal des accès récents">
+      <div className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+        <h3 className="label-tech">◈ Journal des accès récents (20 derniers)</h3>
+        <span className="label-tech">{plural(events.length, "événement")} au total</span>
+      </div>
+      {recent.length === 0 ? (
+        <p className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun accès enregistré.</p>
+      ) : (
+        <ul>
+          {recent.map((e, i) => {
+            const fp = e.device_fp || {};
+            const blocked = !!e.action_blocked;
+            const DevIcon = DEVICE_ICONS[fp.deviceType] || Monitor;
+            return (
+              <li key={e.id} className="p-4" style={{ borderTop: i ? "1px solid var(--rv-border)" : "none", boxShadow: `inset 3px 0 0 ${blocked ? "var(--crimson)" : "var(--emerald)"}` }}>
+                <div className="flex items-start gap-3 flex-wrap">
+                  <div className="flex-1 min-w-0">
+                    <div className="mb-1.5">
+                      <StatusChip tone={blocked ? "crimson" : "muted"} icon={blocked ? AlertTriangle : undefined}>{eventLabel(e.event_type)}</StatusChip>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                      <DevIcon size={12} aria-hidden style={{ color: "var(--gold-dark)" }} />
+                      {fp.brand && <span style={{ color: "var(--text-primary)" }}>{fp.brand}{fp.model ? ` ${fp.model}` : ""}</span>}
+                      {fp.os && <span>· {fp.os}</span>}
+                      {fp.browser && <span>· {fp.browser}</span>}
+                      {!fp.brand && !fp.os && !fp.browser && <span>{DEVICE_LABELS[fp.deviceType] || "Appareil"}</span>}
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      {(e.city || e.country) && (
+                        <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden /> {[e.city, e.country && frenchCountry(e.country)].filter(Boolean).join(", ")}</span>
+                      )}
+                      {e.ip_address && <span className="font-mono">IP : {e.ip_address}</span>}
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-1 label-tech w-full md:w-auto">
+                    <Clock size={11} aria-hidden /> {formatDateTime(e.created_date, { dateStyle: "short", timeStyle: "medium" })}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -36,7 +36,12 @@ export class Router {
 export function clientIp(req) {
   if (config.trustProxy) {
     const xf = req.headers['x-forwarded-for'];
-    if (xf) return String(xf).split(',')[0].trim().replace(/^::ffff:/, '');
+    if (xf) {
+      // Lecture depuis la fin : chaque proxy de confiance ajoute l'adresse qu'il voit ; ce qui précède vient du client.
+      const parts = String(xf).split(',').map((s) => s.trim()).filter(Boolean);
+      const ip = parts[Math.max(0, parts.length - config.trustProxyHops)];
+      if (ip) return ip.replace(/^::ffff:/, '');
+    }
   }
   return (req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
 }

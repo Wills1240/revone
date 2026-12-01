@@ -1,0 +1,64 @@
+# REVONE : reverse-proxy HTTPS (Caddy 2), utilisé par docker-compose.yml.
+#
+# Le domaine vient de la variable REVONE_DOMAIN (fichier .env, transmise au conteneur par Compose).
+# Caddy obtient puis renouvelle seul le certificat TLS (autorité ACME, Let's Encrypt par défaut) dès que :
+#   - l'enregistrement DNS A (et AAAA si IPv6) du domaine pointe vers ce serveur ;
+#   - les ports 80 et 443 sont joignables depuis Internet.
+# Le trafic HTTP est redirigé automatiquement vers HTTPS.
+
+# Options globales facultatives : décommentez pour recevoir les avis de l'autorité de certification.
+# {
+# 	email exploitation@example.com
+# }
+
+{$REVONE_DOMAIN} {
+	# Taille maximale d'une requête. Les fichiers sont envoyés tels quels dans le corps de la requête :
+	# cette limite doit rester supérieure ou égale à MAX_FILE_SIZE_MB (4096 Mo par défaut).
+	# « 4GiB » vaut 4096 Mio (4 294 967 296 octets) ; « 4GB » vaudrait 4 x 10^9 octets, un peu moins que la
+	# limite de l'application, et couperait les fichiers proches de 4 Go.
+	request_body {
+		max_size 4GiB
+	}
+
+	# Compression zstd, sinon gzip, des réponses textuelles uniquement. Le flux temps réel (text/event-stream)
+	# est volontairement absent de la liste : compressé, il serait mis en mémoire tampon et les événements
+	# arriveraient en retard. Les fichiers des utilisateurs (PDF, images, vidéos) ne sont pas recompressés.
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type application/manifest+json*
+			header Content-Type application/xml*
+			header Content-Type image/svg+xml*
+			header Content-Type application/wasm*
+		}
+	}
+
+	reverse_proxy app:3001 {
+		# Transmission immédiate de chaque écriture du serveur, sans mise en mémoire tampon : indispensable au
+		# flux SSE de /api/stream (notifications en temps réel) et utile aux téléchargements volumineux.
+		flush_interval -1
+
+		# En-têtes X-Forwarded-For, X-Forwarded-Proto et X-Forwarded-Host : Caddy les transmet automatiquement
+		# à l'application (aucune directive header_up n'est nécessaire) et ignore les valeurs envoyées par le
+		# client, ce qui empêche l'usurpation d'adresse IP. L'application les lit grâce à TRUST_PROXY=true.
+
+		# En-têtes de pays posés par un CDN (Cloudflare, Vercel) : Caddy étant ici le point d'entrée, un client
+		# pourrait les forger pour falsifier la localisation journalisée. Ils sont donc supprimés.
+		# Si un CDN de confiance est placé devant Caddy, retirez ces lignes et déclarez ses plages d'adresses
+		# avec l'option globale « servers { trusted_proxies static <plages> } ».
+		header_up -Cf-Ipcountry
+		header_up -Cf-Ipcity
+		header_up -X-Vercel-Ip-Country
+		header_up -X-Country-Code
+	}
+
+	# Pas de journal d'accès Caddy : l'application journalise déjà chaque requête API au format JSON, sans
+	# en-têtes sensibles (jetons de lecture, accès administrateur).
+}

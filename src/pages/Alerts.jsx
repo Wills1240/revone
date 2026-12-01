@@ -1,278 +1,222 @@
-import { db } from '@/api/client';
-
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-
-import { AlertTriangle, CheckCircle2, Info, Bell, Eye, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Bell, Check, CheckCheck, Clock, Eye, Info, ShieldCheck, Trash2, List } from "lucide-react";
 import { toast } from "sonner";
+import { db } from "@/api/client";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
-import { isIncident, notifyChanged } from "@/lib/alertTypes";
+import { isIncident, notifyChanged, timeAgo } from "@/lib/alertTypes";
+import { useLiveRefresh } from "@/lib/realtime";
+import { confirmAction } from "@/lib/confirmDialog";
+import { formatDateTime } from "@/lib/format";
+import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/revone/PageState";
+import StatTile from "@/components/lists/StatTile";
+import StatusChip from "@/components/lists/StatusChip";
+import RefreshNotice from "@/components/lists/RefreshNotice";
+import { useLoader } from "@/components/lists/useLoader";
+import { runBatch, plural } from "@/components/lists/batch";
 
-function severityColor(s) {
-  if (s === "critical") return "var(--crimson)";
-  if (s === "warning") return "var(--gold)";
-  return "var(--text-muted)";
-}
+const FILTERS = ["all", "unread", "critical"];
+const SEVERITY = {
+  critical: { tone: "crimson", label: "CRITIQUE", color: "var(--crimson)", icon: AlertTriangle },
+  warning: { tone: "amber", label: "AVERTISSEMENT", color: "var(--amber)", icon: AlertTriangle },
+  info: { tone: "muted", label: "INFORMATION", color: "var(--text-muted)", icon: Info },
+};
+const severityOf = (a) => SEVERITY[a.severity] || SEVERITY.info;
 
-function severityIcon(s) {
-  if (s === "critical" || s === "warning") return <AlertTriangle size={18} />;
-  return <Info size={18} />;
-}
-
-// ─── Modal de confirmation de suppression ─────────────────────────────────────
-function DeleteConfirmModal({ target, onConfirm, onCancel, busy }) {
-  const labels = {
-    one: "Supprimer cet incident",
-    unread: "Supprimer tous les incidents non lus",
-    critical: "Supprimer tous les incidents critiques",
-    all: "Supprimer TOUS les incidents",
-  };
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-6"
-      style={{ background: "rgba(0,0,0,0.65)" }}>
-      <div className="rv-card p-6 max-w-sm w-full" style={{ background: "var(--bg-elevated)" }}>
-        <div className="flex items-center justify-between mb-4">
-          <div className="label-tech" style={{ color: "var(--crimson)" }}>◈ CONFIRMATION DE SUPPRESSION</div>
-          <button onClick={onCancel} style={{ color: "var(--text-muted)" }}><X size={18} /></button>
-        </div>
-        <div className="p-3 mb-4 rounded" style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)" }}>
-          <p className="font-body text-[13px]" style={{ color: "var(--crimson)" }}>
-            {labels[target] || labels.one}
-          </p>
-        </div>
-        <p className="font-body text-[13px] mb-5" style={{ color: "var(--text-secondary)" }}>
-          Cette action est <strong>irréversible</strong>. Les données supprimées ne pourront pas être récupérées.
-        </p>
-        <div className="flex gap-3">
-          <button onClick={onConfirm} disabled={busy}
-            className="flex-1 px-4 py-2 font-display text-[11px] uppercase tracking-[0.1em] transition-colors"
-            style={{ background: "var(--crimson)", color: "#fff", border: "none", borderRadius: 3, opacity: busy ? 0.7 : 1 }}>
-            {busy ? "SUPPRESSION…" : "◈ CONFIRMER"}
-          </button>
-          <button onClick={onCancel} disabled={busy}
-            className="flex-1 btn-secondary">
-            ANNULER
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const fetchIncidents = async () => (await db.entities.Alert.list("-created_date", 200)).filter(isIncident);
 
 export default function Alerts() {
-  const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
-  const [deleteModal, setDeleteModal] = useState(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { me, collaboratedFileIds } = useCollaboratorFiles();
+  // Les notifications (demandes, invitations, validations) ont leur propre espace : seuls les incidents sont chargés.
+  const { data: items = [], loading, error, staleError, load, setData: setItems } = useLoader(fetchIncidents, { initial: [] });
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ["Alert"]);
 
-  async function load(silent = false) {
-    if (!silent) setLoading(true);
+  // Incidents des documents possédés ou suivis en tant qu'associé
+  const visible = useMemo(() => (me
+    ? items.filter((a) => a.owner_id === me.id || (a.file_id && collaboratedFileIds.includes(a.file_id)))
+    : items), [items, me, collaboratedFileIds]);
+  const unreadCount = visible.filter((a) => !a.is_read).length;
+  const criticalCount = visible.filter((a) => a.severity === "critical").length;
+  const listFor = (f) => visible.filter((a) => (f === "unread" ? !a.is_read : f === "critical" ? a.severity === "critical" : true));
+
+  async function markRead(a) {
     try {
-      const data = await db.entities.Alert.list("-created_date", 200);
-      setItems(data.filter(isIncident)); // les notifications (demandes, invitations…) ont leur propre espace
+      await db.entities.Alert.update(a.id, { is_read: true });
+      setItems((p) => p.map((x) => (x.id === a.id ? { ...x, is_read: true } : x)));
+      notifyChanged();
     } catch (err) {
-      console.error('Alerts load error:', err);
+      toast.error(err?.message || "Impossible de marquer l'incident comme lu.");
     }
-    if (!silent) setLoading(false);
-  }
-
-  useEffect(() => {
-    load();
-    const interval = setInterval(() => load(true), 20000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Filter: show only alerts for owned or collaborated files
-  const visibleItems = me
-    ? items.filter((a) =>
-        a.owner_id === me.id ||
-        (a.file_id && collaboratedFileIds.includes(a.file_id))
-      )
-    : items;
-
-  async function markRead(id) {
-    await db.entities.Alert.update(id, { is_read: true });
-    setItems((p) => p.map((a) => (a.id === id ? { ...a, is_read: true } : a)));
-    notifyChanged();
   }
 
   async function markAllRead() {
-    const unread = items.filter((a) => !a.is_read);
-    for (const a of unread) { await db.entities.Alert.update(a.id, { is_read: true }); }
-    setItems((p) => p.map((a) => ({ ...a, is_read: true })));
+    setBusy(true);
+    const { done, failed, error: err } = await runBatch(visible.filter((a) => !a.is_read), (a) => db.entities.Alert.update(a.id, { is_read: true }));
+    const ids = new Set(done.map((a) => a.id));
+    setItems((p) => p.map((a) => (ids.has(a.id) ? { ...a, is_read: true } : a)));
     notifyChanged();
-    toast.success("Tous les incidents sont marqués comme lus");
+    setBusy(false);
+    if (failed) toast.error(`${plural(failed, "incident n'a pas pu", "incidents n'ont pas pu")} être marqué${failed > 1 ? "s" : ""} comme lu${failed > 1 ? "s" : ""}.`, { description: err?.message });
+    else toast.success("Tous les incidents sont marqués comme lus.");
   }
 
-  async function handleDelete() {
-    if (!deleteModal) return;
-    setDeleteBusy(true);
-    const { target, id } = deleteModal;
+  async function remove(target, one) {
+    const sets = {
+      one: one ? [one] : [],
+      unread: visible.filter((a) => !a.is_read),
+      critical: visible.filter((a) => a.severity === "critical"),
+      all: visible,
+    };
+    const list = sets[target] || [];
+    if (!list.length) return;
+    const copy = {
+      one: { title: "SUPPRIMER L'INCIDENT", message: `L'incident « ${one?.title || "sans titre"} » sera retiré de la liste.` },
+      unread: { title: "SUPPRIMER LES INCIDENTS NON LUS", message: `${plural(list.length, "incident non lu sera supprimé", "incidents non lus seront supprimés")}.` },
+      critical: { title: "SUPPRIMER LES INCIDENTS CRITIQUES", message: `${plural(list.length, "incident critique sera supprimé", "incidents critiques seront supprimés")}.` },
+      all: { title: "SUPPRIMER TOUS LES INCIDENTS", message: `Les ${plural(list.length, "incident affiché", "incidents affichés")} ${list.length > 1 ? "seront supprimés" : "sera supprimé"}.` },
+    }[target];
+    const ok = await confirmAction({
+      ...copy,
+      detail: "Action irréversible. Le journal de traçabilité des documents n'est pas modifié : seuls les avis d'incident disparaissent.",
+      confirmLabel: "SUPPRIMER",
+      variant: "danger",
+    });
+    if (!ok) return;
+    setBusy(true);
+    const { done, failed, error: err } = await runBatch(list, (a) => db.entities.Alert.delete(a.id));
+    const ids = new Set(done.map((a) => a.id));
+    setItems((p) => p.filter((a) => !ids.has(a.id)));
+    notifyChanged();
+    setBusy(false);
+    if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
+    else toast.success(done.length > 1 ? `◈ ${plural(done.length, "incident supprimé", "incidents supprimés")}` : "◈ Incident supprimé");
+  }
 
-    try {
-      if (target === "one" && id) {
-        await db.entities.Alert.delete(id);
-        setItems((p) => p.filter((a) => a.id !== id));
-        toast.success("◈ Incident supprimé");
-      } else if (target === "unread") {
-        const toDelete = visibleItems.filter((a) => !a.is_read);
-        for (const a of toDelete) { await db.entities.Alert.delete(a.id); }
-        setItems((p) => p.filter((a) => a.id && !toDelete.find((d) => d.id === a.id)));
-        toast.success(`◈ ${toDelete.length} incident(s) non lu(s) supprimé(s)`);
-      } else if (target === "critical") {
-        const toDelete = visibleItems.filter((a) => a.severity === "critical");
-        for (const a of toDelete) { await db.entities.Alert.delete(a.id); }
-        setItems((p) => p.filter((a) => a.id && !toDelete.find((d) => d.id === a.id)));
-        toast.success(`◈ ${toDelete.length} incident(s) critique(s) supprimé(s)`);
-      } else if (target === "all") {
-        for (const a of visibleItems) { await db.entities.Alert.delete(a.id); }
-        setItems((p) => p.filter((a) => !visibleItems.find((v) => v.id === a.id)));
-        toast.success("◈ Tous les incidents supprimés");
-      }
-    } catch {
-      toast.error("Erreur lors de la suppression");
+  if (loading) return <PageSkeleton stats={3} rows={6} label="Chargement des incidents" />;
+
+  const tabs = [
+    { value: "all", label: `TOUS (${visible.length})`, icon: List },
+    { value: "unread", label: `NON LUS (${unreadCount})`, icon: Eye },
+    { value: "critical", label: `CRITIQUES (${criticalCount})`, icon: AlertTriangle },
+  ];
+
+  function renderList(f) {
+    const list = listFor(f);
+    if (!list.length) {
+      return f === "all" ? (
+        <EmptyState icon={ShieldCheck} title="AUCUN INCIDENT"
+          text="Aucune capture, copie, impression non autorisée ni tentative d'accès suspecte n'a été détectée sur vos documents. Les demandes, invitations et validations de code sont dans les notifications."
+          action={<Link to="/notifications" className="btn-secondary inline-flex items-center gap-2"><Bell size={14} aria-hidden /> VOIR LES NOTIFICATIONS</Link>} />
+      ) : (
+        <EmptyState icon={CheckCheck} title={f === "unread" ? "TOUT EST LU" : "AUCUN INCIDENT CRITIQUE"}
+          text={f === "unread" ? "Vous avez pris connaissance de tous les incidents." : "Aucun incident n'a été classé critique sur vos documents."}
+          action={<button type="button" onClick={() => setFilter("all")} className="btn-secondary">AFFICHER TOUS LES INCIDENTS</button>} />
+      );
     }
-    notifyChanged();
-    setDeleteBusy(false);
-    setDeleteModal(null);
+    return (
+      <div role="tabpanel" aria-label={tabs.find((t) => t.value === f)?.label}>
+        <ul className="rv-card overflow-hidden">
+          {list.map((a) => <IncidentRow key={a.id} a={a} onRead={markRead} onDelete={(x) => remove("one", x)} disabled={busy} />)}
+        </ul>
+      </div>
+    );
   }
-
-  const filtered = visibleItems.filter((a) => {
-    if (filter === "unread") return !a.is_read;
-    if (filter === "critical") return a.severity === "critical";
-    return true;
-  });
-
-  const unreadCount = visibleItems.filter((a) => !a.is_read).length;
-  const criticalCount = visibleItems.filter((a) => a.severity === "critical").length;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <p className="label-tech mb-2">◈ SÉCURITÉ · FRAUDES ET TENTATIVES BLOQUÉES</p>
           <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>INCIDENTS</h1>
+          <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
+            Captures d'écran, copies, impressions sans code et tentatives d'accès suspectes détectées sur vos documents, en temps réel.
+          </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {unreadCount > 0 && (
-            <button onClick={markAllRead} className="btn-secondary text-[11px]">✓ TOUT MARQUER LU</button>
-          )}
-          {items.length > 0 && (
-            <div className="flex items-center gap-1">
-              {unreadCount > 0 && (
-                <button
-                  onClick={() => setDeleteModal({ target: "unread" })}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 font-display text-[10px] uppercase tracking-[0.1em] transition-colors"
-                  style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-secondary)" }}
-                  title="Supprimer les non lus">
-                  <Trash2 size={11} /> NON LUS
-                </button>
-              )}
-              {criticalCount > 0 && (
-                <button
-                  onClick={() => setDeleteModal({ target: "critical" })}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 font-display text-[10px] uppercase tracking-[0.1em] transition-colors"
-                  style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)", borderRadius: 3, color: "var(--crimson)" }}
-                  title="Supprimer les critiques">
-                  <Trash2 size={11} /> CRITIQUES
-                </button>
-              )}
-              <button
-                onClick={() => setDeleteModal({ target: "all" })}
-                className="inline-flex items-center gap-1.5 px-3 py-2 font-display text-[10px] uppercase tracking-[0.1em] transition-colors"
-                style={{ background: "var(--crimson)", border: "1px solid var(--crimson)", borderRadius: 3, color: "#fff" }}
-                title="Supprimer tous les incidents">
-                <Trash2 size={11} /> TOUT SUPPRIMER
+        {!error && visible.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {unreadCount > 0 && (
+              <button type="button" onClick={markAllRead} disabled={busy} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+                <CheckCheck size={14} aria-hidden /> TOUT MARQUER LU
               </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard label="TOTAL" value={items.length} icon={<Bell size={16} />} />
-        <StatCard label="NON LUS" value={unreadCount} icon={<Eye size={16} />} accent="var(--gold)" />
-        <StatCard label="CRITIQUES" value={criticalCount} icon={<AlertTriangle size={16} />} accent="var(--crimson)" />
-      </div>
-
-      <div className="flex gap-2 flex-wrap">
-        {["all", "unread", "critical"].map((f) => (
-          <button key={f} onClick={() => setFilter(f)}
-            className="px-4 py-2 font-display text-[11px] uppercase tracking-[0.1em] transition-colors"
-            style={{ background: filter === f ? "var(--text-primary)" : "transparent", color: filter === f ? "var(--bg-base)" : "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
-            {f === "all" ? "TOUS" : f === "unread" ? "NON LUS" : "CRITIQUES"}
-          </button>
-        ))}
-      </div>
-
-      <div className="rv-card">
-        {loading ? (
-          <div className="p-8 text-center label-tech" style={{ color: "var(--text-muted)" }}>◈ CHARGEMENT...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-12 text-center">
-            <CheckCircle2 size={32} style={{ color: "var(--text-muted)", margin: "0 auto 12px" }} />
-            <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun incident à signaler.</p>
-            <p className="font-body text-[12px] mt-2" style={{ color: "var(--text-muted)" }}>Les demandes, invitations et validations sont dans les <a href="/notifications" style={{ color: "var(--gold-dark)" }}>notifications</a>.</p>
+            )}
+            {unreadCount > 0 && (
+              <button type="button" onClick={() => remove("unread")} disabled={busy} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+                <Trash2 size={13} aria-hidden /> SUPPRIMER LES NON LUS
+              </button>
+            )}
+            {criticalCount > 0 && (
+              <button type="button" onClick={() => remove("critical")} disabled={busy} className="btn-danger inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+                <Trash2 size={13} aria-hidden /> SUPPRIMER LES CRITIQUES
+              </button>
+            )}
+            <button type="button" onClick={() => remove("all")} disabled={busy} className="btn-danger inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+              <Trash2 size={13} aria-hidden /> TOUT SUPPRIMER
+            </button>
           </div>
-        ) : (
-          <ul>
-            {filtered.map((a) => (
-              <li key={a.id}
-                onClick={() => { if (!a.is_read) markRead(a.id); }}
-                className="p-4 md:p-5 cursor-pointer transition-colors hover:bg-[var(--bg-hover)] group"
-                style={{ borderBottom: "1px solid var(--rv-border)", borderLeft: `3px solid ${severityColor(a.severity)}`, opacity: a.is_read ? 0.65 : 1 }}>
-                <div className="flex items-start gap-4">
-                  <div style={{ color: severityColor(a.severity), marginTop: 2 }}>{severityIcon(a.severity)}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-display text-[13px]" style={{ color: "var(--text-primary)" }}>{a.title}</span>
-                      <span className="label-tech px-2 py-0.5"
-                        style={{ background: severityColor(a.severity), color: "#fff", borderRadius: 2, fontSize: 9 }}>
-                        {(a.severity || "info").toUpperCase()}
-                      </span>
-                      {!a.is_read && <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--gold)" }} />}
-                    </div>
-                    {a.message && <p className="font-body text-[12px] mb-2" style={{ color: "var(--text-secondary)" }}>{a.message}</p>}
-                    <p className="label-tech" style={{ color: "var(--text-muted)" }}>{new Date(a.created_date).toLocaleString("fr-FR")}</p>
-                  </div>
-                  {/* Bouton suppression individuelle */}
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setDeleteModal({ target: "one", id: a.id }); }}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity p-1.5 rounded"
-                    style={{ color: "var(--crimson)", background: "var(--crimson-bg)" }}
-                    title="Supprimer cet incident">
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
         )}
       </div>
 
-      {deleteModal && (
-        <DeleteConfirmModal
-          target={deleteModal.target}
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteModal(null)}
-          busy={deleteBusy}
-        />
+      {error ? <ErrorState error={error} onRetry={() => load()} title="INCIDENTS INDISPONIBLES" /> : (
+        <>
+          <RefreshNotice error={staleError} onRetry={() => load(true)} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+            <StatTile label="TOTAL" value={visible.length} icon={Bell} />
+            <StatTile label="NON LUS" value={unreadCount} icon={Eye} tone={unreadCount ? "gold" : undefined} />
+            <StatTile label="CRITIQUES" value={criticalCount} icon={AlertTriangle} tone={criticalCount ? "crimson" : undefined} />
+          </div>
+
+          <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
+            <TabBar label="Filtrer les incidents" items={tabs} value={filter} onChange={setFilter} />
+          </div>
+
+          <SlideSwitch value={filter} order={FILTERS} render={renderList} />
+        </>
       )}
     </div>
   );
 }
 
-function StatCard({ label, value, icon, accent }) {
+function IncidentRow({ a, onRead, onDelete, disabled }) {
+  const s = severityOf(a);
+  const unread = !a.is_read;
+  const Icon = s.icon;
   return (
-    <div className="rv-card p-5">
-      <div className="flex items-center justify-between mb-2">
-        <span className="label-tech" style={{ color: "var(--text-muted)" }}>{label}</span>
-        <span style={{ color: accent ?? "var(--text-secondary)" }}>{icon}</span>
+    // Un clic sur la ligne la marque comme lue (raccourci souris) ; le bouton dédié reste l'accès clavier.
+    <li onClick={() => { if (unread) onRead(a); }} className={`group p-4 md:p-5 transition-colors hover:bg-[var(--bg-hover)] ${unread ? "cursor-pointer" : ""}`}
+      style={{ borderBottom: "1px solid var(--rv-border)", borderLeft: `3px solid ${s.color}` }}>
+      <div className="flex items-start gap-3 md:gap-4">
+        <Icon size={18} aria-hidden style={{ color: s.color, marginTop: 2, flexShrink: 0 }} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-1">
+            <h3 className="font-display text-[13px]" style={{ color: unread ? "var(--text-primary)" : "var(--text-secondary)" }}>{a.title || "Incident"}</h3>
+            <StatusChip tone={s.tone}>{s.label}</StatusChip>
+            {unread && <StatusChip tone="gold">NON LU</StatusChip>}
+          </div>
+          {a.message && <p className="font-body text-[13px] mb-2 break-words" style={{ color: "var(--text-secondary)" }}>{a.message}</p>}
+          <p className="label-tech inline-flex items-center gap-1.5">
+            <Clock size={11} aria-hidden />
+            <time dateTime={a.created_date}>{formatDateTime(a.created_date)}</time>
+            <span aria-hidden>·</span> {timeAgo(a.created_date)}
+          </p>
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {unread && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); onRead(a); }} disabled={disabled} className="rv-iconbtn rv-press"
+              aria-label={`Marquer l'incident « ${a.title || "sans titre"} » comme lu`} title="Marquer comme lu">
+              <Check size={16} aria-hidden />
+            </button>
+          )}
+          <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(a); }} disabled={disabled} className="rv-iconbtn rv-press"
+            style={{ color: "var(--crimson)" }} aria-label={`Supprimer l'incident « ${a.title || "sans titre"} »`} title="Supprimer">
+            <Trash2 size={15} aria-hidden />
+          </button>
+        </div>
       </div>
-      <div className="font-display text-[28px]" style={{ color: accent ?? "var(--text-primary)" }}>{value}</div>
-    </div>
+    </li>
   );
 }

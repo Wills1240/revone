@@ -1,12 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, Trash2, CheckCheck, ShieldAlert } from "lucide-react";
+import { Bell, BellDot, CheckCheck, ChevronRight, Eye, Mail, Settings, ShieldAlert, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/api/client";
 import { isNotification, groupOf, routeFor, notifyChanged } from "@/lib/alertTypes";
+import { useLiveRefresh } from "@/lib/realtime";
+import { confirmAction } from "@/lib/confirmDialog";
+import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/revone/PageState";
 import NotificationItem from "@/components/revone/NotificationItem";
+import StatTile from "@/components/lists/StatTile";
+import RefreshNotice from "@/components/lists/RefreshNotice";
+import { useLoader } from "@/components/lists/useLoader";
+import { runBatch, plural } from "@/components/lists/batch";
 
-const FILTERS = [["all", "TOUTES"], ["unread", "NON LUES"], ["request", "DEMANDES"], ["collaboration", "COLLABORATION"], ["authorization", "AUTORISATIONS"], ["activity", "ACTIVITÉ"]];
+const FILTERS = [
+  { value: "all", label: "TOUTES", icon: Bell },
+  { value: "unread", label: "NON LUES", icon: BellDot },
+  { value: "request", label: "DEMANDES", icon: Mail },
+  { value: "collaboration", label: "COLLABORATION", icon: UserPlus },
+  { value: "authorization", label: "AUTORISATIONS", icon: ShieldCheck },
+  { value: "activity", label: "ACTIVITÉ", icon: Eye },
+];
+const ORDER = FILTERS.map((f) => f.value);
 
 function dayLabel(d) {
   const t = new Date(d); const today = new Date(); const y = new Date(Date.now() - 86400000);
@@ -15,47 +31,127 @@ function dayLabel(d) {
   return t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
 }
 
+const fetchNotifications = async () => (await db.entities.Alert.list("-created_date", 500)).filter(isNotification);
+
 // Centre de notifications : tout ce qui n'est PAS un incident de sécurité (ceux-ci sont dans « Incidents »).
 export default function Notifications() {
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
-
-  async function load(silent) {
-    if (!silent) setLoading(true);
-    try { setItems((await db.entities.Alert.list("-created_date", 500)).filter(isNotification)); } catch { /* ignoré */ }
-    setLoading(false);
-  }
-  useEffect(() => { load(); const i = setInterval(() => load(true), 20000); return () => clearInterval(i); }, []);
+  const [busy, setBusy] = useState(false);
+  const { data: items = [], loading, error, staleError, load, setData: setItems } = useLoader(fetchNotifications, { initial: [] });
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, ["Alert"]);
 
   const unread = items.filter((a) => !a.is_read).length;
-  const filtered = items.filter((a) => (filter === "all" ? true : filter === "unread" ? !a.is_read : groupOf(a) === filter));
-  const groups = useMemo(() => {
-    const m = new Map();
-    for (const a of filtered) { const k = dayLabel(a.created_date); (m.get(k) || m.set(k, []).get(k)).push(a); }
-    return [...m.entries()];
-  }, [filtered]);
+  const count = (g) => items.filter((a) => groupOf(a) === g).length;
+  const countFor = (f) => (f === "all" ? items.length : f === "unread" ? unread : count(f));
+  const listFor = (f) => items.filter((a) => (f === "all" ? true : f === "unread" ? !a.is_read : groupOf(a) === f));
 
   async function open(a) {
-    if (!a.is_read) { await db.entities.Alert.update(a.id, { is_read: true }).catch(() => {}); setItems((p) => p.map((x) => (x.id === a.id ? { ...x, is_read: true } : x))); notifyChanged(); }
-    const to = routeFor(a); if (to) navigate(to);
+    if (!a.is_read) {
+      try {
+        await db.entities.Alert.update(a.id, { is_read: true });
+        setItems((p) => p.map((x) => (x.id === a.id ? { ...x, is_read: true } : x)));
+        notifyChanged();
+      } catch (err) {
+        toast.error(err?.message || "Impossible de marquer la notification comme lue.");
+      }
+    }
+    const to = routeFor(a);
+    if (to) navigate(to);
   }
+
   async function readAll() {
-    await Promise.all(items.filter((a) => !a.is_read).map((a) => db.entities.Alert.update(a.id, { is_read: true }).catch(() => {})));
-    setItems((p) => p.map((a) => ({ ...a, is_read: true }))); notifyChanged(); toast.success("Toutes les notifications sont lues");
+    setBusy(true);
+    const { done, failed, error: err } = await runBatch(items.filter((a) => !a.is_read), (a) => db.entities.Alert.update(a.id, { is_read: true }));
+    const ids = new Set(done.map((a) => a.id));
+    setItems((p) => p.map((a) => (ids.has(a.id) ? { ...a, is_read: true } : a)));
+    notifyChanged();
+    setBusy(false);
+    if (failed) toast.error(`${plural(failed, "notification n'a pas pu", "notifications n'ont pas pu")} être marquée${failed > 1 ? "s" : ""} comme lue${failed > 1 ? "s" : ""}.`, { description: err?.message });
+    else toast.success("Toutes les notifications sont lues.");
   }
-  async function remove(e, a) {
-    e.stopPropagation();
-    try { await db.entities.Alert.delete(a.id); setItems((p) => p.filter((x) => x.id !== a.id)); notifyChanged(); } catch (err) { toast.error(err.message); }
+
+  async function remove(a) {
+    try {
+      await db.entities.Alert.delete(a.id);
+      setItems((p) => p.filter((x) => x.id !== a.id));
+      notifyChanged();
+      toast.success("Notification supprimée.");
+    } catch (err) {
+      toast.error(err?.message || "Suppression impossible.");
+    }
   }
+
   async function clearRead() {
     const read = items.filter((a) => a.is_read);
-    if (!read.length || !window.confirm(`Supprimer les ${read.length} notification(s) déjà lue(s) ?`)) return;
-    await Promise.all(read.map((a) => db.entities.Alert.delete(a.id).catch(() => {})));
-    setItems((p) => p.filter((a) => !a.is_read)); notifyChanged();
+    if (!read.length) return;
+    const ok = await confirmAction({
+      title: "SUPPRIMER LES NOTIFICATIONS LUES",
+      message: `${plural(read.length, "notification déjà lue sera supprimée", "notifications déjà lues seront supprimées")}.`,
+      detail: "Action irréversible. Les notifications non lues sont conservées.",
+      confirmLabel: "SUPPRIMER",
+      variant: "danger",
+    });
+    if (!ok) return;
+    setBusy(true);
+    const { done, failed, error: err } = await runBatch(read, (a) => db.entities.Alert.delete(a.id));
+    const ids = new Set(done.map((a) => a.id));
+    setItems((p) => p.filter((a) => !ids.has(a.id)));
+    notifyChanged();
+    setBusy(false);
+    if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
+    else toast.success(`${plural(done.length, "notification supprimée", "notifications supprimées")}.`);
   }
-  const count = (g) => items.filter((a) => groupOf(a) === g).length;
+
+  if (loading) return <PageSkeleton stats={4} rows={6} label="Chargement des notifications" />;
+
+  const tabs = FILTERS.map((f) => ({ ...f, label: `${f.label} (${countFor(f.value)})` }));
+
+  function renderList(f) {
+    const list = listFor(f);
+    if (!list.length) {
+      if (f === "all") {
+        return (
+          <EmptyState icon={Bell} title="AUCUNE NOTIFICATION"
+            text="Vous serez prévenu ici des demandes d'accès, des validations de code, des invitations à collaborer et des premières lectures de vos documents."
+            action={<Link to="/settings?section=notifications" className="btn-secondary inline-flex items-center gap-2"><Settings size={14} aria-hidden /> RÉGLER LES NOTIFICATIONS</Link>} />
+        );
+      }
+      const label = FILTERS.find((x) => x.value === f)?.label || "";
+      return (
+        <EmptyState icon={f === "unread" ? CheckCheck : Bell} title={f === "unread" ? "TOUT EST LU" : `RIEN DANS « ${label} »`}
+          text={f === "unread" ? "Vous avez pris connaissance de toutes vos notifications." : "Aucune notification de ce type pour le moment."}
+          action={<button type="button" onClick={() => setFilter("all")} className="btn-secondary">AFFICHER TOUTES LES NOTIFICATIONS</button>} />
+      );
+    }
+    const groups = new Map();
+    for (const a of list) {
+      const k = dayLabel(a.created_date);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(a);
+    }
+    return (
+      <div role="tabpanel" aria-label={FILTERS.find((x) => x.value === f)?.label} className="space-y-5">
+        {[...groups.entries()].map(([day, rows]) => (
+          <section key={day} aria-label={day}>
+            <h2 className="label-tech mb-2 px-1">◈ {day}</h2>
+            <div className="rv-card overflow-hidden">
+              {rows.map((a) => (
+                <NotificationItem key={a.id} a={a} onClick={() => open(a)}
+                  right={(
+                    <button type="button" onClick={() => remove(a)} className="rv-iconbtn rv-press md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100"
+                      style={{ color: "var(--crimson)" }} aria-label={`Supprimer la notification « ${a.title} »`} title="Supprimer">
+                      <Trash2 size={14} aria-hidden />
+                    </button>
+                  )} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -65,55 +161,49 @@ export default function Notifications() {
           <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>NOTIFICATIONS</h1>
           <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>Demandes, validations de code, collaboration et activité de lecture.</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          {unread > 0 && <button onClick={readAll} className="btn-secondary inline-flex items-center gap-2 text-[11px]"><CheckCheck size={13} /> TOUT MARQUER LU</button>}
-          {items.some((a) => a.is_read) && <button onClick={clearRead} className="btn-secondary inline-flex items-center gap-2 text-[11px]"><Trash2 size={13} /> SUPPRIMER LES LUES</button>}
-        </div>
+        {!error && (
+          <div className="flex gap-2 flex-wrap">
+            {unread > 0 && (
+              <button type="button" onClick={readAll} disabled={busy} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+                <CheckCheck size={14} aria-hidden /> TOUT MARQUER LU
+              </button>
+            )}
+            {items.some((a) => a.is_read) && (
+              <button type="button" onClick={clearRead} disabled={busy} className="btn-danger inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
+                <Trash2 size={13} aria-hidden /> SUPPRIMER LES LUES
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <Link to="/alerts" className="flex items-center gap-3 p-4 rv-card transition-colors hover:bg-[var(--bg-hover)]" style={{ borderLeft: "3px solid var(--crimson)" }}>
-        <ShieldAlert size={18} style={{ color: "var(--crimson)" }} />
-        <div className="flex-1">
-          <div className="font-display text-[12px]" style={{ color: "var(--text-primary)" }}>Incidents de sécurité</div>
-          <div className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>Captures d'écran, copies, impressions sans code, tentatives d'accès suspectes : voir l'espace INCIDENTS.</div>
+      <Link to="/alerts" className="rv-card rv-card-press flex items-center gap-3 p-4" style={{ borderLeft: "3px solid var(--crimson)" }}>
+        <ShieldAlert size={18} aria-hidden style={{ color: "var(--crimson)", flexShrink: 0 }} />
+        <div className="flex-1 min-w-0">
+          <div className="font-display text-[12px]" style={{ color: "var(--text-primary)" }}>INCIDENTS DE SÉCURITÉ</div>
+          <div className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>Captures d'écran, copies, impressions sans code et tentatives d'accès suspectes sont regroupées dans l'espace Incidents.</div>
         </div>
-        <span className="font-display text-[11px]" style={{ color: "var(--crimson)" }}>→</span>
+        <ChevronRight size={18} aria-hidden style={{ color: "var(--crimson)", flexShrink: 0 }} />
       </Link>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[["TOTAL", items.length], ["NON LUES", unread], ["DEMANDES", count("request")], ["COLLABORATION", count("collaboration")]].map(([l, v]) => (
-          <div key={l} className="rv-card p-5">
-            <div className="label-tech mb-2" style={{ color: "var(--text-muted)" }}>{l}</div>
-            <div className="font-display text-[28px]" style={{ color: l === "NON LUES" && v > 0 ? "var(--gold-dark)" : "var(--text-primary)" }}>{v}</div>
-          </div>
-        ))}
-      </div>
+      {error ? <ErrorState error={error} onRetry={() => load()} title="NOTIFICATIONS INDISPONIBLES" /> : (
+        <>
+          <RefreshNotice error={staleError} onRetry={() => load(true)} />
 
-      <div className="flex gap-2 flex-wrap">
-        {FILTERS.map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} className="px-4 py-2 font-display text-[11px] uppercase tracking-[0.1em] transition-colors"
-            style={{ background: filter === k ? "var(--text-primary)" : "transparent", color: filter === k ? "var(--bg-base)" : "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>{l}</button>
-        ))}
-      </div>
-
-      {loading ? <div className="rv-card p-8 text-center label-tech" style={{ color: "var(--text-muted)" }}>◈ CHARGEMENT…</div>
-        : groups.length === 0 ? (
-          <div className="rv-card p-14 text-center">
-            <Bell size={32} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-            <p className="font-display text-[13px] mb-1" style={{ color: "var(--text-primary)" }}>AUCUNE NOTIFICATION</p>
-            <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{filter === "all" ? "Vous serez prévenu ici des demandes, validations et invitations." : `Rien dans « ${(FILTERS.find((f) => f[0] === filter) || [])[1]} ».`}</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            <StatTile label="TOTAL" value={items.length} icon={Bell} />
+            <StatTile label="NON LUES" value={unread} icon={BellDot} tone={unread ? "gold" : undefined} />
+            <StatTile label="DEMANDES" value={count("request")} icon={Mail} />
+            <StatTile label="COLLABORATION" value={count("collaboration")} icon={UserPlus} />
           </div>
-        ) : groups.map(([day, list]) => (
-          <section key={day}>
-            <div className="label-tech mb-2 px-1" style={{ color: "var(--text-muted)" }}>◈ {day}</div>
-            <div className="rv-card overflow-hidden">
-              {list.map((a) => (
-                <NotificationItem key={a.id} a={a} onClick={() => open(a)}
-                  right={<button onClick={(e) => remove(e, a)} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity p-1.5" style={{ color: "var(--crimson)" }} title="Supprimer"><Trash2 size={13} /></button>} />
-              ))}
-            </div>
-          </section>
-        ))}
+
+          <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
+            <TabBar label="Filtrer les notifications" items={tabs} value={filter} onChange={setFilter} />
+          </div>
+
+          <SlideSwitch value={filter} order={ORDER} render={renderList} />
+        </>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { insertEntity, tx, lastChainEvent, chainEvents } from './db/index.js';
 import { sha256, canonicalJson } from './security.js';
 import { clientIp, isPrivateIp } from './http.js';
 import { alertMeta } from './alertCategory.js';
+import { config } from './config.js';
 
 export const HASH_VERSION = 2;
 export const HASHED_FIELDS = /** @type {const} */ ([
@@ -69,7 +70,8 @@ export function resolveGeo(req, hint = {}) {
   const h = hint && typeof hint === 'object' ? hint : {};
   const ip = clientIp(req);
   const headers = req.headers;
-  const cc = headers['cf-ipcountry'] || headers['x-vercel-ip-country'] || headers['x-country-code'];
+  // Pays fourni par un CDN : pris en compte uniquement derrière un proxy de confiance (sinon un client pourrait le forger)
+  const cc = config.trustProxy ? headers['cf-ipcountry'] || headers['x-vercel-ip-country'] || headers['x-country-code'] : null;
   const edge = !!cc && cc !== 'XX';
   const lat = num(h.lat, -90, 90), lng = num(h.lng, -180, 180);
   /** @type {Record<string, any>} */
@@ -77,7 +79,7 @@ export function resolveGeo(req, hint = {}) {
   if (h.source === 'gps' && lat !== null && lng !== null) {
     out = { country: str(h.country), country_code: str(h.country_code, 3), city: str(h.city), region: str(h.region), lat, lng, geo_source: 'gps', accuracy_m: num(h.accuracy, 0, 1e6) };
   } else if (edge) {
-    out = { country: str(cc, 3), country_code: str(cc, 3), city: str(headers['cf-ipcity'] || h.city), region: null, lat, lng, geo_source: 'edge', accuracy_m: null };
+    out = { country: str(cc, 3), country_code: str(cc, 3), city: str((config.trustProxy && headers['cf-ipcity']) || h.city), region: null, lat, lng, geo_source: 'edge', accuracy_m: null };
   } else {
     out = { country: str(h.country), country_code: str(h.country_code, 3), city: str(h.city), region: str(h.region), lat, lng, geo_source: h.country ? 'ip' : 'none', accuracy_m: null };
   }

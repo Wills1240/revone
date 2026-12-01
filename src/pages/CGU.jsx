@@ -27,7 +27,7 @@ export default function CGU() {
             CONDITIONS GÉNÉRALES D'UTILISATION
           </h1>
           <p className="mt-3 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-            Dernière mise à jour : Juin 2026 — Version 1.0
+            Dernière mise à jour : décembre 2026, version 1.1
           </p>
         </div>
 
@@ -35,7 +35,7 @@ export default function CGU() {
 
           <Section title="1. PRÉSENTATION DE REVONE">
             <p>
-              REVONE est une plateforme de protection, de traçage et de contrôle de documents numériques, conçue et opérée par une startup ivoirienne. Elle permet à ses utilisateurs (ci-après « Utilisateurs ») de protéger leurs fichiers confidentiels par des mécanismes avancés de sécurité numérique, incluant le tatouage numérique (watermark), la combinaison forensique invisible, le contrôle d'accès par lien sécurisé, le blocage des captures d'écran, du téléchargement, de l'impression et du copier-coller.
+              REVONE est une plateforme de protection, de traçage et de contrôle de documents numériques, conçue et opérée par une startup ivoirienne. Elle permet à ses utilisateurs (ci-après « Utilisateurs ») de protéger leurs fichiers confidentiels par des mécanismes avancés de sécurité numérique, incluant le tatouage numérique (watermark), la combinaison forensique invisible, le contrôle d'accès par lien sécurisé, la détection des tentatives de capture d'écran (avec masquage du document et alerte du propriétaire lorsque c'est techniquement possible), ainsi que la restriction du téléchargement, de l'impression et du copier-coller. Aucun dispositif ne peut empêcher de façon absolue la reproduction d'un contenu affiché à l'écran : ces mécanismes visent la dissuasion, la traçabilité et la preuve.
             </p>
             <p className="mt-3">
               L'utilisation de la plateforme REVONE implique l'acceptation pleine et entière des présentes Conditions Générales d'Utilisation (ci-après « CGU »). Toute personne qui accède à la plateforme, crée un compte ou consulte un document partagé via un lien REVONE est soumise aux présentes CGU.
@@ -85,10 +85,10 @@ export default function CGU() {
 
           <Section title="5. WATERMARK ET COMBINAISON FORENSIQUE">
             <p>
-              La fonction de tatouage numérique (watermark) applique une marque visuelle sur le document affiché dans le visualiseur sécurisé REVONE. Cette marque est visible à l'écran mais n'est pas gravée dans le fichier original hébergé.
+              La fonction de tatouage numérique (watermark) applique une marque visuelle sur le document affiché dans le visualiseur sécurisé REVONE : par défaut l'adresse e-mail du lecteur lorsqu'elle est connue, ou un texte choisi par le propriétaire. Cette marque est visible à l'écran mais n'est pas gravée dans le fichier original hébergé. Lorsque le propriétaire autorise le téléchargement ou l'impression, la copie produite porte ce filigrane.
             </p>
             <p className="mt-3">
-              La combinaison forensique invisible est une séquence alphanumérique unique générée par fichier et conservée dans la base de données REVONE. Elle constitue une signature numérique propriétaire permettant de relier une copie d'un document à son destinataire original en cas de fuite.
+              La combinaison forensique invisible est une séquence alphanumérique unique générée par fichier et conservée dans la base de données REVONE. Elle constitue une signature numérique propriétaire permettant de relier une copie à son document d'origine en cas de fuite ; le filigrane nominatif, lorsqu'il est activé, permet en outre d'identifier le destinataire.
             </p>
             <p className="mt-3">
               L'Utilisateur reconnaît que ces technologies constituent des outils d'identification et de dissuasion, et s'engage à ne pas les utiliser à des fins de surveillance illicite ou contraire à la vie privée des lecteurs.
@@ -100,14 +100,15 @@ export default function CGU() {
               Lorsqu'un lecteur ouvre un document via un lien REVONE, la plateforme collecte automatiquement certaines données techniques à des fins de traçage légal, notamment :
             </p>
             <ul className="mt-2 space-y-1 list-none">
-              <Li>Adresse IP et localisation géographique approximative ;</Li>
+              <Li>Adresse IP et localisation : approximative, déduite de l'adresse IP, ou précise si le lecteur y consent et l'autorise dans son navigateur ;</Li>
               <Li>Type d'appareil, marque, modèle et système d'exploitation ;</Li>
               <Li>Navigateur utilisé ;</Li>
               <Li>Horodatage de chaque consultation ;</Li>
+              <Li>Actions autorisées ou bloquées (ouverture, tentatives de capture, de copie, d'impression ou de téléchargement, accès refusé) ;</Li>
               <Li>Adresse e-mail (si fournie lors de la vérification d'identité).</Li>
             </ul>
             <p className="mt-3">
-              Ces données sont collectées dans le cadre légal du traçage documentaire professionnel. Le lecteur est informé de cette collecte par un bandeau visible dans le visualiseur sécurisé indiquant « REVONE — PROTECTION ACTIVE ». En accédant au document, le lecteur consent à cette collecte dans le cadre du service légitime du propriétaire du document.
+              Ces données sont collectées dans le cadre légal du traçage documentaire professionnel. Avant l'ouverture du document, le lecteur est informé de cette collecte et donne son accord explicite ; la localisation précise n'est utilisée que s'il l'autorise. Pendant la lecture, un bandeau « REVONE : PROTECTION ACTIVE » reste visible dans le visualiseur sécurisé. Le détail des traitements figure dans la politique de confidentialité.
             </p>
           </Section>
 
@@ -131,7 +132,7 @@ export default function CGU() {
 
           <Section title="9. RÉSILIATION ET SUPPRESSION DE COMPTE">
             <p>
-              L'Utilisateur peut à tout moment demander la suppression de son compte et de ses données en contactant REVONE. La suppression du compte entraîne la révocation de tous les liens actifs et la suppression des documents hébergés dans un délai de 30 jours.
+              L'Utilisateur peut à tout moment supprimer son compte depuis Configuration, Mes données, ou en contactant REVONE. La suppression du compte entraîne la révocation de tous les liens actifs et l'effacement des documents hébergés et de leur journal de consultation ; les sauvegardes chiffrées qui pourraient encore les contenir sont renouvelées sur 14 jours.
             </p>
             <p className="mt-3">
               REVONE se réserve le droit de résilier un compte sans préavis en cas de violation grave des présentes CGU, d'activité frauduleuse ou de mise en danger des systèmes de la plateforme.
@@ -161,10 +162,10 @@ export default function CGU() {
 
         <div className="mt-12 pt-8 text-center" style={{ borderTop: "1px solid var(--rv-border)" }}>
           <div className="flex justify-center mb-4"><Shield size={20} style={{ color: "var(--gold-dark)" }} /></div>
-          <p className="font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }}>◈ REVONE — PROTECTION DOCUMENTAIRE PROFESSIONNELLE</p>
+          <p className="font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }}>◈ REVONE : PROTECTION DOCUMENTAIRE PROFESSIONNELLE</p>
           <div className="mt-4">
             <Link to="/privacy" className="font-display text-[11px] uppercase tracking-[0.15em] underline" style={{ color: "var(--gold-dark)" }}>
-              Voir la Politique de Confidentialité →
+              Voir la Politique de Confidentialité
             </Link>
           </div>
         </div>

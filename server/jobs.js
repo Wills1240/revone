@@ -76,9 +76,9 @@ async function checkDisk() {
 
 function tick() {
   const now = new Date();
-  const minute = now.getUTCHours() * 60 + now.getUTCMinutes();
   // Ancrage du journal
-  if (minute % config.anchor.intervalMinutes === 0) once('anchor', () => createAnchor());
+  // Cadence régulière quel que soit l'intervalle (comptée depuis l'origine Unix, pas depuis minuit)
+  if (Math.floor(now.getTime() / 60_000) % config.anchor.intervalMinutes === 0) once('anchor', () => createAnchor());
   // Sauvegarde quotidienne
   if (config.backup.hourUtc !== null && backupConfigured() && now.getUTCHours() === config.backup.hourUtc && now.getUTCMinutes() === 0) {
     const today = now.toISOString().slice(0, 10);

@@ -19,6 +19,15 @@ if (!archive || !target) {
   console.error('Usage : npm run restore -- <archive.rvbk> <dossier-cible> [--secret-out <fichier>] [--write-dev-secret] [--no-verify]');
   process.exit(1);
 }
+// BACKUP_KEY peut venir du fichier .env : on le lit sans charger la configuration du serveur (qui créerait des dossiers)
+for (const f of ['.env', '.env.local']) {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', f);
+  if (!fs.existsSync(file)) continue;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*BACKUP_KEY\s*=\s*(.*?)\s*$/);
+    if (m && process.env.BACKUP_KEY === undefined) process.env.BACKUP_KEY = m[1].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
 const passphrase = process.env.BACKUP_KEY || '';
 if (passphrase.length < 32) { console.error('BACKUP_KEY absent ou trop court.'); process.exit(1); }
 const targetDir = path.resolve(target);

@@ -42,6 +42,9 @@ export const config = {
   appUrl: (env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
   dataDir: path.resolve(ROOT, env.DATA_DIR || 'data'),
   trustProxy: bool(env.TRUST_PROXY, false),
+  // Nombre de proxys de confiance devant le serveur (Caddy seul : 1 ; CDN puis Caddy : 2). L'IP du client est lue à
+  // cette position en partant de la fin de X-Forwarded-For : les valeurs ajoutées par le client lui-même sont ignorées.
+  trustProxyHops: int(env.TRUST_PROXY_HOPS, 1, { min: 1, max: 10 }),
   // Fichiers : taille maximale d'un import, quota par utilisateur (0 = illimité) et réserve disque minimale.
   maxUploadMb: int(env.MAX_FILE_SIZE_MB, 4096, { min: 1 }),
   storageQuotaMb: int(env.STORAGE_QUOTA_MB, 10240),
@@ -77,7 +80,8 @@ export const config = {
     key: env.BACKUP_KEY || '',
     copyDir: env.BACKUP_COPY_DIR ? path.resolve(ROOT, env.BACKUP_COPY_DIR) : '',
     retention: int(env.BACKUP_RETENTION, 14, { min: 1, max: 365 }),
-    hourUtc: env.BACKUP_HOUR_UTC === undefined || env.BACKUP_HOUR_UTC === '' ? null : int(env.BACKUP_HOUR_UTC, null, { min: 0, max: 23 }),
+    // Heure UTC de la sauvegarde quotidienne (2 h par défaut) ; « off » la désactive explicitement.
+    hourUtc: (() => { const v = String(env.BACKUP_HOUR_UTC ?? '').trim().toLowerCase(); if (['off', 'non', 'no', '-1'].includes(v)) return null; return v === '' ? 2 : int(v, 2, { min: 0, max: 23 }); })(),
   },
   // E-mails d'activité (résumé hebdomadaire le lundi à l'heure indiquée, UTC)
   digestHourUtc: int(env.DIGEST_HOUR_UTC, 7, { min: 0, max: 23 }),

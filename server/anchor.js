@@ -36,6 +36,7 @@ async function publish(anchor) {
       const r = await fetch(config.anchor.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record), signal: ctrl.signal });
       clearTimeout(t);
       results.webhook = r.ok ? 'ok' : `HTTP ${r.status}`;
+      if (!r.ok) log.error('anchor.webhook_rejected', { status: r.status });
     } catch (e) { results.webhook = `erreur : ${e.message}`; log.error('anchor.webhook_failed', { error: e }); }
   }
   if (config.anchor.email) {

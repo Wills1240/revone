@@ -4,7 +4,7 @@
 // - Panneau affiché dans un portail (jamais rogné par une carte ou une fenêtre), placé sous le champ ou au-dessus
 //   s'il manque de place ; il apparaît réduit puis s'agrandit en glissant jusqu'à la taille des options (GrowBox).
 // - Pastille glissante sur l'option survolée ou active au clavier (grammaire du site IFGBF), coche sur la valeur.
-// - Recherche intégrée au-delà de 8 options (ou si « searchable »), saisie rapide sinon.
+// - Recherche intégrée dans toutes les listes (searchable={false} pour la retirer), saisie rapide sinon.
 // - Clavier : flèches, Début, Fin, Entrée, Espace, Échap (referme la liste sans fermer la fenêtre qui la contient).
 // options : chaînes simples ou { value, label, description?, icon? }
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +32,7 @@ export default function CustomSelect({ label, ariaLabel, value, onChange, option
   const labelId = `${buttonId}-label`;
   const listId = `${buttonId}-list`;
   const opts = useMemo(() => options.map((o) => (typeof o === "object" ? o : { value: o, label: o })), [options]);
-  const withSearch = searchable ?? opts.length > 8;
+  const withSearch = searchable ?? true; // recherche dans toutes les listes (searchable={false} pour la retirer)
   const shown = useMemo(() => {
     const q = norm(query.trim());
     return q ? opts.filter((o) => norm(`${o.label} ${o.description || ""}`).includes(q)) : opts;

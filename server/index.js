@@ -36,6 +36,7 @@ function startupChecks() {
     if (mailerMode() !== 'smtp') warnings.push('SMTP non configuré : aucun e-mail (codes, invitations, alertes) ne sera envoyé.');
     if (!config.trustProxy) warnings.push('TRUST_PROXY=false : derrière un reverse-proxy, les adresses IP journalisées seront celles du proxy.');
     if (!config.backup.key || config.backup.key.length < 32) warnings.push('BACKUP_KEY absent : les sauvegardes automatiques sont désactivées.');
+    else if (config.backup.hourUtc === null) warnings.push('BACKUP_HOUR_UTC=off : aucune sauvegarde automatique (sauvegardes manuelles uniquement).');
     if (!config.anchor.file && !config.anchor.webhookUrl && !config.anchor.email) warnings.push('Aucune cible d\'ancrage externe (ANCHOR_FILE, ANCHOR_WEBHOOK_URL, ANCHOR_EMAIL) : le journal n\'est ancré qu\'en base.');
   } else if (SECRET_SOURCE === 'file') {
     warnings.push('Développement : secret applicatif lu dans data/secret.key. En production, APP_SECRET est obligatoire.');
