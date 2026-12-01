@@ -1,0 +1,22 @@
+MISE A JOUR REVONE (sans toucher a vos donnees)
+================================================
+1. Arretez l'ancienne version (Ctrl + C dans son terminal).
+2. Extrayez CE zip directement DANS votre dossier REVONE existant
+   (clic droit > Extraire tout... > choisissez le dossier REVONE > "Remplacer les fichiers").
+3. Double-cliquez sur MISE-A-JOUR.bat  (ou tapez : npm install  puis  npm run dev).
+4. Ouvrez http://localhost:5173 et faites Ctrl + Maj + R.
+
+CE QUI N'EST PAS DANS CE ZIP (donc CONSERVE) :
+  - data\            base de donnees, comptes, fichiers importes, cle secrete, reglages SMTP
+  - .env             votre configuration
+  - node_modules\    (npm install ajoute seulement les 3 nouvelles bibliotheques)
+
+Le code administrateur et le SMTP deja enregistres sont conserves (ils sont dans data\).
+
+SI L'IMPORT D'UN GROS FICHIER ETAIT REFUSE / SI REVONE123 NE PASSE PAS
+  - Limite de taille : l'ancienne valeur MAX_UPLOAD_MB de votre .env est maintenant ignoree (nouvelle limite : 4 Go).
+  - Code admin d'une base existante : arretez le serveur, tapez  npm run reset-admin-code  (remet Revone123),
+    puis redemarrez. Modifiable ensuite dans Admin > Securite (casse au choix).
+
+CODE ADMIN : au premier demarrage apres cette mise a jour, le code est remis automatiquement a  Revone123  (une seule fois).
+Secours : double-clic sur REINITIALISER-CODE-ADMIN.bat (serveur arrete).
