@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "next-themes";
 import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
 import { NavTabs } from "./SlideTabs";
+import { HeaderPopover, GlideList } from "./HeaderPopover";
 import { useAuth } from "@/lib/AuthContext";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { ChevronDown, Settings, LogOut, Search, Sun, Moon, Shield } from "lucide-react";
@@ -25,17 +26,13 @@ export default function Topbar({ initials = "◈", incidents = 0, requests = 0, 
   const location = useLocation();
   const { user, logout } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
-  const menuRef = useRef(null);
+  const accountRef = useRef(null);
   const dark = resolvedTheme === "dark";
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    menuRef.current?.querySelector("a,button")?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  // Focus sur le premier élément du menu à l'ouverture (Échap et clic extérieur : HeaderPopover)
+  useEffect(() => { if (open) window.setTimeout(() => document.getElementById("rv-account-menu")?.querySelector("a,button")?.focus({ preventScroll: true }), 60); }, [open]);
 
   return (
     <header className="rv-topbar" style={{ height: 58 }}>
@@ -59,44 +56,41 @@ export default function Topbar({ initials = "◈", incidents = 0, requests = 0, 
           </button>
           <NotificationBell unread={notifications} />
 
-          <div className="relative">
-            <button onClick={() => setOpen(!open)} className="rv-press flex items-center gap-2" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open}>
-              <span className="inline-flex items-center justify-center font-display"
-                style={{ width: 36, height: 36, borderRadius: 18, background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", fontSize: 13, color: "var(--text-primary)" }}>
-                {initials}
-              </span>
-              <ChevronDown size={14} className="hidden md:block" style={{ color: "var(--text-muted)" }} aria-hidden />
-            </button>
+          <button ref={accountRef} onClick={() => setOpen((v) => !v)} className="rv-press flex items-center gap-2" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "rv-account-menu" : undefined}>
+            <span className="inline-flex items-center justify-center font-display"
+              style={{ width: 36, height: 36, borderRadius: 18, background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", fontSize: 13, color: "var(--text-primary)" }}>
+              {initials}
+            </span>
+            <ChevronDown size={14} className="hidden md:block transition-transform duration-300" style={{ color: "var(--text-muted)", transform: open ? "rotate(180deg)" : "none" }} aria-hidden />
+          </button>
 
-            {open && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
-                <div ref={menuRef} role="menu" className="absolute right-0 top-full mt-3 w-64 z-50 rv-menu">
-                  <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                    <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{user?.full_name || "Mon compte"}</div>
-                    <div className="font-body text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</div>
-                  </div>
-                  <Link to="/settings" role="menuitem" className="rv-menuitem flex items-center gap-2 px-4 py-3 font-display text-[11px] uppercase tracking-[0.1em]">
-                    <Settings size={14} aria-hidden /> CONFIGURATION
-                  </Link>
-                  {user?.role === "admin" && (
-                    <Link to="/admin" role="menuitem" className="rv-menuitem flex items-center gap-2 px-4 py-3 font-display text-[11px] uppercase tracking-[0.1em]">
-                      <Shield size={14} aria-hidden /> ADMINISTRATION
-                    </Link>
-                  )}
-                  <button role="menuitem" onClick={() => setTheme(dark ? "light" : "dark")} className="rv-menuitem w-full sm:hidden flex items-center gap-2 px-4 py-3 text-left font-display text-[11px] uppercase tracking-[0.1em]">
-                    {dark ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {dark ? "THÈME CLAIR" : "THÈME SOMBRE"}
-                  </button>
-                  <div style={{ borderTop: "1px solid var(--rv-border)" }} />
-                  <button role="menuitem" onClick={() => logout(true)}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-left font-display text-[11px] uppercase tracking-[0.1em] transition-colors hover:bg-[var(--crimson-bg)]"
-                    style={{ color: "var(--crimson)" }}>
-                    <LogOut size={14} aria-hidden /> SE DÉCONNECTER
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          {/* Menu du compte : fondu dans l'en-tête, s'agrandit jusqu'à sa taille, pastille glissante au survol */}
+          <HeaderPopover open={open} onClose={close} anchorRef={accountRef} id="rv-account-menu" role="menu" label="Menu du compte" width={280}>
+            <div className="px-4 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+              <div className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>{user?.full_name || "Mon compte"}</div>
+              <div className="font-body text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</div>
+            </div>
+            <GlideList className="p-2" activeKey={open ? "open" : "closed"}>
+              <Link to="/settings" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+                <span className="rv-glide-shift flex items-center gap-2.5"><Settings size={14} aria-hidden /> CONFIGURATION</span>
+              </Link>
+              {user?.role === "admin" && (
+                <Link to="/admin" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+                  <span className="rv-glide-shift flex items-center gap-2.5"><Shield size={14} aria-hidden /> ADMINISTRATION</span>
+                </Link>
+              )}
+              <button role="menuitem" data-glide-item onClick={() => setTheme(dark ? "light" : "dark")} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+                <span className="rv-glide-shift flex items-center gap-2.5">{dark ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {dark ? "THÈME CLAIR" : "THÈME SOMBRE"}</span>
+              </button>
+              <button role="menuitem" data-glide-item onClick={() => window.dispatchEvent(new CustomEvent("revone:open-palette"))} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+                <span className="rv-glide-shift flex items-center gap-2.5"><Search size={14} aria-hidden /> RECHERCHE ET COMMANDES</span>
+              </button>
+              <div className="my-1.5 mx-2" style={{ borderTop: "1px solid var(--border-subtle)" }} aria-hidden />
+              <button role="menuitem" data-glide-item onClick={() => logout(true)} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--crimson)", borderRadius: 10 }}>
+                <span className="rv-glide-shift flex items-center gap-2.5"><LogOut size={14} aria-hidden /> SE DÉCONNECTER</span>
+              </button>
+            </GlideList>
+          </HeaderPopover>
         </div>
       </div>
     </header>

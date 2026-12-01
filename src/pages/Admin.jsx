@@ -17,6 +17,7 @@ import PaymentMethodsPanel from "@/components/admin/PaymentMethodsPanel";
 import AdminSecurityPanel from "@/components/admin/AdminSecurityPanel";
 import SmtpPanel from "@/components/admin/SmtpPanel";
 import PlatformPanel from "@/components/admin/PlatformPanel";
+import CustomSelect from "@/components/revone/CustomSelect";
 import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
 import { formatBytes } from "@/lib/format";
 
@@ -330,16 +331,8 @@ function AdminDashboard({ onLock, onExpired }) {
                       ADMIN
                     </span>
                   )}
-                  <select
-                    aria-label={`Rôle de ${u.email}`}
-                    value={u.role || "user"}
-                    onChange={(e) => changeRole(u.id, e.target.value)}
-                    className="rv-input"
-                    style={{ width: 120, padding: "6px 10px", fontSize: 12 }}
-                  >
-                    <option value="user">Utilisateur</option>
-                    <option value="admin">Admin</option>
-                  </select>
+                  <CustomSelect ariaLabel={`Rôle de ${u.email}`} className="w-[150px] flex-shrink-0" value={u.role || "user"} onChange={(v) => changeRole(u.id, v)}
+                    options={[{ value: "user", label: "Utilisateur" }, { value: "admin", label: "Administrateur" }]} />
                   <QuotaEditor user={u} onSaved={load} />
                   <button onClick={() => deleteUser(u.id)} disabled={u.id === me?.id}
                     className="p-2 transition-colors hover:bg-[var(--crimson-bg)]"

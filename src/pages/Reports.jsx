@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLiveRefresh } from "@/lib/realtime";
 import { PageSkeleton, ErrorState, EmptyState, Skeleton } from "@/components/revone/PageState";
 import { formatDateTime, formatBytes } from "@/lib/format";
+import CustomSelect from "@/components/revone/CustomSelect";
 
 // Rapports de preuve : pour un document, vérification serveur de chaque chaîne de journal, puis émission d'un
 // rapport PDF certifié (empreinte du contenu, intégrité, ancrage externe, journal complet).
@@ -101,11 +102,8 @@ export default function Reports() {
           <p className="font-body text-[12px] mb-4" style={{ color: "var(--text-secondary)" }}>Choisissez le document : la vérification démarre immédiatement.</p>
           <div className="flex gap-3 flex-wrap items-end">
             <div className="flex-1 min-w-[220px]">
-              <label htmlFor="rep-file" className="label-tech block mb-1">DOCUMENT</label>
-              <select id="rep-file" value={selected} onChange={(e) => setSelected(e.target.value)} className="rv-input">
-                <option value="">Choisir un document</option>
-                {files.map((f) => <option key={f.id} value={f.id}>{f.display_name}</option>)}
-              </select>
+              <CustomSelect id="rep-file" label="DOCUMENT" className="" value={selected} onChange={setSelected} placeholder="Choisir un document"
+                options={files.map((f) => ({ value: f.id, label: f.display_name, description: f.size_bytes ? formatBytes(f.size_bytes) : undefined, icon: FileText }))} />
             </div>
             <button disabled={!detail || generating || detailLoading} onClick={generate} className="btn-primary inline-flex items-center gap-2">
               <span className="inline-flex items-center gap-2">{generating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} GÉNÉRER LE PDF</span>

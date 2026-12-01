@@ -55,6 +55,7 @@
     --bg-translucent: rgba(247, 247, 245, 0.92);
     --backdrop:     rgba(20, 19, 15, 0.55);
     --viewer-paper: #FFFFFF;
+    --bg-popover:   #FBFBF9;
     --skeleton-a:   rgba(26, 26, 26, 0.06);
     --skeleton-b:   rgba(26, 26, 26, 0.11);
     color-scheme: light;
@@ -135,6 +136,7 @@
     --bg-translucent: rgba(15, 15, 14, 0.90);
     --backdrop:     rgba(0, 0, 0, 0.66);
     --viewer-paper: #FFFFFF;
+    --bg-popover:   #161614;
     --skeleton-a:   rgba(237, 235, 230, 0.05);
     --skeleton-b:   rgba(237, 235, 230, 0.10);
     color-scheme: dark;
@@ -365,16 +367,6 @@
     color: var(--text-muted); background: var(--bg-input); white-space: nowrap;
   }
   .rv-backdrop { background: var(--backdrop); backdrop-filter: blur(3px); animation: fadeIn 0.18s ease forwards; }
-  .rv-palette {
-    background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: var(--shadow-lg);
-    animation: rvPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .rv-palette [cmdk-group-heading] {
-    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--text-muted); padding: 10px 12px 6px;
-  }
-  .rv-palette-item { border-radius: 4px; }
-  .rv-palette-item[data-selected="true"] { background: var(--gold-subtle); box-shadow: inset 2px 0 0 var(--gold); }
-
   /* Gabarit commun : l'en-tête, la barre d'état et le contenu ont exactement la même largeur */
   .rv-shell { width: 100%; max-width: 1600px; margin-left: auto; margin-right: auto; padding-left: 16px; padding-right: 16px; }
   @media (min-width: 768px) { .rv-shell { padding-left: 40px; padding-right: 40px; } }
@@ -382,10 +374,12 @@
   .rv-topbar {
     background: var(--bg-translucent); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
     border: 1px solid var(--rv-border); border-radius: 14px; box-shadow: var(--shadow-md);
+    position: relative; z-index: 3;
   }
   .rv-statusbar {
     background: var(--bg-translucent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--rv-border); border-radius: 10px;
+    position: relative; z-index: 1;
   }
   .rv-menu { background: var(--bg-elevated); border: 1px solid var(--rv-border); border-radius: 10px; box-shadow: var(--shadow-lg); overflow: hidden; animation: rvPop 0.22s cubic-bezier(0.32, 0.72, 0, 1) both; }
 
@@ -509,3 +503,78 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .rv-search *, .rv-search__backdrop, .rv-search__box, .rv-search__panel, .rv-search__cascade { animation: none !important; }
 }
+
+/* ── Panneaux d'en-tête : fondus dans l'en-tête, déroulés depuis son bord (notifications, compte) ─── */
+.rv-popover {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 5; overflow: hidden;
+  background: var(--bg-popover); border: 1px solid var(--rv-border); border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(10, 8, 0, 0.18), 0 2px 6px rgba(10, 8, 0, 0.06); transform-origin: top right;
+}
+@media (min-width: 768px) { .rv-popover { left: auto; right: 8px; width: var(--rv-popover-width, 380px); } }
+/* Ouverture en deux temps : apparition réduite à l'en-tête, puis agrandissement glissé (hauteur pilotée par GrowBox) */
+.rv-popover.is-open { animation: rvPopoverAppear 0.26s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-popover.is-closing { animation: rvPopoverFade 0.24s cubic-bezier(0.32, 0.72, 0, 1) 0.2s forwards; pointer-events: none; }
+@keyframes rvPopoverAppear { from { opacity: 0; transform: translateY(-8px) scale(0.985); } }
+@keyframes rvPopoverFade { to { opacity: 0; transform: translateY(-4px); } }
+
+/* Fenêtres qui s'agrandissent jusqu'à la taille de leur contenu (GrowBox) */
+.rv-grow { overflow: hidden; transition: height 0.62s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-grow[data-closing="1"] { transition-duration: 0.34s; }
+
+/* ── Liste à pastille glissante (grammaire du site IFGBF) ─────────────────────────────────────── */
+.rv-glide-pill {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; z-index: 0; pointer-events: none;
+  border-radius: 10px; background: var(--gold-subtle); box-shadow: inset 3px 0 0 var(--gold);
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), width 0.5s cubic-bezier(0.32, 0.72, 0, 1), height 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s;
+}
+.rv-glide-pill[data-instant] { transition: opacity 0.3s; }
+.rv-glide-list [data-glide-item] { position: relative; z-index: 1; background: transparent !important; }
+.rv-glide-shift { transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-glide-shift:not(.flex) { display: block; } /* un élément en ligne ne peut pas glisser ; les conteneurs flex gardent leur mise en page */
+.rv-glide-list [data-glide-item]:hover .rv-glide-shift,
+.rv-glide-list [data-glide-item]:focus-within .rv-glide-shift { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .rv-popover.is-open, .rv-popover.is-closing { animation: none; }
+  .rv-grow { transition: none; }
+  .rv-glide-pill { transition: opacity 0.2s; }
+  .rv-glide-shift { transition: none; }
+}
+
+/* ── Fenêtres modales : fond en fondu, carte qui apparaît puis s'agrandit (GrowBox) ──────────────── */
+.rv-modal__backdrop { position: absolute; inset: 0; background: var(--backdrop); backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%); }
+.rv-modal.is-open .rv-modal__backdrop { animation: rvSearchBgIn 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-modal.is-closing .rv-modal__backdrop { animation: rvSearchBgOut 0.4s cubic-bezier(0.32, 0.72, 0, 1) 0.08s both; }
+.rv-modal.is-closing { pointer-events: none; }
+.rv-modal__card { background: var(--bg-popover); border-radius: 16px; box-shadow: 0 30px 80px rgba(10, 8, 0, 0.30), 0 2px 8px rgba(10, 8, 0, 0.08); }
+.rv-modal.is-open .rv-modal__card { animation: rvModalAppear 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-modal.is-closing .rv-modal__card { animation: rvModalFade 0.24s cubic-bezier(0.32, 0.72, 0, 1) 0.2s forwards; }
+@keyframes rvModalAppear { from { opacity: 0; transform: scale(0.97); } }
+@keyframes rvModalFade { to { opacity: 0; transform: scale(0.985); } }
+@media (prefers-reduced-motion: reduce) {
+  .rv-modal.is-open .rv-modal__backdrop, .rv-modal.is-closing .rv-modal__backdrop, .rv-modal.is-open .rv-modal__card, .rv-modal.is-closing .rv-modal__card { animation: none; }
+}
+
+/* ── Dépliants (détails de ligne, sections repliables) : déroulé glissant jusqu'à la hauteur du contenu ── */
+.rv-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-collapse.is-open { grid-template-rows: 1fr; }
+.rv-collapse__inner { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-collapse.is-open .rv-collapse__inner { opacity: 1; transform: none; transition-delay: 0.06s; }
+.rv-chevron { transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+[aria-expanded="true"] > .rv-chevron, .rv-chevron[data-open] { transform: rotate(180deg); }
+
+/* Listes déroulantes (CustomSelect) : panneau en portail, apparition puis agrandissement (GrowBox) */
+.rv-select-trigger[data-open] { border-color: var(--border-focus); box-shadow: var(--shadow-gold); }
+.rv-select-panel { position: fixed; z-index: 10050; }
+.rv-select-box { background: var(--bg-popover); border: 1px solid var(--rv-border); border-radius: 12px; box-shadow: 0 22px 54px rgba(10, 8, 0, 0.22), 0 2px 6px rgba(10, 8, 0, 0.06); }
+.rv-select-panel.is-open .rv-select-box { animation: rvPopoverAppear 0.24s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.rv-select-panel.is-closing { pointer-events: none; }
+.rv-select-panel.is-closing .rv-select-box { animation: rvPopoverFade 0.2s cubic-bezier(0.32, 0.72, 0, 1) 0.1s forwards; }
+.rv-select-search::placeholder { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-collapse, .rv-collapse__inner, .rv-chevron { transition: none; }
+  .rv-select-panel.is-open .rv-select-box, .rv-select-panel.is-closing .rv-select-box { animation: none; }
+}
+
+/* Fenêtres ancrées en haut : elles s'agrandissent vers le bas sans se déplacer */
+.rv-modal--top { align-items: flex-start; padding-top: min(12vh, 120px); padding-bottom: 24px; overflow-y: auto; }
+.rv-modal__body { max-height: calc(100vh - min(12vh, 120px) - 190px); overflow-y: auto; overscroll-behavior: contain; }

@@ -1,5 +1,6 @@
 // Écrans du lecteur sécurisé : mise en page, consentement, séquence d'entrée, fenêtres d'autorisation.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import GrowBox from "@/components/revone/GrowBox";
 import { motion } from "framer-motion";
 import { Check, X, CheckCircle2, ShieldCheck, MapPin } from "lucide-react";
 
@@ -101,29 +102,42 @@ export function EntrySequence({ fileName, onDone }) {
   );
 }
 
+// Fenêtre du lecteur : apparaît réduite à son titre, s'agrandit jusqu'à la taille de son contenu, se replie à la
+// fermeture (Échap, clic sur le fond, bouton). Les enfants peuvent être une fonction recevant « close ».
 function Modal({ label, title, onClose, children, z = 9998, narrow = false }) {
-  const ref = useRef(null);
+  const [closing, setClosing] = useState(false);
+  const idRef = useRef(`vm-${Math.random().toString(36).slice(2)}`);
+  const close = useCallback(() => {
+    if (!onClose) return;
+    setClosing(true);
+    window.setTimeout(onClose, 420);
+  }, [onClose]);
   useEffect(() => {
     const prev = document.activeElement;
-    ref.current?.querySelector("textarea,input,button")?.focus();
-    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    const t = window.setTimeout(() => document.querySelector(`[data-viewer-modal="${idRef.current}"]`)?.querySelector("textarea,input,button")?.focus(), 180);
+    const onKey = (e) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); prev?.focus?.(); };
-  }, [onClose]);
+    return () => { window.clearTimeout(t); window.removeEventListener("keydown", onKey); prev?.focus?.(); };
+  }, [close]);
   return (
-    <div className="fixed inset-0 flex items-center justify-center p-6 rv-backdrop" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-labelledby="viewer-modal-title">
-      <motion.div ref={ref} initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22 }} className={`rv-card p-6 w-full ${narrow ? "max-w-sm" : "max-w-md"}`} style={{ background: "var(--bg-elevated)" }}>
+    <div className={`rv-modal rv-modal--top fixed inset-0 flex justify-center px-6 ${closing ? "is-closing" : "is-open"}`} style={{ zIndex: z }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className="rv-modal__backdrop" aria-hidden />
+      <GrowBox open={!closing} role="dialog" aria-modal="true" aria-labelledby={title ? `${idRef.current}-title` : undefined} data-viewer-modal={idRef.current}
+        className={`rv-modal__card relative w-full ${narrow ? "max-w-sm" : "max-w-md"}`} style={{ border: "1px solid var(--border-strong)" }}>
         {(label || title) && (
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between px-6 pt-6 pb-4">
             <div>
               {label && <div className="label-tech" style={{ color: "var(--gold-dark)" }}>{label}</div>}
-              {title && <h2 id="viewer-modal-title" className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>{title}</h2>}
+              {title && <h2 id={`${idRef.current}-title`} className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>{title}</h2>}
             </div>
-            {onClose && <button onClick={onClose} style={{ color: "var(--text-muted)" }} aria-label="Fermer"><X size={18} /></button>}
+            {onClose && <button onClick={close} className="rv-iconbtn" aria-label="Fermer"><X size={18} /></button>}
           </div>
         )}
-        {children}
-      </motion.div>
+        <div className={label || title ? "px-6 pb-6" : "p-6"}>
+          {typeof children === "function" ? children(close) : children}
+        </div>
+      </GrowBox>
     </div>
   );
 }
@@ -131,6 +145,7 @@ function Modal({ label, title, onClose, children, z = 9998, narrow = false }) {
 export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, onClose, onEnterCode }) {
   if (sent) return (
     <Modal onClose={onClose}>
+      {(close) => (
       <div className="text-center py-4">
         <CheckCircle2 size={40} style={{ color: "var(--emerald)", margin: "0 auto 16px" }} aria-hidden />
         <div className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>DEMANDE TRANSMISE</div>
@@ -138,12 +153,14 @@ export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, 
           Le propriétaire vous enverra un <strong>code d'autorisation</strong>. Une fois reçu, saisissez-le ici.
         </p>
         <button onClick={onEnterCode} className="btn-primary mt-5 w-full"><span>SAISIR MON CODE D'AUTORISATION</span></button>
-        <button onClick={onClose} className="btn-secondary mt-2 w-full">FERMER</button>
+        <button onClick={close} className="btn-secondary mt-2 w-full">FERMER</button>
       </div>
+      )}
     </Modal>
   );
   return (
     <Modal label="◈ ACTION PROTÉGÉE" title="DEMANDE D'AUTORISATION" onClose={onClose}>
+      {(close) => (<>
       <div className="p-3 mb-4" style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)", borderRadius: 4 }}>
         <p className="font-body text-[13px]" style={{ color: "var(--crimson)" }}>L'action « <strong>{label}</strong> » est bloquée par le propriétaire de ce document.</p>
       </div>
@@ -154,8 +171,9 @@ export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, 
           <textarea id="req-motif" value={message} onChange={(e) => onMessage(e.target.value)} rows={3} className="rv-input" maxLength={1000} placeholder="Ex. : archivage du document signé" />
         </div>
         <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI…" : "ENVOYER LA DEMANDE ◈"}</span></button>
-        <button type="button" onClick={onClose} className="btn-secondary w-full">ANNULER</button>
+        <button type="button" onClick={close} className="btn-secondary w-full">ANNULER</button>
       </form>
+      </>)}
     </Modal>
   );
 }
@@ -163,6 +181,7 @@ export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, 
 export function AuthCodeModal({ label, pending, value, onChange, error, busy, onSubmit, onClose }) {
   return (
     <Modal label="◈ AUTORISATION REQUISE" title="CODE D'AUTORISATION" onClose={onClose} z={9997} narrow>
+      {(close) => (<>
       <p className="font-body text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>Saisissez le code reçu du propriétaire pour : <strong>{label}</strong>.</p>
       {pending && (
         <div className="mb-3 p-2 font-display text-[11px] uppercase tracking-[0.1em]" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: 4, border: "1px solid var(--border-strong)" }}>
@@ -174,8 +193,9 @@ export function AuthCodeModal({ label, pending, value, onChange, error, busy, on
           style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 700, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" />
         {error && <div role="alert" className="p-2 font-display text-[11px] uppercase tracking-[0.1em]" style={{ background: "var(--crimson-bg)", color: "var(--crimson)", borderRadius: 4 }}>◈ {error}</div>}
         <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION…" : "VALIDER ET CONTINUER ◈"}</span></button>
-        <button type="button" onClick={onClose} className="btn-secondary w-full">ANNULER</button>
+        <button type="button" onClick={close} className="btn-secondary w-full">ANNULER</button>
       </form>
+      </>)}
     </Modal>
   );
 }
@@ -188,7 +208,7 @@ export function ApprovedActionModal({ type, label, onRun }) {
           <ShieldCheck size={24} style={{ color: "var(--emerald)" }} aria-hidden />
         </div>
         <div className="label-tech" style={{ color: "var(--emerald)" }}>◈ CODE VALIDÉ</div>
-        <h2 id="viewer-modal-title" className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>ACTION AUTORISÉE</h2>
+        <h2 className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>ACTION AUTORISÉE</h2>
         <p className="font-body text-[13px] mt-2" style={{ color: "var(--text-secondary)" }}>Cliquez pour effectuer : <strong>{label}</strong></p>
       </div>
       <button onClick={onRun} className="btn-primary w-full">
