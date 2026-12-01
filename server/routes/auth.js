@@ -1,36 +1,45 @@
-// Authentification : inscription + OTP e-mail, connexion, MFA TOTP, réinitialisation du mot de passe.
-import { db, nowIso, userByEmail, userById, publicUser, insertEntity } from '../db.js';
-import { HttpError, badRequest, unauthorized, forbidden } from '../http.js';
+// Authentification : inscription + OTP e-mail, connexion, MFA TOTP, mot de passe oublié, compte (export, suppression).
+import {
+  nowIso, userByEmail, userById, publicUser, insertEntity, updateEntity, findEntity, countUsers, createUser, updateUser,
+  recordLogin, recordFailedLogin, putOtp, getOtp, getOtpByHash, bumpOtpAttempts, deleteOtp, countAdmins,
+} from '../db/index.js';
+import { HttpError, badRequest, unauthorized } from '../http.js';
 import { config } from '../config.js';
 import {
-  hashPassword, verifyPassword, passwordIssue, randomDigits, randomToken, sha256, hmac, safeEqual,
-  rateLimit, rateReset, newId, newTotpSecret, verifyTotp, totpUri, encrypt, decrypt, signToken, verifyToken, randomCode,
+  hashPassword, verifyPassword, needsRehash, DUMMY_HASH, passwordIssue, randomDigits, randomToken, sha256, hmac, safeEqual,
+  newId, newTotpSecret, verifyTotp, totpUri, encrypt, decrypt, signToken, verifyToken, randomCode,
 } from '../security.js';
-import { issueAccessToken, sessionCookie, requireUser } from '../auth.js';
-import { sendMail, otpMail } from '../mailer.js';
-import { esc } from '../mailer.js';
+import { limited, rateReset } from '../limits.js';
+import { issueAccessToken, setSessionCookie, clearSessionCookies, requireUser, isWebClient } from '../auth.js';
+import { sendMail, otpMail, resetMail, accountDeletedMail } from '../mailer.js';
+import { closeStreams } from '../realtime.js';
+import { purgeUser, exportUserData } from '../account.js';
+import { log } from '../logger.js';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const normEmail = (e) => String(e || '').trim().toLowerCase();
 const OTP_TTL_MIN = 15;
 
-function limited(key, max, windowMs) {
-  const r = rateLimit(key, max, windowMs);
-  if (!r.ok) throw new HttpError(429, `Trop de tentatives. Réessayez dans ${Math.ceil(r.retryAfter / 60)} min.`, 'rate_limited', { retryAfter: r.retryAfter });
-}
-
 async function issueOtp(email) {
   const code = randomDigits(6);
-  db.prepare('INSERT OR REPLACE INTO otps (email, kind, code_hash, expires_at, attempts, created_date) VALUES (?,?,?,?,0,?)')
-    .run(email, 'verify', hmac(`otp:${email}:${code}`), new Date(Date.now() + OTP_TTL_MIN * 60000).toISOString(), nowIso());
+  putOtp(email, 'verify', hmac(`otp:${email}:${code}`), new Date(Date.now() + OTP_TTL_MIN * 60000).toISOString());
   await sendMail({ to: email, ...otpMail(code, 'verify') });
 }
 
-function loginPayload(res, user) {
+// Ouvre la session : cookie HttpOnly pour le web ; jeton dans le corps pour le mobile et les intégrations.
+function loginPayload(ctx, user) {
   const token = issueAccessToken(user);
-  db.prepare('UPDATE users SET last_login = ?, failed_logins = 0, locked_until = NULL WHERE id = ?').run(nowIso(), user.id);
-  res.setHeader('Set-Cookie', sessionCookie(token));
-  return { access_token: token, user: publicUser(userById(user.id)) };
+  recordLogin(user.id);
+  setSessionCookie(ctx.res, token);
+  const body = { user: publicUser(userById(user.id)) };
+  if (!isWebClient(ctx.req)) body.access_token = token;
+  return body;
+}
+
+// Contrôle du mot de passe (et du code MFA si actif) avant une action sensible sur le compte.
+async function confirmIdentity(user, { password, code }) {
+  if (!(await verifyPassword(String(password || ''), user.password_hash))) throw new HttpError(401, 'Mot de passe incorrect.', 'invalid_credentials');
+  if (user.mfa_enabled && !verifyTotp(decrypt(user.totp_secret), code)) throw new HttpError(401, 'Code de double authentification invalide.', 'invalid_mfa');
 }
 
 export function registerAuthRoutes(r) {
@@ -40,54 +49,52 @@ export function registerAuthRoutes(r) {
     const b = ctx.body; const email = normEmail(b.email);
     if (!EMAIL_RE.test(email) || email.length > 200) throw badRequest('Adresse e-mail invalide.');
     const issue = passwordIssue(b.password); if (issue) throw badRequest(issue);
+    if (b.accept_terms === false) throw badRequest('Vous devez accepter les conditions d\'utilisation.');
     const first = String(b.first_name || '').trim().slice(0, 80), last = String(b.last_name || '').trim().slice(0, 80);
     const existing = userByEmail(email);
     if (existing && existing.email_verified) throw new HttpError(409, 'Un compte avec cet e-mail existe déjà.', 'already_exists');
     let user = existing;
-    const now = nowIso();
+    const passwordHash = await hashPassword(b.password);
     if (existing) {
-      db.prepare('UPDATE users SET password_hash = ?, full_name = ?, updated_date = ? WHERE id = ?').run(hashPassword(b.password), `${first} ${last}`.trim() || existing.full_name, now, existing.id);
+      user = updateUser(existing.id, { password_hash: passwordHash, full_name: `${first} ${last}`.trim() || existing.full_name });
     } else {
-      const count = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
-      // Rôle admin : e-mails listés dans ADMIN_EMAILS ; à défaut, le tout premier compte créé.
-      const isAdmin = config.adminEmails.includes(email) || (config.adminEmails.length === 0 && count === 0);
-      const id = newId();
-      db.prepare('INSERT INTO users (id,email,full_name,password_hash,role,email_verified,created_date,updated_date) VALUES (?,?,?,?,?,0,?,?)')
-        .run(id, email, `${first} ${last}`.trim(), hashPassword(b.password), isAdmin ? 'admin' : 'user', now, now);
-      user = userByEmail(email);
+      // Rôle admin : e-mails listés dans ADMIN_EMAILS. En développement seulement, et à défaut de liste, le tout premier compte.
+      const isAdmin = config.adminEmails.includes(email) || (!config.isProd && config.adminEmails.length === 0 && countUsers() === 0);
+      user = createUser({ id: newId(), email, fullName: `${first} ${last}`.trim(), passwordHash, role: isAdmin ? 'admin' : 'user' });
     }
-    // Profil commercial collecté à l'inscription (enregistré — il n'était jamais persisté auparavant)
+    // Profil collecté à l'inscription
     const p = b.profile && typeof b.profile === 'object' ? b.profile : {};
     const profileData = {
       first_name: first, last_name: last, company: String(p.company || '').slice(0, 160), role: String(p.role || '').slice(0, 120), sector: String(p.sector || '').slice(0, 120),
       company_size: String(p.company_size || '').slice(0, 60), country: String(p.country || '').slice(0, 80),
-      use_cases: Array.isArray(p.use_cases) ? p.use_cases.slice(0, 20).map(String) : [], main_problem: String(p.main_problem || '').slice(0, 200),
+      use_cases: Array.isArray(p.use_cases) ? p.use_cases.slice(0, 20).map((x) => String(x).slice(0, 120)) : [], main_problem: String(p.main_problem || '').slice(0, 200),
       sharing_frequency: String(p.sharing_frequency || '').slice(0, 80), acquisition_source: String(p.acquisition_source || '').slice(0, 120),
       acquisition_referrer: String(p.acquisition_referrer || '').slice(0, 200), previously_used_tools: String(p.previously_used_tools || '').slice(0, 300),
-      accepts_marketing: !!p.accepts_marketing, plan: 'starter',
+      accepts_marketing: !!p.accepts_marketing, plan: 'starter', terms_accepted_at: nowIso(),
+      notify_first_view: true, notify_incidents: true, weekly_digest: true, onboarding_done: false,
     };
-    const existingProfile = db.prepare("SELECT id FROM entities WHERE entity='Profile' AND created_by_id=?").get(user.id);
-    if (existingProfile) db.prepare('UPDATE entities SET data=?, updated_date=? WHERE id=?').run(JSON.stringify(profileData), now, existingProfile.id);
+    const existingProfile = findEntity('Profile', { created_by_id: user.id });
+    if (existingProfile) updateEntity('Profile', existingProfile.id, profileData);
     else insertEntity('Profile', profileData, user);
     await issueOtp(email);
     return { ok: true, email, message: 'Code de vérification envoyé.' };
   });
 
-  r.post('/api/auth/verify-otp', async (ctx, res) => {
+  r.post('/api/auth/verify-otp', async (ctx) => {
     const email = normEmail(ctx.body.email); const code = String(ctx.body.otp_code || ctx.body.otpCode || '').replace(/\s/g, '');
     limited(`otp:${ctx.ip}`, 30, 3600_000);
-    const row = db.prepare("SELECT * FROM otps WHERE email = ? AND kind = 'verify'").get(email);
+    const row = getOtp(email, 'verify');
     const user = userByEmail(email);
     if (!row || !user) throw badRequest('Code invalide ou expiré.', 'invalid_otp');
     if (row.attempts >= 5) throw new HttpError(429, 'Trop d\'essais. Demandez un nouveau code.', 'rate_limited');
     if (new Date(row.expires_at) < new Date()) throw badRequest('Code expiré. Demandez-en un nouveau.', 'expired_otp');
     if (!safeEqual(row.code_hash, hmac(`otp:${email}:${code}`))) {
-      db.prepare("UPDATE otps SET attempts = attempts + 1 WHERE email = ? AND kind = 'verify'").run(email);
+      bumpOtpAttempts(email, 'verify');
       throw badRequest('Code invalide. Vérifiez votre e-mail et réessayez.', 'invalid_otp');
     }
-    db.prepare("DELETE FROM otps WHERE email = ? AND kind = 'verify'").run(email);
-    db.prepare('UPDATE users SET email_verified = 1, updated_date = ? WHERE id = ?').run(nowIso(), user.id);
-    return loginPayload(res, userById(user.id));
+    deleteOtp(email, 'verify');
+    updateUser(user.id, { email_verified: 1 });
+    return loginPayload(ctx, userById(user.id));
   });
 
   r.post('/api/auth/resend-otp', async (ctx) => {
@@ -99,49 +106,59 @@ export function registerAuthRoutes(r) {
   });
 
   // ── Connexion ────────────────────────────────────────────────────────────
-  r.post('/api/auth/login', async (ctx, res) => {
+  r.post('/api/auth/login', async (ctx) => {
     const email = normEmail(ctx.body.email); const password = String(ctx.body.password || '');
     limited(`login:${ctx.ip}`, 30, 15 * 60_000);
     const user = userByEmail(email);
     const generic = new HttpError(401, 'E-mail ou mot de passe incorrect.', 'invalid_credentials');
-    if (!user) { verifyPassword(password, 'scrypt$AAAA$AAAA'); throw generic; } // temps constant approximatif
+    if (!user) { await verifyPassword(password, await DUMMY_HASH); throw generic; } // temps de réponse identique
     if (user.locked_until && new Date(user.locked_until) > new Date()) throw new HttpError(429, 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans quelques minutes.', 'locked');
-    if (!verifyPassword(password, user.password_hash)) {
+    if (!(await verifyPassword(password, user.password_hash))) {
       const fails = user.failed_logins + 1;
-      db.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?').run(fails, fails >= 5 ? new Date(Date.now() + 15 * 60000).toISOString() : null, user.id);
+      recordFailedLogin(user.id, fails, fails >= 5 ? new Date(Date.now() + 15 * 60000).toISOString() : null);
+      if (fails === 5) log.warn('auth.account_locked', { user: user.id, ip: ctx.ip });
       throw generic;
     }
+    // Empreinte au format historique ou trop faible : re-hachage transparent avec les paramètres actuels
+    if (needsRehash(user.password_hash)) updateUser(user.id, { password_hash: await hashPassword(password) });
     if (!user.email_verified) {
       await issueOtp(email);
       throw new HttpError(403, 'E-mail non vérifié. Un nouveau code vient d\'être envoyé.', 'email_not_verified');
     }
     if (user.mfa_enabled) {
-      return { mfa_required: true, mfa_token: signToken({ kind: 'mfa', sub: user.id }, 300) };
+      return { mfa_required: true, mfa_token: signToken({ kind: 'mfa', sub: user.id, tv: user.token_version }, 300) };
     }
-    return loginPayload(res, user);
+    return loginPayload(ctx, user);
   });
 
-  r.get('/api/auth/me', (ctx) => ({ user: publicUser(requireUser(ctx)) }));
-  r.post('/api/auth/logout', (ctx, res) => {
-    res.setHeader('Set-Cookie', sessionCookie('', { clear: true }));
+  // Session courante. Le cookie est renouvelé s'il a plus d'un jour (session glissante).
+  r.get('/api/auth/me', (ctx) => {
+    const u = requireUser(ctx);
+    if (ctx.auth?.via === 'cookie' && ctx.auth.payload && Date.now() / 1000 - ctx.auth.payload.iat > 86400) setSessionCookie(ctx.res, issueAccessToken(u));
+    return { user: publicUser(u) };
+  });
+  r.post('/api/auth/logout', (ctx) => {
+    clearSessionCookies(ctx.res);
     return { ok: true };
   });
   // Déconnexion de tous les appareils
-  r.post('/api/auth/logout-all', (ctx, res) => {
+  r.post('/api/auth/logout-all', (ctx) => {
     const u = requireUser(ctx);
-    db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(u.id);
-    res.setHeader('Set-Cookie', sessionCookie('', { clear: true }));
+    updateUser(u.id, {}, { bumpTokenVersion: true });
+    clearSessionCookies(ctx.res);
+    closeStreams(u.id);
     return { ok: true };
   });
 
   // ── Changement de mot de passe (connecté) ────────────────────────────────
-  r.post('/api/auth/change-password', (ctx, res) => {
+  r.post('/api/auth/change-password', async (ctx) => {
     const u = requireUser(ctx);
     limited(`chpw:${u.id}`, 10, 3600_000);
-    if (!verifyPassword(String(ctx.body.current_password || ''), u.password_hash)) throw new HttpError(401, 'Mot de passe actuel incorrect.', 'invalid_credentials');
+    if (!(await verifyPassword(String(ctx.body.current_password || ''), u.password_hash))) throw new HttpError(401, 'Mot de passe actuel incorrect.', 'invalid_credentials');
     const issue = passwordIssue(ctx.body.new_password); if (issue) throw badRequest(issue);
-    db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, updated_date = ? WHERE id = ?').run(hashPassword(ctx.body.new_password), nowIso(), u.id);
-    return loginPayload(res, userById(u.id));
+    const updated = updateUser(u.id, { password_hash: await hashPassword(ctx.body.new_password) }, { bumpTokenVersion: true });
+    closeStreams(u.id);
+    return loginPayload(ctx, updated);
   });
 
   // ── Mot de passe oublié ──────────────────────────────────────────────────
@@ -151,46 +168,42 @@ export function registerAuthRoutes(r) {
     const user = userByEmail(email);
     if (user) {
       const token = randomToken(32);
-      db.prepare('INSERT OR REPLACE INTO otps (email, kind, code_hash, expires_at, attempts, created_date) VALUES (?,?,?,?,0,?)')
-        .run(email, 'reset', sha256(token), new Date(Date.now() + 3600_000).toISOString(), nowIso());
+      putOtp(email, 'reset', sha256(token), new Date(Date.now() + 3600_000).toISOString());
       const url = `${config.appUrl}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
-      const subject = 'REVONE — réinitialisation du mot de passe';
-      await sendMail({
-        to: email, subject,
-        text: `Pour définir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`,
-        html: `<p>Pour définir un nouveau mot de passe, cliquez sur le lien ci-dessous (valable 1 heure) :</p><p><a href="${esc(url)}">${esc(url)}</a></p><p style="color:#777;font-size:12px">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>`,
-      }).catch((e) => console.error('reset mail:', e.message));
+      sendMail({ to: email, ...resetMail(url) }).catch((e) => log.warn('mail.reset_failed', { error: e.message }));
     }
     return { ok: true }; // réponse identique que le compte existe ou non
   });
-  r.post('/api/auth/reset-password', (ctx) => {
+  r.post('/api/auth/reset-password', async (ctx) => {
     limited(`rstc:${ctx.ip}`, 20, 3600_000);
     const token = String(ctx.body.reset_token || ctx.body.resetToken || '');
-    const issue = passwordIssue(ctx.body.new_password || ctx.body.newPassword); if (issue) throw badRequest(issue);
-    const row = db.prepare("SELECT * FROM otps WHERE kind = 'reset' AND code_hash = ?").get(sha256(token));
+    const newPassword = ctx.body.new_password || ctx.body.newPassword;
+    const issue = passwordIssue(newPassword); if (issue) throw badRequest(issue);
+    const row = token ? getOtpByHash('reset', sha256(token)) : null;
     if (!row || new Date(row.expires_at) < new Date()) throw badRequest('Lien invalide ou expiré. Refaites une demande.', 'invalid_token');
     const user = userByEmail(row.email); if (!user) throw badRequest('Lien invalide.', 'invalid_token');
-    db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, failed_logins = 0, locked_until = NULL, email_verified = 1, updated_date = ? WHERE id = ?')
-      .run(hashPassword(ctx.body.new_password || ctx.body.newPassword), nowIso(), user.id);
-    db.prepare("DELETE FROM otps WHERE email = ? AND kind = 'reset'").run(row.email);
+    deleteOtp(row.email, 'reset'); // usage unique, avant tout traitement asynchrone
+    updateUser(user.id, { password_hash: await hashPassword(newPassword), failed_logins: 0, locked_until: null, email_verified: 1 }, { bumpTokenVersion: true });
+    closeStreams(user.id);
     return { ok: true };
   });
 
   // ── MFA TOTP ─────────────────────────────────────────────────────────────
-  r.post('/api/auth/mfa/login', (ctx, res) => {
+  r.post('/api/auth/mfa/login', (ctx) => {
     limited(`mfa:${ctx.ip}`, 20, 15 * 60_000);
     const p = verifyToken(ctx.body.mfa_token, 'mfa'); if (!p) throw unauthorized('Session MFA expirée. Reconnectez-vous.');
     limited(`mfau:${p.sub}`, 8, 15 * 60_000);
-    const user = userById(p.sub); if (!user || !user.mfa_enabled) throw unauthorized();
+    const user = userById(p.sub); if (!user || !user.mfa_enabled || (p.tv !== undefined && p.tv !== user.token_version)) throw unauthorized();
     const code = String(ctx.body.code || '').trim();
     let ok = verifyTotp(decrypt(user.totp_secret), code);
     if (!ok) { // code de secours
       const codes = JSON.parse(user.backup_codes || '[]'); const h = hmac(`backup:${code.toUpperCase().replace(/[\s-]/g, '')}`);
       const idx = codes.indexOf(h);
-      if (idx >= 0) { codes.splice(idx, 1); db.prepare('UPDATE users SET backup_codes = ? WHERE id = ?').run(JSON.stringify(codes), user.id); ok = true; }
+      if (idx >= 0) { codes.splice(idx, 1); updateUser(user.id, { backup_codes: JSON.stringify(codes) }); ok = true; log.info('auth.backup_code_used', { user: user.id, left: codes.length }); }
     }
     if (!ok) throw new HttpError(401, 'Code invalide.', 'invalid_mfa');
-    return loginPayload(res, user);
+    rateReset(`mfau:${p.sub}`);
+    return loginPayload(ctx, userById(user.id));
   });
   r.get('/api/auth/mfa/status', (ctx) => {
     const u = requireUser(ctx);
@@ -200,7 +213,7 @@ export function registerAuthRoutes(r) {
     const u = requireUser(ctx);
     if (u.mfa_enabled) throw badRequest('La double authentification est déjà active.');
     const secret = newTotpSecret();
-    db.prepare('UPDATE users SET pending_totp_secret = ? WHERE id = ?').run(encrypt(secret), u.id);
+    updateUser(u.id, { pending_totp_secret: encrypt(secret) });
     return { secret, otpauth_uri: totpUri(secret, u.email) };
   });
   r.post('/api/auth/mfa/enable', (ctx) => {
@@ -209,15 +222,46 @@ export function registerAuthRoutes(r) {
     const secret = decrypt(u.pending_totp_secret);
     if (!verifyTotp(secret, ctx.body.code)) throw badRequest('Code invalide. Vérifiez l\'heure de votre téléphone.', 'invalid_mfa');
     const plain = Array.from({ length: 8 }, () => randomCode(10));
-    db.prepare('UPDATE users SET totp_secret = ?, pending_totp_secret = NULL, mfa_enabled = 1, backup_codes = ?, updated_date = ? WHERE id = ?')
-      .run(encrypt(secret), JSON.stringify(plain.map((c) => hmac(`backup:${c}`))), nowIso(), u.id);
+    updateUser(u.id, { totp_secret: encrypt(secret), pending_totp_secret: null, mfa_enabled: 1, backup_codes: JSON.stringify(plain.map((c) => hmac(`backup:${c}`))) });
     return { enabled: true, backup_codes: plain };
   });
-  r.post('/api/auth/mfa/disable', (ctx) => {
+  r.post('/api/auth/mfa/disable', async (ctx) => {
     const u = requireUser(ctx); limited(`mfadis:${u.id}`, 10, 15 * 60_000);
-    if (!verifyPassword(String(ctx.body.password || ''), u.password_hash)) throw new HttpError(401, 'Mot de passe incorrect.', 'invalid_credentials');
-    if (u.mfa_enabled && !verifyTotp(decrypt(u.totp_secret), ctx.body.code)) throw new HttpError(401, 'Code invalide.', 'invalid_mfa');
-    db.prepare('UPDATE users SET totp_secret = NULL, pending_totp_secret = NULL, mfa_enabled = 0, backup_codes = NULL, updated_date = ? WHERE id = ?').run(nowIso(), u.id);
+    if (u.role === 'admin' && config.adminRequireMfa) throw badRequest('La double authentification est obligatoire pour les administrateurs.', 'mfa_required');
+    await confirmIdentity(u, { password: ctx.body.password, code: ctx.body.code });
+    updateUser(u.id, { totp_secret: null, pending_totp_secret: null, mfa_enabled: 0, backup_codes: null });
     return { enabled: false };
+  });
+
+  // ── Droits RGPD : export et suppression du compte, en libre-service ──────
+  r.get('/api/account/export', (ctx) => {
+    const u = requireUser(ctx);
+    limited(`export:${u.id}`, 5, 3600_000, 'Trop d\'exports. Réessayez dans une heure.');
+    const data = exportUserData(u);
+    const body = JSON.stringify(data, null, 2);
+    const stamp = new Date().toISOString().slice(0, 10);
+    ctx.res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="revone-export-${stamp}.json"`,
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store',
+    });
+    ctx.res.end(body);
+    log.info('account.exported', { user: u.id });
+    return 'raw';
+  });
+  r.post('/api/account/delete', async (ctx) => {
+    const u = requireUser(ctx);
+    limited(`delacc:${u.id}`, 5, 3600_000);
+    if (String(ctx.body.confirm || '').trim().toUpperCase() !== 'SUPPRIMER') throw badRequest('Saisissez SUPPRIMER pour confirmer.', 'confirmation_required');
+    await confirmIdentity(u, { password: ctx.body.password, code: ctx.body.code });
+    if (u.role === 'admin' && countAdmins() <= 1) throw badRequest('Vous êtes le dernier administrateur : désignez-en un autre avant de supprimer votre compte.', 'last_admin');
+    const email = u.email;
+    const summary = await purgeUser(u.id);
+    closeStreams(u.id);
+    clearSessionCookies(ctx.res);
+    sendMail({ to: email, ...accountDeletedMail() }).catch((e) => log.warn('mail.account_deleted_failed', { error: e.message }));
+    log.info('account.deleted', { user: u.id, ...summary });
+    return { ok: true, deleted: summary };
   });
 }

@@ -1,17 +1,24 @@
-// Import et diffusion de fichiers (disque local), empreinte forensique permanente par fichier.
+// Import et diffusion des fichiers : contenu chiffré au repos (voir storage.js), quotas, empreinte forensique.
 import fs from 'node:fs';
-import path from 'node:path';
-import { db, nowIso, getEntity, updateEntity } from '../db.js';
+import fsp from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
+import {
+  getEntity, updateEntity, getUpload, insertUpload, storageUsedBy, userById, acceptedCollaborationsForUrl,
+} from '../db/index.js';
 import { config } from '../config.js';
 import { newId } from '../security.js';
 import { HttpError, badRequest, forbidden, notFound, unauthorized } from '../http.js';
 import { acceptedCollab } from '../policy.js';
+import { EncryptStream, newFileKey, ENC_ALG, uploadPath, openDecryptedStream, diskFreeBytes, IntegrityError } from '../storage.js';
+import { log } from '../logger.js';
+import { notifyAdmins } from '../ops.js';
 
-const UPLOAD_DIR = path.join(config.dataDir, 'uploads');
 const SAFE_INLINE = /^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp)|video\/(mp4|webm|ogg)|audio\/(mpeg|ogg|wav|webm|mp4)|text\/plain)/i;
 const PUBLIC_IMG = /^image\/(png|jpe?g|gif|webp)$/i;
+const MB = 1024 * 1024;
 
-function cleanName(n) { return String(n || 'fichier').replace(/[\\/\0\r\n"]/g, '_').slice(0, 200) || 'fichier'; }
+function cleanName(n) { return String(n || 'fichier').replace(/[\\/\0\r\n"<>|:*?]/g, '_').replace(/^\.+/, '_').slice(0, 200) || 'fichier'; }
 function sniffMime(buf, declared) {
   const h = buf.subarray(0, 12);
   if (h.subarray(0, 4).toString() === '%PDF') return 'application/pdf';
@@ -19,88 +26,159 @@ function sniffMime(buf, declared) {
   if (h[0] === 0xff && h[1] === 0xd8) return 'image/jpeg';
   if (h.subarray(0, 3).toString() === 'GIF') return 'image/gif';
   if (h.subarray(0, 4).toString() === 'RIFF' && h.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
-  return declared || 'application/octet-stream';
+  // Le type déclaré n'est conservé que s'il a une forme valide ; il ne sert jamais à un rendu « inline » non sûr.
+  return /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(declared || '') ? declared.toLowerCase() : 'application/octet-stream';
 }
 
-// Réception en flux vers le disque : aucun fichier n'est chargé en mémoire, quelle que soit sa taille.
-// Tous les types de documents sont acceptés ; les types non « sûrs » ne sont jamais interprétés par le navigateur
-// (ils sont servis en pièce jointe neutre, voir streamUpload).
+// Quota de l'utilisateur en octets (0 = illimité)
+export function quotaBytesFor(user) {
+  const mb = user?.storage_quota_mb ?? config.storageQuotaMb;
+  return mb > 0 ? mb * MB : 0;
+}
+export function storageInfo(user) {
+  const used = storageUsedBy(user.id);
+  const quota = quotaBytesFor(user);
+  return { used_bytes: used, quota_bytes: quota, max_upload_bytes: config.maxUploadMb * MB, remaining_bytes: quota ? Math.max(0, quota - used) : null };
+}
+
+// Compte les octets reçus, capture l'en-tête pour l'identification du type, et coupe au-delà de la limite.
+class Meter extends Transform {
+  constructor(limit, limitError) { super(); this.limit = limit; this.limitError = limitError; this.size = 0; this.head = Buffer.alloc(0); }
+  _transform(chunk, _e, cb) {
+    this.size += chunk.length;
+    if (this.head.length < 16) this.head = Buffer.concat([this.head, chunk.subarray(0, 16 - this.head.length)]);
+    if (this.size > this.limit) return cb(this.limitError());
+    cb(null, chunk);
+  }
+}
+
+// Réception en flux vers le disque, chiffrée à la volée : aucun fichier n'est chargé en mémoire ni écrit en clair.
 async function saveUpload(ctx, { isPublic }) {
-  const name = cleanName(decodeURIComponent(String(ctx.req.headers['x-file-name'] || 'fichier')));
-  const max = config.maxUploadMb * 1024 * 1024;
+  const user = ctx.user;
+  const name = (() => { try { return cleanName(decodeURIComponent(String(ctx.req.headers['x-file-name'] || 'fichier'))); } catch { return cleanName(ctx.req.headers['x-file-name']); } })();
+  const maxBytes = config.maxUploadMb * MB;
   const declaredLen = Number(ctx.req.headers['content-length'] || 0);
-  if (declaredLen > max) throw new HttpError(413, `Fichier trop volumineux (max ${config.maxUploadMb} Mo).`, 'payload_too_large');
+  const tooLarge = () => new HttpError(413, `Fichier trop volumineux (maximum ${config.maxUploadMb} Mo par fichier).`, 'payload_too_large', { max_bytes: maxBytes });
+  const quota = quotaBytesFor(user);
+  const used = quota ? storageUsedBy(user.id) : 0;
+  const remaining = quota ? Math.max(0, quota - used) : Infinity;
+  const quotaError = () => new HttpError(413, `Espace de stockage insuffisant : ${Math.round(used / MB)} Mo utilisés sur ${Math.round(quota / MB)} Mo. Supprimez des fichiers ou contactez votre administrateur.`, 'quota_exceeded', { used_bytes: used, quota_bytes: quota });
+  if (declaredLen > maxBytes) throw tooLarge();
+  if (declaredLen > remaining) throw quotaError();
+  // Réserve disque : on refuse plutôt que de remplir le volume
+  const free = diskFreeBytes();
+  if (free !== null && free - Math.max(declaredLen, 0) < config.diskReserveMb * MB) {
+    notifyAdmins('disk_full', 'Espace disque insuffisant', `Un import a été refusé : il reste ${Math.round(free / MB)} Mo libres (réserve configurée : ${config.diskReserveMb} Mo).`).catch(() => {});
+    throw new HttpError(507, 'Le stockage est momentanément saturé. L\'équipe technique a été prévenue ; réessayez plus tard.', 'storage_full');
+  }
+
   const id = newId();
-  const target = path.join(UPLOAD_DIR, id);
-  const out = fs.createWriteStream(target);
-  let size = 0; let head = Buffer.alloc(0); let tooBig = false;
+  const target = uploadPath(id);
+  const tmp = `${target}.part`;
+  const { dek, wrapped } = newFileKey();
+  const meter = new Meter(Math.min(maxBytes, remaining), () => (remaining < maxBytes ? quotaError() : tooLarge()));
+  const enc = new EncryptStream(id, dek);
+  // Connexion coupée avant la fin de l'envoi : on interrompt la chaîne (sinon elle attendrait indéfiniment).
+  const onClose = () => { if (!ctx.req.complete) meter.destroy(Object.assign(new Error('Envoi interrompu.'), { code: 'ERR_STREAM_PREMATURE_CLOSE' })); };
+  ctx.req.on('close', onClose);
+  ctx.req.pipe(meter);
   try {
-    await new Promise((resolve, reject) => {
-      ctx.req.on('data', (chunk) => {
-        size += chunk.length;
-        if (head.length < 16) head = Buffer.concat([head, chunk.subarray(0, 16 - head.length)]);
-        if (size > max) { tooBig = true; ctx.req.unpipe(out); out.destroy(); reject(new HttpError(413, `Fichier trop volumineux (max ${config.maxUploadMb} Mo).`, 'payload_too_large')); }
-      });
-      ctx.req.on('error', reject); out.on('error', reject); out.on('finish', resolve);
-      ctx.req.pipe(out);
-    });
-  } catch (e) { fs.rm(target, { force: true }, () => {}); if (tooBig) ctx.req.resume(); throw e; }
-  if (!size) { fs.rmSync(target, { force: true }); throw badRequest('Fichier vide.'); }
-  const declared = String(ctx.req.headers['content-type'] || 'application/octet-stream').split(';')[0];
-  const mime = sniffMime(head, declared === 'application/octet-stream' ? '' : declared);
-  if (isPublic && !PUBLIC_IMG.test(mime)) { fs.rmSync(target, { force: true }); throw badRequest('Seules les images PNG, JPEG, GIF ou WebP sont acceptées.', 'blocked_type'); }
-  db.prepare('INSERT INTO uploads (id, owner_id, name, mime, size, is_public, created_date) VALUES (?,?,?,?,?,?,?)').run(id, ctx.user.id, name, mime, size, isPublic ? 1 : 0, nowIso());
-  return { id, name, mime, size, file_url: isPublic ? `/api/public-files/${id}` : `/api/files/${id}` };
+    await pipeline(meter, enc, fs.createWriteStream(tmp, { mode: 0o600 }));
+  } catch (e) {
+    ctx.req.unpipe(meter);
+    ctx.req.resume(); // on vide le reste de la requête pour pouvoir répondre proprement
+    await fsp.rm(tmp, { force: true });
+    if (e instanceof HttpError) throw e;
+    if (ctx.req.aborted || e.code === 'ERR_STREAM_PREMATURE_CLOSE') throw new HttpError(400, 'Envoi interrompu.', 'upload_aborted');
+    throw e;
+  } finally {
+    ctx.req.off('close', onClose);
+  }
+  if (!meter.size) { await fsp.rm(tmp, { force: true }); throw badRequest('Fichier vide.', 'empty_file'); }
+  const declared = String(ctx.req.headers['content-type'] || 'application/octet-stream').split(';')[0].trim();
+  const mime = sniffMime(meter.head, declared === 'application/octet-stream' ? '' : declared);
+  if (isPublic && !PUBLIC_IMG.test(mime)) { await fsp.rm(tmp, { force: true }); throw badRequest('Seules les images PNG, JPEG, GIF ou WebP sont acceptées.', 'blocked_type'); }
+  await fsp.rename(tmp, target);
+  insertUpload({ id, ownerId: user.id, name, mime, size: meter.size, isPublic, encAlg: ENC_ALG, encKey: wrapped, sha256: enc.digest });
+  log.info('upload.stored', { id, user: user.id, size: meter.size, mime });
+  return { id, name, mime, size: meter.size, sha256: enc.digest, file_url: isPublic ? `/api/public-files/${id}` : `/api/files/${id}` };
 }
 
 export function canReadUpload(user, up) {
   if (!user) return false;
   if (up.owner_id === user.id) return true;
   const url = `/api/files/${up.id}`;
-  const rows = db.prepare("SELECT id, data FROM entities WHERE entity = 'DocumentCollaborator' AND json_extract(data,'$.file_url') = ?").all(url);
-  return rows.some((row) => { const c = JSON.parse(row.data); return c.status === 'accepted' && (c.collaborator_user_id === user.id || String(c.collaborator_email).toLowerCase() === user.email); });
+  return acceptedCollaborationsForUrl(url).some((c) => c.status === 'accepted' && (c.collaborator_user_id === user.id || String(c.collaborator_email || '').toLowerCase() === user.email));
 }
 
-// Diffuse un fichier avec support des plages (vidéo/PDF).
-export function streamUpload(req, res, up, { inline = true, name } = {}) {
-  const file = path.join(UPLOAD_DIR, up.id);
-  if (!fs.existsSync(file)) throw notFound('Fichier introuvable.');
-  const size = fs.statSync(file).size;
+// Diffuse un fichier déchiffré, avec prise en charge des plages (vidéo, PDF).
+export async function streamUpload(req, res, up, { inline = true, name } = {}) {
+  let size = up.size;
+  if (!up.enc_alg) {
+    try { size = fs.statSync(uploadPath(up.id)).size; } catch { throw notFound('Fichier introuvable.'); }
+  } else if (!fs.existsSync(uploadPath(up.id))) throw notFound('Fichier introuvable.');
   const safe = SAFE_INLINE.test(up.mime);
   const headers = {
     'Content-Type': safe ? up.mime : 'application/octet-stream',
     'Content-Disposition': `${inline && safe ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name || up.name)}`,
     'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Accept-Ranges': 'bytes',
+    // Types non affichables sans risque : téléchargement neutre, jamais interprétés par le navigateur.
+    // (Les types sûrs n'ont pas de CSP restrictive : la visionneuse PDF intégrée des navigateurs en serait bloquée.)
     ...(safe ? {} : { 'Content-Security-Policy': "sandbox; default-src 'none'" }),
   };
+  let start = 0; let end = size - 1; let status = 200;
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-  if (range) {
-    let start = range[1] ? parseInt(range[1], 10) : 0; let end = range[2] ? parseInt(range[2], 10) : size - 1;
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? parseInt(range[1], 10) : 0; end = range[2] ? parseInt(range[2], 10) : size - 1;
     if (!range[1] && range[2]) { start = Math.max(size - parseInt(range[2], 10), 0); end = size - 1; }
-    if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); res.end(); return; }
     end = Math.min(end, size - 1);
-    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
-    return fs.createReadStream(file, { start, end }).pipe(res);
+    status = 206;
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
   }
-  res.writeHead(200, { ...headers, 'Content-Length': size });
-  fs.createReadStream(file).pipe(res);
+  let stream;
+  try {
+    stream = await openDecryptedStream(up, start, end);
+  } catch (e) {
+    if (e instanceof IntegrityError) {
+      log.error('file.integrity_failure', { upload: up.id, reason: e.message });
+      notifyAdmins(`integrity:${up.id}`, 'Fichier altéré détecté', `Le fichier ${up.id} n'a pas pu être authentifié au déchiffrement : ${e.message}`).catch(() => {});
+      throw new HttpError(409, 'Ce fichier ne peut pas être authentifié : il a été altéré sur le serveur. L\'équipe technique a été prévenue.', 'integrity_failure');
+    }
+    throw e;
+  }
+  res.writeHead(status, { ...headers, 'Content-Length': end - start + 1 });
+  try {
+    await pipeline(stream, res);
+  } catch (e) {
+    if (e instanceof IntegrityError) log.error('file.integrity_failure', { upload: up.id, reason: e.message });
+    else if (e.code !== 'ERR_STREAM_PREMATURE_CLOSE') log.warn('file.stream_interrupted', { upload: up.id, error: e.message });
+  }
 }
-export const getUpload = (id) => db.prepare('SELECT * FROM uploads WHERE id = ?').get(id);
 
 export function registerFileRoutes(r) {
-  r.post('/api/files/upload', async (ctx) => { if (!ctx.user) throw unauthorized(); return saveUpload(ctx, { isPublic: false }); });
-  r.post('/api/public-files/upload', async (ctx) => { if (!ctx.admin) throw forbidden('Réservé aux administrateurs.'); return saveUpload(ctx, { isPublic: true }); });
+  r.post('/api/files/upload', async (ctx) => { if (!ctx.user) throw unauthorized(); return saveUpload(ctx, { isPublic: false }); }, { rawBody: true });
+  r.post('/api/public-files/upload', async (ctx) => {
+    if (!ctx.admin) throw forbidden('Réservé aux administrateurs.');
+    return saveUpload(ctx, { isPublic: true });
+  }, { rawBody: true });
 
-  r.get('/api/files/:id', (ctx, res) => {
+  r.get('/api/files/:id', async (ctx, res) => {
     if (!ctx.user) throw unauthorized();
     const up = getUpload(ctx.params.id); if (!up || up.is_public || !canReadUpload(ctx.user, up)) throw notFound();
-    streamUpload(ctx.req, res, up, { inline: true });
+    await streamUpload(ctx.req, res, up, { inline: ctx.query.download !== '1' });
     return 'raw';
   });
-  r.get('/api/public-files/:id', (ctx, res) => {
+  r.get('/api/public-files/:id', async (ctx, res) => {
     const up = getUpload(ctx.params.id); if (!up || !up.is_public) throw notFound();
-    streamUpload(ctx.req, res, up, { inline: true });
+    await streamUpload(ctx.req, res, up, { inline: true });
     return 'raw';
+  });
+
+  // Espace de stockage de l'utilisateur connecté
+  r.get('/api/account/storage', (ctx) => {
+    if (!ctx.user) throw unauthorized();
+    return storageInfo(userById(ctx.user.id));
   });
 
   // Empreinte forensique permanente : générée une seule fois par fichier, partagée entre propriétaire et associés autorisés.

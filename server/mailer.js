@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { config } from './config.js';
-import { kvGet } from './db.js';
+import { kvGet } from './db/index.js';
+import { log } from './logger.js';
 import { decrypt } from './security.js';
 
 export const outbox = []; // derniers messages (visibles en dev via /api/dev/outbox)
@@ -99,9 +100,13 @@ export async function sendMail({ to, subject, html, text }) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(to))) throw new Error('Adresse e-mail destinataire invalide.');
   const smtp = getSmtp();
   if (smtp.host) { await smtpSend({ to, subject, html, text }, smtp); return { delivered: true, mode: 'smtp' }; }
-  outbox.push(entry); if (outbox.length > 50) outbox.shift();
-  try { fs.appendFileSync(path.join(config.dataDir, 'outbox.log'), `\n=== ${entry.at} → ${to}\n${subject}\n${text}\n`); } catch {}
-  console.log(`\n✉  [e-mail simulé — SMTP non configuré] à ${to} : ${subject}\n${text}\n`);
+  if (!config.isProd) {
+    outbox.push(entry); if (outbox.length > 50) outbox.shift();
+    try { fs.appendFileSync(path.join(config.dataDir, 'outbox.log'), `\n=== ${entry.at} à ${to}\n${subject}\n${text}\n`); } catch { /* journal de développement facultatif */ }
+  }
+  // Le contenu (codes à usage unique) n'est affiché qu'en développement ; en production seule la trace est journalisée.
+  if (config.isProd) log.warn('mail.not_delivered', { to, subject, reason: 'SMTP non configuré' });
+  else process.stdout.write(`\n✉  [e-mail simulé, SMTP non configuré] à ${to} : ${subject}\n${text}\n\n`);
   return { delivered: false, mode: 'console' };
 }
 
@@ -147,5 +152,60 @@ export function shareMail({ ownerName, fileName, url, code, message }) {
     subject,
     text: `${ownerName} partage un document protégé avec vous : « ${fileName} ».\n${message ? `\n${message}\n` : ''}\nLien : ${url}\n${code ? `Code d'accès : ${code}\n` : ''}`,
     html: shell('Document protégé partagé', `<p style="font-size:14px"><strong>${esc(ownerName)}</strong> partage avec vous le document protégé <strong>« ${esc(fileName)} »</strong>.</p>${message ? `<p style="font-size:13px;color:#4a4639">${esc(message)}</p>` : ''}<p style="margin:24px 0"><a href="${esc(url)}" style="background:#c9a24a;color:#14130f;padding:12px 22px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:.1em">OUVRIR LE DOCUMENT</a></p>${code ? `<p style="font-size:13px">Code d'accès : <strong style="letter-spacing:.2em">${esc(code)}</strong></p>` : ''}`),
+  };
+}
+
+const button = (url, label) => `<p style="margin:24px 0"><a href="${esc(url)}" style="background:#c9a24a;color:#14130f;padding:12px 22px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:.1em">${esc(label)}</a></p>`;
+const row = (label, value) => `<tr><td style="padding:6px 0;color:#8a8372;font-size:12px;width:140px">${esc(label)}</td><td style="padding:6px 0;font-size:13px">${esc(value)}</td></tr>`;
+
+export function resetMail(url) {
+  const subject = 'REVONE — réinitialisation du mot de passe';
+  return {
+    subject,
+    text: `Pour définir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.`,
+    html: shell('Réinitialisation du mot de passe', `<p style="font-size:14px">Pour définir un nouveau mot de passe, utilisez le bouton ci-dessous. Le lien est valable 1 heure et ne peut servir qu'une fois.</p>${button(url, 'DÉFINIR UN NOUVEAU MOT DE PASSE')}<p style="font-size:12px;color:#6b6556">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p>`),
+  };
+}
+
+// Première ouverture d'un document protégé (activée par défaut, désactivable dans Paramètres)
+export function firstViewMail({ fileName, viewer, place, device, at, url }) {
+  const subject = `REVONE — « ${fileName} » vient d'être ouvert`;
+  const when = new Date(at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  return {
+    subject,
+    text: `Votre document « ${fileName} » a été ouvert pour la première fois.\n\nLecteur : ${viewer}\nLieu : ${place || 'non déterminé'}\nAppareil : ${device || 'non déterminé'}\nDate : ${when}\n\nSuivre l'activité : ${url}`,
+    html: shell('Première consultation', `<p style="font-size:14px">Votre document <strong>« ${esc(fileName)} »</strong> vient d'être ouvert pour la première fois.</p><table cellpadding="0" cellspacing="0" style="margin:16px 0;width:100%">${row('Lecteur', viewer)}${row('Lieu', place || 'non déterminé')}${row('Appareil', device || 'non déterminé')}${row('Date', when)}</table>${button(url, 'SUIVRE L\'ACTIVITÉ')}<p style="font-size:11px;color:#8a8372">Vous pouvez désactiver cet e-mail dans Paramètres, rubrique Notifications.</p>`),
+  };
+}
+
+// Résumé hebdomadaire d'activité (le lundi)
+export function weeklyDigestMail({ name, views, incidents, pending, topDocuments, url }) {
+  const subject = 'REVONE — votre semaine en un coup d\'œil';
+  const lines = topDocuments.map((d) => `  ${d.name} : ${d.views} consultation${d.views > 1 ? 's' : ''}`).join('\n');
+  const stat = (v, l) => `<td align="center" style="padding:14px;background:#faf8f3;border:1px solid #ece6d6"><div style="font-size:24px;font-weight:bold;color:#14130f">${esc(v)}</div><div style="font-size:10px;letter-spacing:.15em;color:#8a8372;margin-top:4px">${esc(l)}</div></td>`;
+  return {
+    subject,
+    text: `Bonjour ${name},\n\nVoici l'activité de vos documents protégés sur les 7 derniers jours.\n\nConsultations : ${views}\nIncidents bloqués : ${incidents}\nDemandes en attente : ${pending}\n${lines ? `\nDocuments les plus consultés :\n${lines}\n` : ''}\nTableau de bord : ${url}`,
+    html: shell('Votre semaine', `<p style="font-size:14px">Bonjour ${esc(name)}, voici l'activité de vos documents protégés sur les 7 derniers jours.</p><table cellpadding="0" cellspacing="6" style="width:100%;margin:12px 0"><tr>${stat(views, 'CONSULTATIONS')}${stat(incidents, 'INCIDENTS BLOQUÉS')}${stat(pending, 'DEMANDES EN ATTENTE')}</tr></table>${topDocuments.length ? `<p style="font-size:12px;letter-spacing:.12em;color:#8a8372;margin-top:20px">DOCUMENTS LES PLUS CONSULTÉS</p><table cellpadding="0" cellspacing="0" style="width:100%">${topDocuments.map((d) => row(d.name, `${d.views} consultation${d.views > 1 ? 's' : ''}`)).join('')}</table>` : ''}${button(url, 'OUVRIR LE TABLEAU DE BORD')}<p style="font-size:11px;color:#8a8372">Vous pouvez désactiver ce résumé dans Paramètres, rubrique Notifications.</p>`),
+  };
+}
+
+// Alerte d'exploitation adressée aux administrateurs (espace disque, intégrité, sauvegarde)
+export function opsAlertMail({ title, details }) {
+  const subject = `REVONE — alerte d'exploitation : ${title}`;
+  return {
+    subject,
+    text: `${title}\n\n${details}\n\nServeur : ${config.appUrl}`,
+    html: shell('Alerte d\'exploitation', `<p style="font-size:14px"><strong>${esc(title)}</strong></p><p style="font-size:13px;white-space:pre-line">${esc(details)}</p><p style="font-size:11px;color:#8a8372">Serveur : ${esc(config.appUrl)}</p>`),
+  };
+}
+
+// Confirmation de suppression de compte (RGPD)
+export function accountDeletedMail() {
+  const subject = 'REVONE — votre compte a été supprimé';
+  return {
+    subject,
+    text: 'Votre compte REVONE et l\'ensemble des données associées (fichiers, liens, journaux, alertes) ont été supprimés définitivement, conformément à votre demande.\n\nLes sauvegardes chiffrées contenant ces données sont écrasées dans le délai de rotation indiqué dans la politique de confidentialité.',
+    html: shell('Compte supprimé', '<p style="font-size:14px">Votre compte REVONE et l\'ensemble des données associées (fichiers, liens, journaux, alertes) ont été supprimés définitivement, conformément à votre demande.</p><p style="font-size:12px;color:#6b6556">Les sauvegardes chiffrées contenant ces données sont écrasées dans le délai de rotation indiqué dans la politique de confidentialité.</p>'),
   };
 }

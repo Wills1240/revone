@@ -1,13 +1,14 @@
 // Actions authentifiées sur liens / demandes / collaborateurs (logique sensible côté serveur).
-import { getEntity, insertEntity, updateEntity, selectEntities, nowIso, userById } from '../db.js';
+import { getEntity, insertEntity, updateEntity, selectEntities, nowIso, userByEmail, activeLinkSessions, revokeViewerSession, revokeLinkSessions, getViewerSession, chainEvents, lastAnchor } from '../db/index.js';
 import { HttpError, badRequest, forbidden, notFound, unauthorized } from '../http.js';
-import { hmac, randomCode, randomToken, rateLimit } from '../security.js';
-import { acceptedCollab } from '../policy.js';
+import { hmac, randomCode, randomToken } from '../security.js';
+import { rateLimit } from '../limits.js';
+import { acceptedCollab, policies } from '../policy.js';
 import { config } from '../config.js';
 import { sendMail, accessCodeMail, inviteMail, shareMail } from '../mailer.js';
-import { createAlert } from '../events.js';
+import { verifyChain } from '../events.js';
+import { log } from '../logger.js';
 import { alertMeta } from '../alertCategory.js';
-import { userByEmail } from '../db.js';
 
 const lc = (s) => String(s || '').trim().toLowerCase();
 export const codeHash = (linkId, code) => hmac(`code:${linkId}:${String(code).trim().toUpperCase()}`);
@@ -81,7 +82,7 @@ export function registerLinkRoutes(r) {
     }, ctx.user);
     let emailed = false;
     if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req.requester_email || '')) {
-      try { const m = await sendMail({ to: req.requester_email, ...accessCodeMail({ fileName: link.config?.display_name || 'Document', code, purpose: isAction ? type : 'accès', link: `${config.appUrl}/v/${link.access_token}` }) }); emailed = m.delivered; } catch (e) { console.error('mail:', e.message); }
+      try { const m = await sendMail({ to: req.requester_email, ...accessCodeMail({ fileName: link.config?.display_name || 'Document', code, purpose: isAction ? type : 'accès', link: `${config.appUrl}/v/${link.access_token}` }) }); emailed = m.delivered; } catch (e) { log.warn('mail.access_code_failed', { error: e.message }); }
     }
     return { code, emailed, request_id: req.id };
   });
@@ -113,7 +114,7 @@ export function registerLinkRoutes(r) {
     }, u);
     const inviteUrl = `${config.appUrl}/invite/${rec.invitation_token}`;
     let emailed = false;
-    try { const m = await sendMail({ to: email, ...inviteMail({ ownerName: u.full_name || u.email, fileName: file.display_name, inviteUrl, permissions: rec.permissions }) }); emailed = m.delivered; } catch (e) { console.error('invite mail:', e.message); }
+    try { const m = await sendMail({ to: email, ...inviteMail({ ownerName: u.full_name || u.email, fileName: file.display_name, inviteUrl, permissions: rec.permissions }) }); emailed = m.delivered; } catch (e) { log.warn('mail.invite_failed', { error: e.message }); }
     insertEntity('Alert', { title: 'Invitation envoyée', type: 'collaboration_invite', severity: 'info', ...alertMeta('collaboration_invite', 'info'), target_url: '/files', is_read: false, message: `Invitation envoyée à ${email} pour collaborer sur « ${file.display_name} »`, owner_id: u.id, file_id: file.id, authorized_viewer_ids: [] }, u);
     const invitee = userByEmail(email);
     if (invitee) {
@@ -139,5 +140,50 @@ export function registerLinkRoutes(r) {
     if (!c) throw notFound('Invitation introuvable.');
     if (lc(c.collaborator_email) !== lc(ctx.user.email)) throw new HttpError(403, 'Cette invitation est destinée à une autre adresse e-mail.', 'email_mismatch', { invited_email: c.collaborator_email.replace(/^(.).*(@.*)$/, '$1•••$2') });
     return c;
+  });
+
+  // ── Sessions de lecture ouvertes sur un lien (propriétaire et associés autorisés) ──
+  function manageableLink(ctx) {
+    if (!ctx.user) throw unauthorized();
+    const link = getEntity('ProtectedLink', ctx.params.id); if (!link) throw notFound();
+    if (!canManageLink(ctx.user, link)) throw forbidden();
+    return link;
+  }
+  r.get('/api/links/:id/sessions', (ctx) => {
+    const link = manageableLink(ctx);
+    return activeLinkSessions(link.id).map((s) => ({
+      id: s.id, email: s.email, name: s.name, ip: s.ip, device: s.device,
+      created_at: new Date(s.created_at).toISOString(), last_seen_at: new Date(s.last_seen_at).toISOString(), expires_at: new Date(s.expires_at).toISOString(),
+    }));
+  });
+  r.post('/api/links/:id/sessions/:sid/revoke', (ctx) => {
+    const link = manageableLink(ctx);
+    const s = getViewerSession(ctx.params.sid);
+    if (!s || s.link_id !== link.id) throw notFound('Session introuvable.');
+    revokeViewerSession(s.id, `revoked_by:${ctx.user.id}`);
+    log.info('viewer_session.revoked', { link: link.id, session: s.id, by: ctx.user.id });
+    return { ok: true };
+  });
+  r.post('/api/links/:id/sessions/revoke-all', (ctx) => {
+    const link = manageableLink(ctx);
+    const n = revokeLinkSessions(link.id, `revoked_by:${ctx.user.id}`);
+    log.info('viewer_session.revoked_all', { link: link.id, count: n, by: ctx.user.id });
+    return { ok: true, revoked: n };
+  });
+
+  // ── Vérification de la chaîne de traçabilité d'un lien (recalcul côté serveur) ──
+  r.get('/api/links/:id/verify', (ctx) => {
+    if (!ctx.user) throw unauthorized();
+    const link = getEntity('ProtectedLink', ctx.params.id);
+    if (!link || !policies.ProtectedLink.read(ctx, link)) throw notFound();
+    const events = chainEvents(link.id);
+    const result = verifyChain(events);
+    const anchor = lastAnchor();
+    let anchored = null;
+    if (anchor) {
+      const head = JSON.parse(anchor.heads).find((h) => h.link_id === link.id);
+      anchored = head ? { anchor_id: anchor.id, anchored_at: anchor.created_at, digest: anchor.digest, seq: head.seq } : null;
+    }
+    return { ...result, link_id: link.id, hash_versions: [...new Set(events.map((e) => e.hash_v || 1))], anchored, verified_at: nowIso() };
   });
 }
