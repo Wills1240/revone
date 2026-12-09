@@ -7,7 +7,6 @@ import { formatDateTime } from "@/lib/format";
 import { ErrorState } from "@/components/revone/PageState";
 import CopyButton from "./CopyButton";
 import { useLoader } from "./useLoader";
-import { toneBorder } from "./StatusChip";
 import { plural } from "./batch";
 
 export default function IntegrityPanel({ linkId, onClose }) {
@@ -28,7 +27,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
   let body;
   if (loading) {
     body = (
-      <div className="flex items-center gap-3 p-4" style={{ background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+      <div className="rv-inset flex items-center gap-3 p-4">
         <span className="rv-loader" aria-hidden><span /><span /><span /></span>
         <span className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Recalcul de la chaîne d'événements en cours.</span>
       </div>
@@ -38,7 +37,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
   } else if (result?.ok) {
     const { count = 0, head, anchored, verified_at: verifiedAt, hash_versions: versions = [] } = result;
     body = (
-      <div className="p-4" style={{ background: "var(--emerald-bg)", border: `1px solid ${toneBorder("emerald")}`, borderRadius: 4 }}>
+      <div className="p-4" style={{ background: "var(--emerald-bg)", borderRadius: "var(--r-md)" }}>
         <div className="flex items-start gap-3">
           <ShieldCheck size={22} aria-hidden style={{ color: "var(--emerald)", flexShrink: 0 }} />
           <div className="flex-1 min-w-0">
@@ -53,7 +52,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
               <div className="mt-3 flex items-center gap-2 flex-wrap">
                 <span className="label-tech">Empreinte de tête</span>
                 <code className="font-mono text-[13px] px-2 py-1" title={head}
-                  style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-primary)", letterSpacing: "0.08em" }}>
+                  style={{ background: "var(--bg-input)", borderRadius: "var(--r-xs)", color: "var(--text-primary)", letterSpacing: "0.08em" }}>
                   {head.slice(0, 12)}
                 </code>
                 <CopyButton value={head} label="Copier l'empreinte de tête complète" successMessage="Empreinte de tête copiée" />
@@ -74,7 +73,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
 
             <p className="label-tech mt-3">
               Vérifié le {formatDateTime(verifiedAt)}
-              {versions.length > 0 && ` · format d'empreinte ${versions.map((v) => `v${v}`).join(", ")}`}
+              {versions.length > 0 && `, format d'empreinte ${versions.map((v) => `v${v}`).join(", ")}`}
             </p>
           </div>
         </div>
@@ -83,7 +82,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
     );
   } else if (result) {
     body = (
-      <div className="p-4" style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)", borderRadius: 4 }}>
+      <div className="p-4" style={{ background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
         <div className="flex items-start gap-3">
           <ShieldAlert size={22} aria-hidden style={{ color: "var(--crimson)", flexShrink: 0 }} />
           <div className="flex-1 min-w-0">
@@ -92,7 +91,7 @@ export default function IntegrityPanel({ linkId, onClose }) {
               Anomalie détectée à l'événement n° {result.broken_at ?? "inconnu"}{result.count ? ` sur ${result.count}` : ""}.
             </p>
             {result.reason && (
-              <p className="font-body text-[13px] mt-2 p-2" style={{ color: "var(--text-primary)", background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+              <p className="font-body text-[13px] mt-2 p-2" style={{ color: "var(--text-primary)", background: "var(--bg-input)", borderRadius: "var(--r-sm)" }}>
                 <span className="label-tech block mb-1" style={{ color: "var(--crimson)" }}>Raison</span>
                 {result.reason}
               </p>

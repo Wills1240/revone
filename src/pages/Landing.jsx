@@ -53,7 +53,7 @@ function Hero() {
       <div className="relative max-w-7xl mx-auto grid gap-12 lg:gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
         <div>
           <motion.p {...fade(0.05)} className="label-tech mb-5 md:mb-7" style={{ color: "var(--gold-dark)", fontSize: 11 }}>
-            ◈ Protection et traçabilité documentaire
+            Protection et traçabilité documentaire
           </motion.p>
           <motion.h1
             {...fade(0.12)}
@@ -72,7 +72,7 @@ function Hero() {
           <motion.ul {...fade(0.3)} className="mt-7 flex flex-wrap gap-2" aria-label="Nos trois engagements">
             {PILLARS.map((p) => (
               <li key={p} className="inline-flex items-center gap-2 px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.12em]"
-                style={{ color: "var(--text-primary)", background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 999 }}>
+                style={{ color: "var(--text-primary)", background: "var(--bg-elevated)", borderRadius: "var(--r-pill)" }}>
                 <Diamond size={6} />{p}
               </li>
             ))}

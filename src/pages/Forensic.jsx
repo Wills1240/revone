@@ -60,7 +60,7 @@ export default function Forensic() {
     }
 
     // 2. Si pas trouvé et format Office Open XML (docx/xlsx/pptx),
-    //    le contenu ZIP est compressé — il faut l'extraire avec JSZip
+    //    le contenu ZIP est compressé : il faut l'extraire avec JSZip
     if (!combined && ["docx", "xlsx", "pptx"].includes(ext)) {
       try {
         const zip = await JSZip.loadAsync(buf);
@@ -103,7 +103,7 @@ export default function Forensic() {
           match = {
             file_id: c.id,
             display_name: canView ? c.display_name : "Document protégé",
-            reference: canView ? ref : ref.replace(/./g, "•"),
+            reference: canView ? ref : ref.replace(/./g, "*"),
             permissionDenied: !canView,
           };
           break;
@@ -120,7 +120,7 @@ export default function Forensic() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="label-tech mb-2">◈ ESPACE COMBINAISON</p>
+        <p className="label-tech mb-2">ESPACE COMBINAISON</p>
         <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>ANALYSE DE COMBINAISON</h1>
         <p className="font-body text-[13px] mt-2 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
           Vérifiez l'origine d'un document suspect : extraction et authentification de la combinaison invisible gravée dans chaque copie protégée.
@@ -135,12 +135,12 @@ export default function Forensic() {
       {/* Zone de dépôt */}
       <div onClick={() => inputRef.current?.click()} onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
-        className="rv-card p-6 md:p-10 text-center cursor-pointer transition-colors hover:bg-[var(--bg-hover)]" style={{ border: "2px dashed var(--rv-border)" }}>
+        className="rv-card p-6 md:p-10 text-center cursor-pointer transition-colors hover:bg-[var(--bg-hover)]">
         <input ref={inputRef} type="file" accept={acceptTypes} className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }} />
         {scanning ? (
           <><Loader2 size={36} className="animate-spin mx-auto mb-3" style={{ color: "var(--gold)" }} />
-          <p className="label-tech">◈ EXTRACTION DE LA COMBINAISON EN COURS...</p></>
+          <p className="label-tech">EXTRACTION DE LA COMBINAISON EN COURS</p></>
         ) : (
           <><Upload size={36} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
           <p className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>GLISSER UN DOCUMENT SUSPECT</p>
@@ -150,7 +150,7 @@ export default function Forensic() {
 
       {/* Erreur de scan */}
       {scanError && (
-        <div className="rv-card p-4 flex items-center gap-3" style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)" }}>
+        <div className="rv-callout rv-callout--crimson p-4 flex items-center gap-3">
           <AlertTriangle size={18} style={{ color: "var(--crimson)" }} />
           <div>
             <div className="font-display text-[12px]" style={{ color: "var(--crimson)" }}>ERREUR D'ANALYSE</div>
@@ -162,14 +162,14 @@ export default function Forensic() {
       {/* Résultat combinaison invisible */}
       {stego && mode === "stego" && (
         <div className="rv-card p-4 md:p-6 animate-fade-in">
-          <div className="flex items-center gap-3 pb-4 mb-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+          <div className="flex items-center gap-3 pb-4 mb-4" style={{ borderBottom: "1px solid var(--separator)" }}>
             <Shield size={24} style={{ color: stego.match ? "var(--gold-dark)" : "var(--text-muted)" }} />
             <div>
               <p className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>
-                {stego.match ? "PROPRIÉTÉ AUTHENTIFIÉE" : (stego.extracted.length > 0 ? "COMBINAISON EXTRAITE — PAS DE CORRESPONDANCE" : "AUCUNE COMBINAISON DÉTECTÉE")}
+                {stego.match ? "PROPRIÉTÉ AUTHENTIFIÉE" : (stego.extracted.length > 0 ? "COMBINAISON EXTRAITE : PAS DE CORRESPONDANCE" : "AUCUNE COMBINAISON DÉTECTÉE")}
               </p>
               <p className="label-tech" style={{ color: "var(--text-muted)" }}>
-                Type : {stego.type} · {stego.extracted.join("").length}/12 caractères révélés
+                Type : {stego.type}, {stego.extracted.join("").length}/12 caractères révélés
               </p>
             </div>
           </div>
@@ -179,17 +179,17 @@ export default function Forensic() {
             {Array.from({ length: 12 }).map((_, i) => {
               const ch = stego.extracted.join("")[i];
               return (
-                <div key={i} className="aspect-square flex items-center justify-center font-mono text-[18px]"
-                  style={{ background: ch ? "var(--gold-subtle)" : "var(--bg-elevated)", border: `1px solid ${ch ? "var(--gold)" : "var(--rv-border)"}`, color: ch ? "var(--text-primary)" : "var(--text-muted)", borderRadius: 3 }}>
-                  {ch || "·"}
+                <div key={i} className="aspect-square flex items-center justify-center font-mono text-[18px] rounded-rv-xs md:rounded-rv-sm"
+                  style={{ background: ch ? "var(--gold-subtle)" : "var(--bg-surface)", boxShadow: ch ? "inset 0 0 0 1.5px var(--gold)" : "none", color: ch ? "var(--text-primary)" : "var(--text-muted)" }}>
+                  {ch || <span aria-hidden className="w-1 h-1 rounded-full" style={{ background: "var(--text-muted)" }} />}
                 </div>
               );
             })}
           </div>
 
           {stego.match && (
-            <div className="p-4 mt-2" style={{ background: "var(--gold-subtle)", border: "1px solid var(--gold)", borderRadius: 4 }}>
-              <p className="label-tech mb-1" style={{ color: "var(--gold-dark)" }}>◈ DOCUMENT ORIGINE</p>
+            <div className="p-4 mt-2" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
+              <p className="label-tech mb-1" style={{ color: "var(--gold-dark)" }}>DOCUMENT ORIGINE</p>
               <p className="font-display text-[14px]" style={{ color: "var(--text-primary)" }}>{stego.match.display_name}</p>
               {!stego.match.permissionDenied && (
                 <p className="font-mono text-[11px] mt-2" style={{ color: "var(--text-secondary)" }}>Référence : {stego.match.reference}</p>
@@ -203,7 +203,7 @@ export default function Forensic() {
           )}
 
           {stego.extracted.length > 0 && !stego.match && (
-            <div className="p-4 mt-2" style={{ background: "var(--amber-bg)", border: "1px solid var(--amber)", borderRadius: 4 }}>
+            <div className="p-4 mt-2" style={{ background: "var(--amber-bg)", borderRadius: "var(--r-md)" }}>
               <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 Une combinaison a été extraite mais ne correspond à aucun de vos documents protégés. Ce fichier n'appartient pas à votre inventaire ou a été modifié.
               </p>
@@ -221,8 +221,8 @@ export default function Forensic() {
 
 function ModeBtn({ active, onClick, icon, label }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-2 px-4 py-2 font-display text-[11px] uppercase tracking-[0.15em]"
-      style={{ background: active ? "var(--gold-subtle)" : "var(--bg-input)", border: `1px solid ${active ? "var(--gold)" : "var(--border-input)"}`, color: active ? "var(--gold-dark)" : "var(--text-secondary)", borderRadius: 3 }}>
+    <button type="button" onClick={onClick} className="rv-press inline-flex items-center gap-2 px-4 py-2 rounded-rv-sm font-display text-[11px] uppercase tracking-[0.15em] transition-colors"
+      style={{ background: active ? "var(--gold-subtle)" : "var(--fill-input)", boxShadow: active ? "inset 0 0 0 1.5px var(--gold)" : "none", color: active ? "var(--gold-dark)" : "var(--text-secondary)" }}>
       {icon} {label}
     </button>
   );

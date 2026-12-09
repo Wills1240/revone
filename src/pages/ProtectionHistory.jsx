@@ -59,10 +59,10 @@ function HistoryDeleteDialog({ open, onConfirm, onCancel, busy, title, warningTe
   }
 
   return (
-    <Dialog open={open} onClose={onCancel} busy={busy} tone="danger" eyebrow="◈ ZONE SÉCURISÉE" title={title} size="sm" initialFocus="#history-delete-code"
+    <Dialog open={open} onClose={onCancel} busy={busy} tone="danger" eyebrow="ZONE SÉCURISÉE" title={title} size="sm" initialFocus="#history-delete-code"
       description="Recopiez exactement le code ci-dessous pour confirmer la suppression.">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="py-3 px-4 flex items-center justify-center gap-2" style={{ background: "var(--bg-base)", border: "2px dashed var(--gold)", borderRadius: 4 }}>
+        <div className="py-3 px-4 flex items-center justify-center gap-2" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
           <span className="font-display text-[22px]" style={{ color: "var(--gold-dark)", letterSpacing: "0.35em" }} aria-label={`Code de confirmation : ${secCode.split("").join(" ")}`}>{secCode}</span>
           <CopyButton value={secCode} label="Copier le code de confirmation" successMessage={null} />
         </div>
@@ -77,14 +77,14 @@ function HistoryDeleteDialog({ open, onConfirm, onCancel, busy, title, warningTe
           {wrong && <p id="history-delete-error" role="alert" className="font-body text-[12px] mt-1.5" style={{ color: "var(--crimson)" }}>Code incorrect : recopiez exactement les caractères affichés.</p>}
         </div>
 
-        <p className="p-3 font-body text-[12px]" style={{ background: "var(--crimson-bg)", border: "1px solid var(--crimson)", borderRadius: 3, color: "var(--crimson)" }}>
+        <p className="rv-callout rv-callout--crimson p-3 font-body text-[12px]">
           {warningText}
         </p>
 
         <div className="flex flex-col-reverse sm:flex-row gap-2">
           <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary flex-1" style={{ padding: "10px 14px" }}>ANNULER</button>
           <button type="submit" disabled={busy || input.length < 6} className="btn-danger flex-1" style={{ padding: "10px 14px", opacity: busy || input.length < 6 ? 0.5 : 1 }}>
-            {busy ? "SUPPRESSION EN COURS" : "◈ SUPPRIMER"}
+            {busy ? "SUPPRESSION EN COURS" : "SUPPRIMER"}
           </button>
         </div>
       </form>
@@ -102,7 +102,7 @@ function DeviceIcon({ deviceType }) {
 function MaskedPrint() {
   return (
     <span role="img" aria-label="Empreinte masquée" className="inline-flex items-center gap-[4px] align-middle py-1">
-      {Array.from({ length: 12 }, (_, i) => <span key={i} style={{ width: 5, height: 5, borderRadius: 3, background: "var(--text-muted)" }} />)}
+      {Array.from({ length: 12 }, (_, i) => <span key={i} style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--text-muted)" }} />)}
     </span>
   );
 }
@@ -121,7 +121,8 @@ export default function ProtectionHistory() {
       db.entities.TrackingEvent.filter({ event_type: "view" }, { sort: "-created_date", limit: 1000 }),
     ]);
     return {
-      links: Array.isArray(links) ? links : links?.items || [],
+      // Les accès personnels du propriétaire ne sont pas des protections partagées
+      links: (Array.isArray(links) ? links : links?.items || []).filter((l) => l.kind !== "owner"),
       files: files.filter((f) => fileSet.has(f.id)),
       events: events.filter((e) => fileSet.has(e.file_id)),
     };
@@ -191,7 +192,7 @@ export default function ProtectionHistory() {
     setDeleteBusy(false);
     setDeleteTarget(null);
     if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
-    else toast.success(`◈ ${done.length > 1 ? plural(done.length, "protection supprimée", "protections supprimées") : "Protection supprimée"}. Le journal de traçabilité est conservé comme preuve.`);
+    else toast.success(`${done.length > 1 ? plural(done.length, "protection supprimée", "protections supprimées") : "Protection supprimée"}. Le journal de traçabilité est conservé comme preuve.`);
   }
 
   if (collabError && !links.length) {
@@ -224,8 +225,8 @@ export default function ProtectionHistory() {
               action={<Link to="/files" className="btn-primary inline-flex items-center gap-2"><Shield size={14} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>PROTÉGER UN DOCUMENT</span></Link>} />
           ) : (
             <section className="rv-card" aria-labelledby="history-count">
-              <div className="px-4 md:px-5 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-                <h2 id="history-count" className="label-tech">◈ {plural(links.length, "protection enregistrée", "protections enregistrées")}</h2>
+              <div className="px-4 md:px-5 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
+                <h2 id="history-count" className="label-tech">{plural(links.length, "protection enregistrée", "protections enregistrées")}</h2>
               </div>
               <ul>
                 {links.map((link, i) => {
@@ -241,10 +242,10 @@ export default function ProtectionHistory() {
                   const expired = link.expires_at && new Date(link.expires_at) < new Date();
                   const name = docName(link);
                   return (
-                    <li key={link.id} className="p-4 md:p-5" style={{ borderTop: i ? "1px solid var(--rv-border)" : "none" }}>
+                    <li key={link.id} className="p-4 md:p-5" style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                       <div className="flex items-start gap-3 md:gap-4">
-                        <span className="hidden sm:flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden
-                          style={{ width: 36, height: 36, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 4, color: "var(--gold-dark)" }}>
+                        <span className="rv-icon-tile hidden sm:flex mt-0.5" aria-hidden
+                          style={{ width: 36, height: 36, background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
                           <Shield size={16} />
                         </span>
                         <div className="flex-1 min-w-0">
@@ -270,11 +271,11 @@ export default function ProtectionHistory() {
                               <span className="label-tech inline-flex items-center gap-1.5"><Fingerprint size={12} aria-hidden /> Empreinte invisible</span>
                               {canViewPrint ? (
                                 <>
-                                  <code className="font-mono text-[13px] px-2 py-0.5 break-all" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-primary)", letterSpacing: "0.15em" }}>
+                                  <code className="font-mono text-[13px] px-2 py-0.5 break-all" style={{ background: "var(--bg-surface)", borderRadius: "var(--r-xs)", color: "var(--text-primary)", letterSpacing: "0.15em" }}>
                                     {shown ? rawPrint : <MaskedPrint />}
                                   </code>
-                                  <button type="button" onClick={() => toggle(setReveal, link.id)} aria-pressed={shown} className="rv-press inline-flex items-center justify-center w-8 h-8"
-                                    style={{ color: "var(--gold-dark)", border: "1px solid var(--rv-border)", borderRadius: 3, background: "var(--bg-input)" }}
+                                  <button type="button" onClick={() => toggle(setReveal, link.id)} aria-pressed={shown} className="rv-press inline-flex items-center justify-center w-8 h-8 rounded-rv-sm"
+                                    style={{ color: "var(--gold-dark)", background: "var(--fill-input)" }}
                                     aria-label={shown ? "Masquer l'empreinte invisible" : "Afficher l'empreinte invisible"} title={shown ? "Masquer" : "Afficher"}>
                                     {shown ? <EyeOff size={13} aria-hidden /> : <Eye size={13} aria-hidden />}
                                   </button>
@@ -324,7 +325,7 @@ export default function ProtectionHistory() {
                           {views.length > 0 && (
                             <button type="button" onClick={() => toggle(setExpanded, link.id)} aria-expanded={isExp} aria-controls={`views-${link.id}`}
                               className="mt-3 inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] px-3 py-1.5 transition-colors"
-                              style={{ background: isExp ? "var(--gold-subtle)" : "var(--bg-input)", border: `1px solid ${isExp ? "var(--border-strong)" : "var(--border-input)"}`, borderRadius: 3, color: "var(--gold-dark)" }}>
+                              style={{ background: isExp ? "var(--gold-subtle)" : "var(--fill-input)", borderRadius: "var(--r-sm)", color: "var(--gold-dark)" }}>
                               <ChevronDown size={12} aria-hidden className="rv-chevron" />
                               {plural(views.length, "consultation", "consultations")} : {isExp ? "masquer le détail" : "voir le détail"}
                             </button>
@@ -335,24 +336,24 @@ export default function ProtectionHistory() {
                               {views.map((v) => {
                                 const fp = v.device_fp || {};
                                 return (
-                                  <li key={v.id} className="p-3" style={{ background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+                                  <li key={v.id} className="rv-inset p-3">
                                     <div className="flex items-center gap-2 flex-wrap mb-2">
-                                      <span className={chip} style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 3, color: "var(--text-primary)" }}>
+                                      <span className={chip} style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-xs)", color: "var(--text-primary)" }}>
                                         <DeviceIcon deviceType={fp.deviceType || "desktop"} /> {fp.device || "Appareil inconnu"}
                                       </span>
-                                      <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: 3, color: "var(--text-secondary)" }}>
+                                      <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>
                                         <Globe size={11} aria-hidden /> {fp.browser || "Navigateur inconnu"}
                                       </span>
-                                      {fp.brand && <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: 3, color: "var(--gold-dark)" }}>Marque : {fp.brand}{fp.model ? ` ${fp.model}` : ""}</span>}
-                                      {fp.os && <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: 3, color: "var(--text-secondary)" }}>Système : {fp.os}</span>}
+                                      {fp.brand && <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--gold-dark)" }}>Marque : {fp.brand}{fp.model ? ` ${fp.model}` : ""}</span>}
+                                      {fp.os && <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>Système : {fp.os}</span>}
                                     </div>
                                     <div className="flex items-center gap-2 flex-wrap">
                                       {(v.city || v.country) && (
-                                        <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: 3, color: "var(--text-secondary)" }}>
+                                        <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>
                                           <MapPin size={11} aria-hidden /> {[v.city, v.country].filter(Boolean).join(", ")}
                                         </span>
                                       )}
-                                      {v.ip_address && <span className="font-mono text-[11px] px-2 py-1" style={{ background: "var(--bg-elevated)", borderRadius: 3, color: "var(--text-secondary)" }}>IP : {v.ip_address}</span>}
+                                      {v.ip_address && <span className="font-mono text-[11px] px-2 py-1" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>IP : {v.ip_address}</span>}
                                       <span className="md:ml-auto inline-flex items-center gap-1 label-tech w-full md:w-auto">
                                         <Clock size={11} aria-hidden /> {formatDateTime(v.created_date, { dateStyle: "medium", timeStyle: "medium" })}
                                       </span>
@@ -398,7 +399,7 @@ export default function ProtectionHistory() {
 function PageTitle() {
   return (
     <div>
-      <p className="label-tech mb-2">◈ JOURNAL DES PROTECTIONS</p>
+      <p className="label-tech mb-2">JOURNAL DES PROTECTIONS</p>
       <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>HISTORIQUE DES PROTECTIONS</h1>
       <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
         Chaque protection est tracée ici avec son empreinte invisible, la géolocalisation et l'appareil de chaque lecture. Fermez à distance une session de lecture ou vérifiez qu'aucun événement du journal n'a été altéré.

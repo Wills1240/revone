@@ -66,7 +66,7 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
       open={open}
       onClose={onClose}
       size="lg"
-      eyebrow="◈ SESSIONS DE LECTURE"
+      eyebrow="SESSIONS DE LECTURE"
       title={documentName || "Document protégé"}
       description="Fermer une session déconnecte immédiatement le lecteur : le document se referme sur son écran et il devra s'identifier de nouveau pour le rouvrir."
       footer={(
@@ -85,7 +85,7 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
       {loading ? (
         <ul className="space-y-2" aria-hidden>
           {[0, 1].map((i) => (
-            <li key={i} className="p-3 flex items-center gap-3" style={{ border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+            <li key={i} className="rv-inset p-3 flex items-center gap-3">
               <Skeleton className="h-9 w-9 rounded-full flex-shrink-0" />
               <div className="flex-1 space-y-2"><Skeleton className="h-3 w-1/3" /><Skeleton className="h-3 w-2/3" /></div>
               <Skeleton className="h-8 w-20" />
@@ -98,7 +98,7 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
         <div className="space-y-3">
           <RefreshNotice error={staleError} onRetry={() => load(true)} />
           {list.length === 0 ? (
-            <div className="p-6 text-center" style={{ background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+            <div className="rv-inset p-6 text-center">
               <Users size={22} aria-hidden className="mx-auto" style={{ color: "var(--text-muted)" }} />
               <p className="font-display text-[12px] uppercase tracking-[0.12em] mt-3" style={{ color: "var(--text-primary)" }}>Aucune session ouverte</p>
               <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
@@ -110,10 +110,10 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
               {list.map((s) => {
                 const active = Date.now() - new Date(s.last_seen_at).getTime() < ACTIVE_MS;
                 return (
-                  <li key={s.id} className="p-3 md:p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+                  <li key={s.id} className="rv-inset p-3 md:p-4">
                     <div className="flex items-start gap-3 flex-wrap sm:flex-nowrap">
                       <span className="flex items-center justify-center flex-shrink-0 font-display text-[13px]" aria-hidden
-                        style={{ width: 36, height: 36, borderRadius: 18, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", color: "var(--gold-dark)" }}>
+                        style={{ width: 36, height: 36, borderRadius: 18, background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
                         {who(s)[0]?.toUpperCase() || "?"}
                       </span>
                       <div className="flex-1 min-w-0">

@@ -6,7 +6,7 @@ import { queryClientInstance } from '@/lib/query-client';
 const AuthContext = createContext(null);
 
 // État d'authentification global. La session vit dans un cookie HttpOnly : on interroge simplement le serveur.
-// Les routes publiques (accueil, lecteur sécurisé…) ne sont jamais bloquées ; seule ProtectedRoute redirige.
+// Les routes publiques (accueil, lecteur sécurisé, etc.) ne sont jamais bloquées ; seule ProtectedRoute redirige.
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);

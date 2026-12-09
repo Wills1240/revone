@@ -94,7 +94,7 @@ export function getEnrichedDeviceInfo(ua) {
     brand = "Chromebook"; os = "ChromeOS"; deviceType = "desktop";
   }
 
-  const label = model ? `${brand} ${model} — ${os}` : `${brand} — ${os}`;
+  const label = model ? `${brand} ${model}, ${os}` : `${brand}, ${os}`;
   return { brand, model, os, deviceType, label };
 }
 

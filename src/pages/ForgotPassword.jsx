@@ -30,7 +30,7 @@ export default function ForgotPassword() {
 
   const backToLogin = (
     <Link to="/login" className={`${goldLink} inline-flex items-center gap-1.5`} style={{ color: "var(--gold-dark)" }}>
-      <ArrowLeft size={13} aria-hidden /> Retour à la connexion
+      <ArrowLeft size={14} aria-hidden /> Retour à la connexion
     </Link>
   );
 
@@ -39,13 +39,12 @@ export default function ForgotPassword() {
       <AuthLayout
         contentKey="sent"
         icon={MailCheck}
-        eyebrow="◈ Demande envoyée"
-        title="VÉRIFIEZ VOTRE BOÎTE DE RÉCEPTION"
+        title="Vérifiez votre boîte de réception"
         subtitle={<>Si un compte est associé à <strong style={{ color: "var(--text-primary)" }}>{email.trim()}</strong>, un lien de réinitialisation vient de lui être envoyé. Il est valable une heure et ne peut servir qu'une fois.</>}
         footer={backToLogin}
       >
         <FormAlert tone="info">Rien reçu après quelques minutes ? Vérifiez vos courriers indésirables, puis renouvelez la demande si besoin.</FormAlert>
-        <button type="button" onClick={() => setSent(false)} className="btn-secondary w-full mt-5">Renouveler la demande</button>
+        <button type="button" onClick={() => setSent(false)} className="site-btn site-btn--quiet site-btn--block mt-5">Renouveler la demande</button>
       </AuthLayout>
     );
   }
@@ -53,8 +52,7 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       contentKey="form"
-      eyebrow="◈ Mot de passe oublié"
-      title="RÉINITIALISER VOTRE MOT DE PASSE"
+      title="Mot de passe oublié"
       subtitle="Indiquez l'adresse e-mail de votre compte. Vous recevrez un lien sécurisé pour choisir un nouveau mot de passe."
       footer={backToLogin}
     >

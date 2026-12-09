@@ -48,7 +48,7 @@ export default function PaymentMethodsPanel() {
   async function toggleActive(method) {
     try {
       await db.entities.PaymentMethod.update(method.id, { is_active: !method.is_active });
-      toast.success(method.is_active ? "◈ Moyen de paiement désactivé" : "◈ Moyen de paiement activé");
+      toast.success(method.is_active ? "Moyen de paiement désactivé" : "Moyen de paiement activé");
       load();
     } catch {
       toast.error("Erreur lors du changement de statut");
@@ -66,7 +66,7 @@ export default function PaymentMethodsPanel() {
     if (!ok) return;
     try {
       await db.entities.PaymentMethod.delete(method.id);
-      toast.success("◈ Moyen de paiement supprimé");
+      toast.success("Moyen de paiement supprimé");
       load();
     } catch {
       toast.error("Erreur lors de la suppression");
@@ -109,7 +109,7 @@ export default function PaymentMethodsPanel() {
           <div>
             <div className="font-display text-[14px]" style={{ color: "var(--text-primary)" }}>MOYENS DE PAIEMENT</div>
             <div className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Configurez chaque moyen de paiement de A à Z — API, logo, activation. {methods.filter(m => m.is_active).length} actif(s) sur {methods.length}.
+              Configurez chaque moyen de paiement de A à Z : API, logo, activation. {methods.filter(m => m.is_active).length} actif(s) sur {methods.length}.
             </div>
           </div>
         </div>
@@ -121,7 +121,7 @@ export default function PaymentMethodsPanel() {
       {/* Liste des moyens de paiement */}
       {methods.length === 0 && !editing ? (
         <div className="rv-card p-10 text-center">
-          <div className="font-display text-[12px] uppercase tracking-[0.2em] mb-2" style={{ color: "var(--text-muted)" }}>── AUCUN MOYEN DE PAIEMENT ──</div>
+          <div className="font-display text-[12px] uppercase tracking-[0.2em] mb-2" style={{ color: "var(--text-muted)" }}>AUCUN MOYEN DE PAIEMENT</div>
           <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
             Ajoutez votre premier moyen de paiement (carte bancaire, mobile money, etc.) pour permettre la souscription aux abonnements.
           </p>
@@ -135,7 +135,7 @@ export default function PaymentMethodsPanel() {
               <div key={m.id} className="rv-card p-4 flex items-center gap-4">
                 {/* Logo */}
                 <div className="flex items-center justify-center flex-shrink-0 overflow-hidden"
-                  style={{ width: 56, height: 40, background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+                  style={{ width: 56, height: 40, background: "var(--bg-surface)", borderRadius: "var(--r-sm)" }}>
                   {m.logo_url ? (
                     <img src={m.logo_url} alt={m.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
                   ) : (
@@ -148,23 +148,27 @@ export default function PaymentMethodsPanel() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-body text-[14px]" style={{ color: "var(--text-primary)" }}>{m.name}</span>
                     <span className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.1em] px-2 py-0.5"
-                      style={{ background: "var(--bg-input)", color: "var(--text-muted)", borderRadius: 2 }}>
+                      style={{ background: "var(--bg-surface)", color: "var(--text-muted)", borderRadius: "var(--r-pill)" }}>
                       <TypeIcon size={10} /> {typeOpt?.label || m.type}
                     </span>
                     {m.is_active ? (
                       <span className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.1em] px-2 py-0.5"
-                        style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: 2 }}>
+                        style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: "var(--r-pill)" }}>
                         <Check size={10} /> ACTIF
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.1em] px-2 py-0.5"
-                        style={{ background: "var(--bg-input)", color: "var(--text-muted)", borderRadius: 2 }}>
+                        style={{ background: "var(--bg-surface)", color: "var(--text-muted)", borderRadius: "var(--r-pill)" }}>
                         INACTIF
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-                    {m.provider || "—"} · {(m.supported_currencies || []).join(", ") || "—"} · {m.config?.environment === "live" ? "PRODUCTION" : "TEST"}
+                  <div className="mt-1 flex items-center gap-2 flex-wrap font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
+                    <span>{m.provider || "Sans fournisseur"}</span>
+                    <Dot />
+                    <span>{(m.supported_currencies || []).join(", ") || "Sans devise"}</span>
+                    <Dot />
+                    <span>{m.config?.environment === "live" ? "PRODUCTION" : "TEST"}</span>
                   </div>
                 </div>
 
@@ -177,17 +181,16 @@ export default function PaymentMethodsPanel() {
                   <button onClick={() => toggleActive(m)}
                     className="inline-flex items-center justify-center transition-colors"
                     style={{
-                      width: 36, height: 36, borderRadius: 3,
-                      background: m.is_active ? "var(--emerald-bg)" : "var(--bg-input)",
+                      width: 36, height: 36, borderRadius: "var(--r-sm)",
+                      background: m.is_active ? "var(--emerald-bg)" : "var(--fill-input)",
                       color: m.is_active ? "var(--emerald)" : "var(--text-muted)",
-                      border: `1px solid ${m.is_active ? "var(--emerald)" : "var(--border-input)"}`,
                     }}
                     title={m.is_active ? "Désactiver" : "Activer"}>
                     <Power size={14} />
                   </button>
                   <button onClick={() => deleteMethod(m)}
                     className="inline-flex items-center justify-center transition-colors hover:bg-[var(--crimson-bg)]"
-                    style={{ width: 36, height: 36, borderRadius: 3, color: "var(--crimson)" }}
+                    style={{ width: 36, height: 36, borderRadius: "var(--r-sm)", color: "var(--crimson)" }}
                     title="Supprimer">
                     <Trash2 size={14} />
                   </button>
@@ -211,7 +214,7 @@ export default function PaymentMethodsPanel() {
   );
 }
 
-/* ─── Éditeur de moyen de paiement ─── */
+/* Éditeur de moyen de paiement */
 function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
   const [form, setForm] = useState(method);
   const [saving, setSaving] = useState(false);
@@ -242,7 +245,7 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
       } else {
         await db.entities.PaymentMethod.create(form);
       }
-      toast.success(isNew ? "◈ Moyen de paiement ajouté" : "◈ Moyen de paiement mis à jour");
+      toast.success(isNew ? "Moyen de paiement ajouté" : "Moyen de paiement mis à jour");
       onSaved();
     } catch {
       toast.error("Erreur lors de l'enregistrement");
@@ -255,7 +258,7 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
     try {
       const { file_url } = await db.integrations.Core.UploadPublicFile({ file });
       up("logo_url", file_url);
-      toast.success("◈ Logo importé");
+      toast.success("Logo importé");
     } catch {
       toast.error("Erreur lors de l'import du logo");
     }
@@ -264,32 +267,32 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end animate-fade-in">
       <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.5)" }} onClick={onClose} />
-      <div className="relative w-full max-w-xl h-full overflow-y-auto" style={{ background: "var(--bg-elevated)", borderLeft: "1px solid var(--rv-border)" }}>
+      <div className="relative w-full max-w-xl h-full overflow-y-auto" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xl) 0 0 var(--r-xl)", boxShadow: "var(--shadow-float)" }}>
 
         {/* Header */}
         <div className="sticky top-0 z-10 px-5 py-4 flex items-center justify-between"
-          style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--rv-border)" }}>
+          style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--separator)" }}>
           <div>
-            <div className="label-tech">◈ {isNew ? "NOUVEAU MOYEN DE PAIEMENT" : "CONFIGURATION"}</div>
+            <div className="label-tech">{isNew ? "NOUVEAU MOYEN DE PAIEMENT" : "CONFIGURATION"}</div>
             <div className="font-display text-[15px] mt-1 truncate max-w-xs" style={{ color: "var(--text-primary)" }}>
               {form.name || "Nouveau moyen"}
             </div>
           </div>
-          <button onClick={onClose} className="p-2" style={{ color: "var(--text-muted)" }}><X size={18} /></button>
+          <button onClick={onClose} className="p-2 rounded-rv-sm" style={{ color: "var(--text-muted)" }}><X size={18} /></button>
         </div>
 
         <div className="p-5 space-y-6">
           {/* Presets rapides */}
           {isNew && (
             <div>
-              <label className="label-tech block mb-2">◈ MODÈLES PRÉCONFIGURÉS</label>
+              <label className="label-tech block mb-2">MODÈLES PRÉCONFIGURÉS</label>
               <div className="flex flex-wrap gap-2">
                 {Object.keys(PROVIDER_PRESETS).map((key) => {
                   const p = PROVIDER_PRESETS[key];
                   return (
                     <button key={key} type="button" onClick={() => applyPreset(key)}
                       className="font-display text-[10px] uppercase tracking-[0.08em] px-3 py-2 transition-colors"
-                      style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-secondary)" }}>
+                      style={{ background: "var(--fill-input)", borderRadius: "var(--r-sm)", color: "var(--text-secondary)" }}>
                       {p.name}
                     </button>
                   );
@@ -311,9 +314,9 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
                     <button key={opt.value} type="button" onClick={() => up("type", opt.value)}
                       className="flex flex-col items-center gap-1 py-3 transition-colors"
                       style={{
-                        background: active ? "var(--gold-subtle)" : "var(--bg-input)",
-                        border: `1px solid ${active ? "var(--border-strong)" : "var(--border-input)"}`,
-                        borderRadius: 3, color: active ? "var(--gold-dark)" : "var(--text-muted)",
+                        background: active ? "var(--gold-subtle)" : "var(--fill-input)",
+                        boxShadow: active ? "inset 0 0 0 1.5px var(--gold)" : "none",
+                        borderRadius: "var(--r-sm)", color: active ? "var(--gold-dark)" : "var(--text-muted)",
                       }}>
                       <Icon size={16} />
                       <span className="font-display text-[9px] uppercase tracking-[0.05em]">{opt.label}</span>
@@ -349,7 +352,7 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
           <SubSection title="LOGO">
             <div className="flex items-center gap-4">
               <div className="flex items-center justify-center flex-shrink-0 overflow-hidden"
-                style={{ width: 72, height: 48, background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+                style={{ width: 72, height: 48, background: "var(--bg-surface)", borderRadius: "var(--r-sm)" }}>
                 {form.logo_url ? (
                   <img src={form.logo_url} alt="logo" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
                 ) : (
@@ -378,9 +381,9 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
                   <button key={o.v} type="button" onClick={() => upConfig("environment", o.v)}
                     className="flex-1 py-2.5 font-display text-[10px] uppercase tracking-[0.08em] transition-colors"
                     style={{
-                      background: (form.config?.environment || "test") === o.v ? "var(--gold)" : "var(--bg-input)",
+                      background: (form.config?.environment || "test") === o.v ? "var(--gold)" : "var(--fill-input)",
                       color: (form.config?.environment || "test") === o.v ? "#fff" : "var(--text-secondary)",
-                      border: "1px solid var(--rv-border)", borderRadius: 3,
+                      borderRadius: "var(--r-sm)",
                     }}>
                     {o.l}
                   </button>
@@ -398,12 +401,12 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
           <SubSection title="STATUT">
             <button type="button" onClick={() => up("is_active", !form.is_active)}
               className="w-full flex items-center justify-between px-4 py-3 transition-colors"
-              style={{ background: form.is_active ? "var(--emerald-bg)" : "var(--bg-input)", border: `1px solid ${form.is_active ? "var(--emerald)" : "var(--border-input)"}`, borderRadius: 3 }}>
+              style={{ background: form.is_active ? "var(--emerald-bg)" : "var(--fill-input)", borderRadius: "var(--r-md)" }}>
               <span className="flex items-center gap-2 font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
                 <Power size={14} style={{ color: form.is_active ? "var(--emerald)" : "var(--text-muted)" }} />
                 {form.is_active ? "MOYEN DE PAIEMENT ACTIVÉ" : "MOYEN DE PAIEMENT DÉSACTIVÉ"}
               </span>
-              <span className="inline-flex items-center justify-center" style={{ width: 18, height: 18, background: form.is_active ? "var(--emerald)" : "transparent", border: form.is_active ? "none" : "1px solid var(--border-input)", borderRadius: 3 }}>
+              <span className="inline-flex items-center justify-center" style={{ width: 18, height: 18, background: form.is_active ? "var(--emerald)" : "transparent", boxShadow: form.is_active ? "none" : "inset 0 0 0 1.5px var(--border-input)", borderRadius: "var(--r-xs)" }}>
                 {form.is_active && <Check size={12} color="white" />}
               </span>
             </button>
@@ -412,11 +415,11 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
 
         {/* Footer actions */}
         <div className="sticky bottom-0 px-5 py-4 flex justify-between gap-3"
-          style={{ background: "var(--bg-elevated)", borderTop: "1px solid var(--rv-border)" }}>
+          style={{ background: "var(--bg-elevated)", borderTop: "1px solid var(--separator)" }}>
           <button onClick={onClose} className="btn-secondary flex-1">ANNULER</button>
           <button onClick={handleSave} disabled={saving} className="btn-primary inline-flex items-center gap-2 flex-1 justify-center">
             {saving ? <Loader2 size={14} className="animate-spin" style={{ position: "relative", zIndex: 1 }} /> : <Save size={14} style={{ position: "relative", zIndex: 1 }} />}
-            <span>{saving ? "ENREGISTREMENT…" : "ENREGISTRER"}</span>
+            <span>{saving ? "ENREGISTREMENT EN COURS" : "ENREGISTRER"}</span>
           </button>
         </div>
       </div>
@@ -424,11 +427,15 @@ function PaymentMethodEditor({ method, isNew, onClose, onSaved }) {
   );
 }
 
-/* ─── Helpers UI ─── */
+/* Éléments d'interface */
+function Dot() {
+  return <span aria-hidden className="inline-block w-1 h-1 rounded-full" style={{ background: "var(--text-muted)" }} />;
+}
+
 function SubSection({ title, icon, children }) {
   return (
     <div>
-      <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+      <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: "1px solid var(--separator)" }}>
         {icon && <span style={{ color: "var(--gold-dark)" }}>{icon}</span>}
         <span className="label-tech">{title}</span>
       </div>

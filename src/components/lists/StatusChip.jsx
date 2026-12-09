@@ -17,7 +17,7 @@ export default function StatusChip({ tone = "muted", icon: Icon, children, class
   const t = TONES[tone] || TONES.muted;
   return (
     <span title={title} className={`inline-flex items-center gap-1 font-display uppercase whitespace-nowrap ${className}`}
-      style={{ fontSize: 10, letterSpacing: "0.1em", lineHeight: 1.1, padding: "4px 7px", borderRadius: 3, color: t.fg, background: t.bg, border: `1px solid ${toneBorder(tone)}` }}>
+      style={{ fontSize: 10, letterSpacing: "0.1em", lineHeight: 1.1, padding: "4px 8px", borderRadius: "var(--r-pill)", color: t.fg, background: t.bg }}>
       {Icon && <Icon size={11} aria-hidden />}
       {children}
     </span>

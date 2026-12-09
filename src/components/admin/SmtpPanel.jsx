@@ -5,6 +5,7 @@ import { Mail, Send } from "lucide-react";
 
 const MASK = "••••••••";
 const PRESETS = [
+  { label: "Soluweb", host: "mail.soluweb-digital.com", port: 465, secure: true },
   { label: "Gmail", host: "smtp.gmail.com", port: 587, secure: false },
   { label: "Outlook / Office 365", host: "smtp.office365.com", port: 587, secure: false },
   { label: "OVH", host: "ssl0.ovh.net", port: 465, secure: true },
@@ -24,7 +25,7 @@ export default function SmtpPanel() {
 
   async function save(e) {
     e.preventDefault(); setBusy(true);
-    try { apply(await db.admin.saveSmtp({ ...f, port: Number(f.port) })); toast.success("◈ Configuration SMTP enregistrée"); }
+    try { apply(await db.admin.saveSmtp({ ...f, port: Number(f.port) })); toast.success("Configuration SMTP enregistrée"); }
     catch (err) { toast.error(err.message); }
     setBusy(false);
   }
@@ -32,17 +33,17 @@ export default function SmtpPanel() {
     setBusy(true);
     try {
       const r = await db.admin.testSmtp(testTo.trim() || undefined);
-      toast[r.delivered ? "success" : "warning"](r.delivered ? "◈ E-mail de test envoyé" : "SMTP non configuré : message simulé dans la console du serveur");
+      toast[r.delivered ? "success" : "warning"](r.delivered ? "E-mail de test envoyé" : "SMTP non configuré : message simulé dans la console du serveur");
     } catch (err) { toast.error(err.message); }
     setBusy(false);
   }
 
   return (
     <div className="rv-card">
-      <div className="px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+      <div className="px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--separator)" }}>
         <Mail size={14} style={{ color: "var(--gold-dark)" }} />
-        <div className="label-tech">◈ SERVEUR E-MAIL (SMTP)</div>
-        {info && <span className="ml-auto label-tech" style={{ color: info.mode === "smtp" ? "var(--emerald)" : "var(--crimson)" }}>{info.mode === "smtp" ? `ACTIF (${info.source === "admin" ? "admin" : ".env"})` : "NON CONFIGURÉ — MODE CONSOLE"}</span>}
+        <div className="label-tech">SERVEUR E-MAIL (SMTP)</div>
+        {info && <span className="ml-auto label-tech" style={{ color: info.mode === "smtp" ? "var(--emerald)" : "var(--crimson)" }}>{info.mode === "smtp" ? `ACTIF (${info.source === "admin" ? "admin" : ".env"})` : "NON CONFIGURÉ (MODE CONSOLE)"}</span>}
       </div>
       <form onSubmit={save} className="p-5 space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -65,7 +66,7 @@ export default function SmtpPanel() {
         </div>
         <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>Le mot de passe est chiffré en base et n'est jamais réaffiché. Hôte vide = retour au fichier .env (ou mode console). Gmail/Outlook exigent un « mot de passe d'application ».</p>
       </form>
-      <div className="px-5 pb-5 pt-4 flex gap-2 flex-wrap items-end" style={{ borderTop: "1px solid var(--rv-border)" }}>
+      <div className="px-5 pb-5 pt-4 flex gap-2 flex-wrap items-end" style={{ borderTop: "1px solid var(--separator)" }}>
         <div className="flex-1 min-w-[220px]"><label className="label-tech block mb-2">ENVOYER UN E-MAIL DE TEST À</label><input className="rv-input" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="Votre adresse (par défaut : votre compte)" /></div>
         <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={test} disabled={busy}><Send size={14} /> TESTER</button>
       </div>

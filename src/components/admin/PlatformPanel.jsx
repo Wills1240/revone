@@ -79,7 +79,7 @@ export default function PlatformPanel() {
             {" "}Cibles configurées : <strong style={{ color: targetList.length ? "var(--text-primary)" : "var(--crimson)" }}>{targetList.length ? targetList.join(", ") : "aucune (ANCRAGE EN BASE UNIQUEMENT)"}</strong>.
           </p>
           {verify && (
-            <div role="status" className="p-3 flex items-start gap-2" style={{ background: verify.ok ? "var(--emerald-bg)" : "var(--crimson-bg)", border: `1px solid ${verify.ok ? "var(--emerald)" : "var(--crimson)"}`, borderRadius: 3 }}>
+            <div role="status" className="p-3 flex items-start gap-2" style={{ background: verify.ok ? "var(--emerald-bg)" : "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
               {verify.ok ? <ShieldCheck size={16} style={{ color: "var(--emerald)" }} aria-hidden /> : <ShieldAlert size={16} style={{ color: "var(--crimson)" }} aria-hidden />}
               <div className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
                 {verify.ok ? `${verify.anchors} ancrage(s) cohérent(s) avec la base.` : `${verify.problems.length} anomalie(s) : ${verify.problems.slice(0, 3).map((p) => `ancrage ${p.anchor}, ${p.reason}`).join(" ; ")}`}
@@ -87,18 +87,18 @@ export default function PlatformPanel() {
             </div>
           )}
           {anchors?.anchors?.length ? (
-            <div className="overflow-x-auto" data-no-swipe>
-              <table className="w-full text-left">
-                <thead><tr className="label-tech"><th className="py-2 pr-4">N°</th><th className="py-2 pr-4">DATE</th><th className="py-2 pr-4">EMPREINTE</th><th className="py-2 pr-4">LIENS</th><th className="py-2 pr-4">ÉVÉNEMENTS</th><th className="py-2">PUBLICATION</th></tr></thead>
+            <div className="overflow-x-auto rounded-rv-md" data-no-swipe>
+              <table className="rv-table text-left">
+                <thead><tr className="label-tech"><th className="py-2 px-3">N°</th><th className="py-2 pr-4">DATE</th><th className="py-2 pr-4">EMPREINTE</th><th className="py-2 pr-4">LIENS</th><th className="py-2 pr-4">ÉVÉNEMENTS</th><th className="py-2 pr-3">PUBLICATION</th></tr></thead>
                 <tbody className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
                   {anchors.anchors.slice(0, 20).map((a) => (
-                    <tr key={a.id} style={{ borderTop: "1px solid var(--rv-border)" }}>
-                      <td className="py-2 pr-4 tabular-nums">{a.id}</td>
+                    <tr key={a.id}>
+                      <td className="py-2 px-3 tabular-nums">{a.id}</td>
                       <td className="py-2 pr-4 whitespace-nowrap">{formatDateTime(a.created_at)}</td>
                       <td className="py-2 pr-4"><code style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12 }}>{a.digest.slice(0, 16)}</code></td>
                       <td className="py-2 pr-4 tabular-nums">{a.links_count}</td>
                       <td className="py-2 pr-4 tabular-nums">{a.events_count}</td>
-                      <td className="py-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>{Object.entries(a.published || {}).map(([k, v]) => `${k} : ${v}`).join(", ") || "en base"}</td>
+                      <td className="py-2 pr-3 text-[12px]" style={{ color: "var(--text-secondary)" }}>{Object.entries(a.published || {}).map(([k, v]) => `${k} : ${v}`).join(", ") || "en base"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -123,7 +123,7 @@ export default function PlatformPanel() {
           ) : backups.backups.length ? (
             <ul className="space-y-2">
               {backups.backups.slice(0, 14).map((b) => (
-                <li key={b.file} className="flex items-center justify-between gap-3 p-3 flex-wrap" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+                <li key={b.file} className="flex items-center justify-between gap-3 p-3 flex-wrap" style={{ background: "var(--bg-surface)", borderRadius: "var(--r-md)" }}>
                   <code className="text-[12px] truncate" style={{ fontFamily: "ui-monospace, Consolas, monospace", color: "var(--text-primary)" }}>{b.file}</code>
                   <span className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{formatDateTime(b.created_at)}, {formatBytes(b.size)}</span>
                 </li>
@@ -139,8 +139,8 @@ export default function PlatformPanel() {
 
 function Header({ icon: Icon, title, children }) {
   return (
-    <div className="px-5 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-      <h2 className="label-tech flex items-center gap-2"><Icon size={14} style={{ color: "var(--gold-dark)" }} aria-hidden /> ◈ {title}</h2>
+    <div className="px-5 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--separator)" }}>
+      <h2 className="label-tech flex items-center gap-2"><Icon size={14} style={{ color: "var(--gold-dark)" }} aria-hidden /> {title}</h2>
       <div className="flex items-center gap-2">{children}</div>
     </div>
   );

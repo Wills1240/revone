@@ -54,10 +54,10 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
   if (readers.length === 0) {
     return (
       <section className="rv-card p-6 md:p-8" aria-label="Schéma de traçage">
-        <h3 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>◈ SCHÉMA DE TRAÇAGE</h3>
+        <h3 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>SCHÉMA DE TRAÇAGE</h3>
         <div className="flex flex-col items-center py-6 text-center">
           <span className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-3" aria-hidden
-            style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", color: "var(--gold-dark)" }}>
+            style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
             <Shield size={22} />
           </span>
           <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>AUCUNE LECTURE POUR L'INSTANT</div>
@@ -74,14 +74,14 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
       {/* En-tête */}
       <div className="flex items-start justify-between gap-3 mb-5">
         <div className="min-w-0">
-          <h3 className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ SCHÉMA DE TRAÇAGE EN TEMPS RÉEL</h3>
+          <h3 className="label-tech" style={{ color: "var(--gold-dark)" }}>SCHÉMA DE TRAÇAGE EN TEMPS RÉEL</h3>
           {fileName && (
             <div className="font-body text-[13px] mt-1 flex items-center gap-1.5 min-w-0" style={{ color: "var(--text-primary)" }}>
               <FileText size={13} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} /> <span className="truncate">{fileName}</span>
             </div>
           )}
           <p className="font-body text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>
-            {readers.length} lecteur{readers.length > 1 ? "s" : ""} · {activeReaders.length} actif{activeReaders.length > 1 ? "s" : ""} en ce moment
+            {readers.length} lecteur{readers.length > 1 ? "s" : ""}, {activeReaders.length} actif{activeReaders.length > 1 ? "s" : ""} en ce moment
           </p>
         </div>
         {activeReaders.length > 0 && (
@@ -96,12 +96,12 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
       <div className="flex flex-col items-center">
         <div className="relative" aria-hidden style={{ width: 56, height: 56 }}>
           <div className="absolute inset-0 animate-node-pulse" style={{ borderRadius: 28, background: "var(--gold-glow)" }} />
-          <div className="relative flex items-center justify-center" style={{ width: 56, height: 56, background: "var(--gold-subtle)", border: "2px solid var(--gold)", borderRadius: 28, color: "var(--gold-dark)" }}>
+          <div className="relative flex items-center justify-center" style={{ width: 56, height: 56, background: "var(--gold-subtle)", boxShadow: "inset 0 0 0 2px var(--gold)", borderRadius: 28, color: "var(--gold-dark)" }}>
             <Shield size={24} />
           </div>
         </div>
         <div className="mt-2 font-display text-[13px] text-center break-words" style={{ color: "var(--text-primary)" }}>{ownerName || "VOUS"}</div>
-        <div className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ SOURCE · PROPRIÉTAIRE</div>
+        <div className="label-tech" style={{ color: "var(--gold-dark)" }}>SOURCE, PROPRIÉTAIRE</div>
       </div>
 
       {/* Liaison verticale */}
@@ -145,7 +145,7 @@ function ReaderNode({ reader }) {
   const DeviceIcon = DEVICE_ICONS[reader.deviceType] || Monitor;
 
   return (
-    <div className="p-4 h-full relative" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderLeft: `3px solid ${statusColor}`, borderRadius: 4 }}>
+    <div className="p-4 h-full relative" style={{ background: "var(--bg-elevated)", boxShadow: `inset 3px 0 0 ${statusColor}`, borderRadius: "var(--r-md)" }}>
       {isActive && (
         <div className="absolute top-3 right-3 flex items-center gap-1" title="Lecture en cours">
           <span className="animate-dot-pulse" aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: "var(--emerald)" }} />
@@ -156,7 +156,7 @@ function ReaderNode({ reader }) {
       {/* Identité du lecteur */}
       <div className="flex items-center gap-2.5 mb-3 pr-4">
         <div className="flex items-center justify-center flex-shrink-0" aria-hidden
-          style={{ width: 32, height: 32, background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--gold-subtle)", border: `1px solid ${reader.hasBlocked ? "var(--crimson)" : "var(--border-strong)"}`, borderRadius: 16, color: reader.hasBlocked ? "var(--crimson)" : "var(--gold-dark)" }}>
+          style={{ width: 32, height: 32, background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--gold-subtle)", borderRadius: 16, color: reader.hasBlocked ? "var(--crimson)" : "var(--gold-dark)" }}>
           <span className="font-display text-[12px]">{reader.name[0]?.toUpperCase() || "?"}</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -167,7 +167,7 @@ function ReaderNode({ reader }) {
 
       {/* Document ouvert */}
       {reader.fileName && (
-        <div className="mb-2 px-2 py-1 font-body text-[11px] flex items-center gap-1.5 min-w-0" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-secondary)" }}>
+        <div className="mb-2 px-2 py-1 font-body text-[11px] flex items-center gap-1.5 min-w-0" style={{ background: "var(--bg-card)", borderRadius: "var(--r-sm)", color: "var(--text-secondary)" }}>
           <FileText size={11} aria-hidden style={{ flexShrink: 0 }} /> <span className="truncate">{reader.fileName}</span>
         </div>
       )}
@@ -181,17 +181,22 @@ function ReaderNode({ reader }) {
       {/* Coordonnées (si disponibles) */}
       {Number.isFinite(reader.lat) && Number.isFinite(reader.lng) && (
         <div className="font-mono text-[10px] mb-2" style={{ color: "var(--text-muted)" }}>
-          {reader.lat.toFixed(4)}°, {reader.lng.toFixed(4)}° · IP : {reader.ip || "non disponible"}
+          {reader.lat.toFixed(4)}°, {reader.lng.toFixed(4)}°, IP : {reader.ip || "non disponible"}
         </div>
       )}
 
       {/* Appareil */}
-      <div className="space-y-1 pt-2" style={{ borderTop: "1px solid var(--rv-border)" }}>
+      <div className="space-y-1 pt-2" style={{ borderTop: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-1.5 font-body text-[12px] min-w-0" style={{ color: "var(--text-secondary)" }}>
           <DeviceIcon size={12} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} />
           {reader.brand && <span>{reader.brand}</span>}
           {reader.model && <span className="truncate">{reader.model}</span>}
-          {reader.os && <span style={{ color: "var(--text-muted)" }}>· {reader.os}</span>}
+          {reader.os && (
+            <>
+              {(reader.brand || reader.model) && <span aria-hidden className="inline-block w-1 h-1 rounded-full flex-shrink-0" style={{ background: "var(--text-muted)" }} />}
+              <span style={{ color: "var(--text-muted)" }}>{reader.os}</span>
+            </>
+          )}
           {!reader.brand && !reader.model && !reader.os && <span>Appareil non identifié</span>}
         </div>
         {reader.browser && (
@@ -202,7 +207,7 @@ function ReaderNode({ reader }) {
       </div>
 
       {/* Heure précise de la dernière lecture */}
-      <div className="flex items-center justify-between gap-2 mt-3 pt-2 flex-wrap" style={{ borderTop: "1px solid var(--rv-border)" }}>
+      <div className="flex items-center justify-between gap-2 mt-3 pt-2 flex-wrap" style={{ borderTop: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
           <Clock size={10} aria-hidden /> {new Date(reader.timestamp).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
         </div>
@@ -214,7 +219,7 @@ function ReaderNode({ reader }) {
       {/* État */}
       <div className="mt-2">
         <span className="inline-flex items-center gap-1 px-2 py-1 font-display text-[10px] uppercase tracking-[0.1em]"
-          style={{ background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--emerald-bg)", color: statusColor, borderRadius: 3, border: `1px solid color-mix(in srgb, ${statusColor} 40%, transparent)` }}>
+          style={{ background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--emerald-bg)", color: statusColor, borderRadius: "var(--r-pill)" }}>
           {reader.hasBlocked ? <AlertTriangle size={11} aria-hidden /> : <CheckCircle2 size={11} aria-hidden />}
           {reader.hasBlocked ? "INCIDENTS DÉTECTÉS" : "ACCÈS NORMAL"}
         </span>

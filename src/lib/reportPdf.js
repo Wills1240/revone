@@ -15,7 +15,8 @@ const M = 48;
 export const EVENT_LABELS = {
   view: "Consultation", code_invalid: "Code incorrect", unauthorized_attempt: "Personne non reconnue", geo_violation: "Pays non autorisé",
   print_attempt: "Tentative d'impression", copy_attempt: "Tentative de copie", download_attempt: "Tentative de téléchargement",
-  screenshot_attempt: "Tentative de capture", devtools_open: "Outils développeur", download: "Téléchargement autorisé", print: "Impression autorisée",
+  screenshot_attempt: "Tentative de capture", context_menu_attempt: "Clic droit bloqué", drag_attempt: "Glisser-déposer bloqué", access_denied: "Ouverture refusée",
+  devtools_open: "Outils développeur", download: "Téléchargement autorisé", print: "Impression autorisée",
   screenshot: "Capture autorisée", download_authorized: "Autorisation : téléchargement", print_authorized: "Autorisation : impression",
   screenshot_authorized: "Autorisation : capture",
 };
@@ -80,7 +81,7 @@ export async function buildTraceReport({ file, links, events, verifications, aut
   };
 
   newPage();
-  // ── Titre ──
+  // Titre
   text("Rapport de traçabilité", M, y, { f: bold, size: 20 }); y -= 24;
   wrap(file.display_name, font, 13, A4[0] - 2 * M).forEach((l) => { text(l, M, y, { size: 13, color: MUTED }); y -= 17; });
   y -= 8;

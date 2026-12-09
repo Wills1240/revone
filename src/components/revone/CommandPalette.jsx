@@ -8,6 +8,7 @@ import { Search, Plus, Upload, Sun, Moon, LogOut, Download, FileText, Keyboard, 
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ALL_ITEMS } from "@/lib/navigation";
+import { GlideList } from "./HeaderPopover";
 
 const CLOSE_MS = 520;
 const CASCADE_STEP = 0.045; // s entre deux rubriques
@@ -157,7 +158,10 @@ export default function CommandPalette() {
       <div className="rv-search__panel" id="rv-search-list" role="listbox" aria-label="Rubriques" ref={listRef} key={liveQuery || "suggestions"}>
         {sections.length === 0 ? (
           <p className="rv-search__empty">{pending ? "Recherche en cours" : <>Aucun résultat pour « {liveQuery} ». Essayez un mot plus simple.</>}</p>
-        ) : sections.map((section) => {
+        ) : (
+          // Même pastille que le menu du compte : elle glisse d'une ligne à l'autre, à la souris comme au clavier
+          <GlideList activeKey={`${flat[active]?.id}-${flat.length}`}>
+          {sections.map((section) => {
           cascade += 1;
           return (
             <div key={section.title} role="group" aria-label={section.title}>
@@ -168,9 +172,10 @@ export default function CommandPalette() {
                 const Icon = it.icon;
                 return (
                   <div key={it.id} id={`rv-opt-${it.id}`} role="option" aria-selected={i === active} className="rv-search__item rv-search__cascade"
+                    data-glide-item data-glide-active={i === active || undefined}
                     style={{ animationDelay: `${0.06 + cascade * CASCADE_STEP}s` }} onMouseMove={() => setActive(i)} onClick={() => it.run()}>
-                    <Icon size={17} style={{ color: "var(--gold-dark)", flexShrink: 0 }} aria-hidden />
-                    <span className="flex-1 min-w-0">
+                    <Icon size={17} className="rv-glide-shift" style={{ color: "var(--gold-dark)", flexShrink: 0 }} aria-hidden />
+                    <span className="rv-glide-shift flex-1 min-w-0">
                       <span className="block truncate font-body text-[15px]"><Highlight text={it.label} terms={terms} /></span>
                       {it.hint && <span className="block truncate font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{it.hint}</span>}
                     </span>
@@ -182,6 +187,8 @@ export default function CommandPalette() {
             </div>
           );
         })}
+          </GlideList>
+        )}
       </div>
     </div>
   );

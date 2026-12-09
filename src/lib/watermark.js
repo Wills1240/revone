@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, degrees, StandardFonts } from "pdf-lib";
 import JSZip from "jszip";
 
-// ─── Watermark config defaults ──────────────────────────────────────────────
+// Watermark config defaults
 const SIZE_MULTIPLIERS = { small: 0.6, medium: 1.0, large: 1.5 };
 const DEFAULT_WM_CONFIG = { size: "medium", opacity: 0.5, rotation: -30, pattern: "tiled" };
 
@@ -13,7 +13,7 @@ function getSizeMultiplier(config) {
   return SIZE_MULTIPLIERS[config.size] || 1.0;
 }
 
-// ─── Detection ──────────────────────────────────────────────────────────────
+// Detection
 export function detectFileType(fileType, extOrName) {
   const type = (fileType || "").toLowerCase();
   const ext = (extOrName || "").toLowerCase().replace(/^\./, "");
@@ -31,7 +31,7 @@ export function detectFileType(fileType, extOrName) {
   };
 }
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// Helpers
 function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -56,7 +56,7 @@ function escapeXml(text) {
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 
-// ─── Append steg marker to blob (images, binary files) ──────────────────────
+// Append steg marker to blob (images, binary files)
 // The marker [RVN:sequence] is appended after the file's end-of-data marker.
 // Image viewers and readers ignore trailing bytes, so the file remains valid.
 // The forensic page can find the marker by searching raw bytes.
@@ -70,9 +70,9 @@ async function appendStegMarker(blob, stegSequence) {
   return new Blob([result], { type: blob.type });
 }
 
-// ─── Append steg marker to raw bytes (PDF, text→PDF) ────────────────────────
+// Append steg marker to raw bytes (PDF, text converted to PDF)
 // Same principle as appendStegMarker but works on Uint8Array instead of Blob.
-// For PDFs: appended after %%EOF — PDF readers ignore trailing content.
+// For PDFs: appended after %%EOF, PDF readers ignore trailing content.
 function appendMarkerToBytes(bytes, stegSequence) {
   if (!stegSequence) return bytes;
   const marker = new TextEncoder().encode(`\n[RVN:${stegSequence}]\n`);
@@ -82,7 +82,7 @@ function appendMarkerToBytes(bytes, stegSequence) {
   return result;
 }
 
-// ─── Draw watermark on canvas (images) ──────────────────────────────────────
+// Draw watermark on canvas (images)
 function drawWatermarkOnCanvas(ctx, width, height, text, wmConfig) {
   const config = resolveConfig(wmConfig);
   const mult = getSizeMultiplier(config);
@@ -116,7 +116,7 @@ function drawWatermarkOnCanvas(ctx, width, height, text, wmConfig) {
   }
 }
 
-// ─── Watermark image ────────────────────────────────────────────────────────
+// Watermark image
 async function watermarkImageBlob(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
   const objectUrl = URL.createObjectURL(blob);
@@ -148,7 +148,7 @@ async function watermarkImageBlob(fileUrl, wmText, wmConfig, stegSequence) {
   }
 }
 
-// ─── Watermark PDF ──────────────────────────────────────────────────────────
+// Watermark PDF
 async function watermarkPdfBytes(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
   const arrayBuffer = await blob.arrayBuffer();
@@ -208,7 +208,7 @@ async function watermarkPdfBytes(fileUrl, wmText, wmConfig, stegSequence) {
   return pdfBytes;
 }
 
-// ─── Watermark text → PDF ───────────────────────────────────────────────────
+// Watermark text converted to PDF
 async function watermarkTextToPdfBytes(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
   const text = await blob.text();
@@ -316,7 +316,7 @@ async function watermarkTextToPdfBytes(fileUrl, wmText, wmConfig, stegSequence) 
   return pdfBytes;
 }
 
-// ─── Embed steg sequence in Office ZIP ──────────────────────────────────────
+// Embed steg sequence in Office ZIP
 // Two-layer approach for maximum reliability:
 //   1. A raw text file docProps/rvn.txt (no XML escaping issues)
 //   2. core.xml keywords (standard metadata, visible in Office properties)
@@ -324,7 +324,7 @@ async function embedStegInZip(zip, stegSequence) {
   if (!stegSequence) return;
   const marker = `[RVN:${stegSequence}]`;
 
-  // Layer 1: raw text file — no escaping, always extractable
+  // Layer 1: raw text file (no escaping, always extractable)
   zip.file("docProps/rvn.txt", marker);
 
   // Layer 2: core.xml keywords
@@ -343,7 +343,7 @@ async function embedStegInZip(zip, stegSequence) {
   }
 }
 
-// ─── Watermark DOCX (Word) ──────────────────────────────────────────────────
+// Watermark DOCX (Word)
 // Injects a VML watermark shape into the document body + embeds steg in core.xml
 async function watermarkDocxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
@@ -407,7 +407,7 @@ async function watermarkDocxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   });
 }
 
-// ─── Watermark XLSX (Excel) ─────────────────────────────────────────────────
+// Watermark XLSX (Excel)
 // Adds watermark to each sheet's print header + embeds steg in core.xml
 async function watermarkXlsxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
@@ -441,7 +441,7 @@ async function watermarkXlsxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   });
 }
 
-// ─── Watermark PPTX (PowerPoint) ────────────────────────────────────────────
+// Watermark PPTX (PowerPoint)
 // Adds a text shape to each slide + embeds steg in core.xml
 async function watermarkPptxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   const blob = await fetchBlob(fileUrl);
@@ -486,7 +486,7 @@ async function watermarkPptxBytes(fileUrl, wmText, wmConfig, stegSequence) {
   });
 }
 
-// ─── Print helpers ──────────────────────────────────────────────────────────
+// Print helpers
 function printPdfBytes(pdfBytes) {
   const blob = new Blob([pdfBytes], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
@@ -520,9 +520,9 @@ function printImageBlob(blob) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
+// ==========================================================================
 // API PUBLIQUE
-// ═══════════════════════════════════════════════════════════════════════════
+// ==========================================================================
 
 export async function downloadFile(fileUrl, fileName) {
   const blob = await fetchBlob(fileUrl);
@@ -531,7 +531,7 @@ export async function downloadFile(fileUrl, fileName) {
 
 export async function downloadWithWatermark(fileUrl, fileName, fileType, ext, wmText, wmConfig, stegSequence) {
   const { isImage, isPdf, isText, isDocx, isXlsx, isPptx } = detectFileType(fileType, ext);
-  const text = wmText || "CONFIDENTIEL · REVONE";
+  const text = wmText || "CONFIDENTIEL REVONE";
 
   if (isImage) {
     const wmBlob = await watermarkImageBlob(fileUrl, text, wmConfig, stegSequence);
@@ -571,7 +571,7 @@ export async function downloadWithWatermark(fileUrl, fileName, fileType, ext, wm
 
 export async function printWithWatermark(fileUrl, fileName, fileType, ext, wmText, wmConfig, stegSequence) {
   const { isImage, isPdf, isText, isDocx, isXlsx, isPptx } = detectFileType(fileType, ext);
-  const text = wmText || "CONFIDENTIEL · REVONE";
+  const text = wmText || "CONFIDENTIEL REVONE";
 
   if (isImage) {
     const wmBlob = await watermarkImageBlob(fileUrl, text, wmConfig, stegSequence);

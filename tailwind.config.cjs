@@ -7,7 +7,12 @@ module.exports = {
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			sm: 'calc(var(--radius) - 4px)',
+  			'rv-xs': 'var(--r-xs)',
+  			'rv-sm': 'var(--r-sm)',
+  			'rv-md': 'var(--r-md)',
+  			'rv-lg': 'var(--r-lg)',
+  			'rv-xl': 'var(--r-xl)'
   		},
   		colors: {
   			background: 'hsl(var(--background))',

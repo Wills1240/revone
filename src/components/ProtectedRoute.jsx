@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 const DefaultFallback = () => (
   <div className="fixed inset-0 flex items-center justify-center" style={{ background: 'var(--bg-base)' }}>
-    <div className="font-display text-[12px] uppercase tracking-[0.2em] animate-blink" style={{ color: 'var(--text-muted)' }}>◈ VÉRIFICATION DE LA SESSION...</div>
+    <div className="font-display text-[12px] uppercase tracking-[0.2em] animate-blink" style={{ color: 'var(--text-muted)' }}>VÉRIFICATION DE LA SESSION</div>
   </div>
 );
 

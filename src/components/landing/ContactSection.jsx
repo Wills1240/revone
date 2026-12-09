@@ -38,7 +38,7 @@ export default function ContactSection() {
       });
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      toast.success("◈ Message envoyé. Nous vous répondrons rapidement.");
+      toast.success("Message envoyé. Nous vous répondrons rapidement.");
     } catch (err) {
       toast.error(err?.status === 0 ? "Connexion au serveur impossible. Vérifiez votre connexion internet, puis réessayez." : (err?.message || "Le message n'a pas pu être envoyé. Réessayez."));
     }
@@ -58,7 +58,7 @@ export default function ContactSection() {
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-12">
         {/* Coordonnées */}
         <div>
-          <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>◈ Contactez-nous</p>
+          <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>Contactez-nous</p>
           <h2 id="contact-titre" className="font-display leading-[1.12] mb-5 md:mb-6" style={{ fontSize: "clamp(1.55rem, 3.4vw, 2.6rem)", color: "var(--text-primary)" }}>
             PARLONS DE VOTRE<br /><span style={{ color: "var(--gold-dark)" }}>PROJET.</span>
           </h2>
@@ -87,8 +87,8 @@ export default function ContactSection() {
                   return (
                     <li key={s.label}>
                       <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} (nouvel onglet)`} title={s.label}
-                        className="rv-press inline-flex items-center justify-center w-10 h-10 transition-colors hover:text-[var(--text-primary)]"
-                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 8, color: "var(--text-secondary)" }}>
+                        className="rv-press inline-flex items-center justify-center w-10 h-10 rounded-rv-sm transition-colors hover:text-[var(--text-primary)]"
+                        style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
                         <Icon size={16} aria-hidden />
                       </a>
                     </li>
@@ -100,7 +100,7 @@ export default function ContactSection() {
         </div>
 
         {/* Formulaire */}
-        <div className="rv-card p-5 md:p-8" style={{ borderRadius: 12, background: "var(--bg-elevated)" }}>
+        <div className="rv-card p-5 md:p-8">
           {sent ? (
             <div className="flex flex-col items-center justify-center text-center py-12" role="status">
               <CheckCircle2 size={40} aria-hidden style={{ color: "var(--emerald)", marginBottom: 16 }} />
@@ -150,8 +150,8 @@ export default function ContactSection() {
 function ContactRow({ icon, label, value, href }) {
   const content = (
     <div className="flex items-center gap-3">
-      <span className="inline-flex items-center justify-center flex-shrink-0"
-        style={{ width: 40, height: 40, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 10, color: "var(--gold-dark)" }}>
+      <span className="rv-icon-tile"
+        style={{ width: 40, height: 40, background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
         {icon}
       </span>
       <div>

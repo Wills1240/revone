@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
 import Topbar from "./Topbar";
-import StatusBar from "./StatusBar";
 import MobileNav from "./MobileNav";
 import CommandPalette from "./CommandPalette";
 import ErrorBoundary from "./ErrorBoundary";
@@ -18,24 +17,21 @@ import { startRealtime, stopRealtime, onRealtime } from "@/lib/realtime";
 import { PAGE_ORDER, SWIPE_ORDER } from "@/lib/navigation";
 import { UserPlus } from "lucide-react";
 
-const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
-
 // Compteurs de la barre de navigation : comptés dans la base et rafraîchis en temps réel (aucun sondage).
 function useCounters(enabled) {
   return useQuery({
     queryKey: ["layout-counters"],
     enabled,
-    meta: { entities: ["Alert", "AccessRequest", "TrackingEvent"] },
+    meta: { entities: ["Alert", "AccessRequest"] },
     staleTime: 30_000,
     refetchInterval: (q) => (q.state.error ? 60_000 : false),
     queryFn: async () => {
-      const [incidents, notifications, requests, eventsToday] = await Promise.all([
+      const [incidents, notifications, requests] = await Promise.all([
         db.entities.Alert.count({ is_read: false, category: "incident" }),
         db.entities.Alert.count({ is_read: false, category: "notification" }),
         db.entities.AccessRequest.count({ status: "pending" }),
-        db.entities.TrackingEvent.count({ created_date: { $gte: startOfToday() } }),
       ]);
-      return { incidents, notifications, requests, eventsToday };
+      return { incidents, notifications, requests };
     },
   });
 }
@@ -58,7 +54,7 @@ export default function AuthenticatedLayout() {
   const initials = useMemo(() => {
     const name = user?.full_name || user?.email || "";
     const parts = name.split(" ").filter(Boolean);
-    return (parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : (parts[0]?.[0] || "◈")).toUpperCase();
+    return (parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : (parts[0]?.[0] || "?")).toUpperCase();
   }, [user]);
 
   // Flux temps réel : ouvert pendant toute la durée de la session
@@ -82,31 +78,30 @@ export default function AuthenticatedLayout() {
     });
   }, [user, profile, navigate]);
 
-  const c = counters || { incidents: 0, notifications: 0, requests: 0, eventsToday: 0 };
+  const c = counters || { incidents: 0, notifications: 0, requests: 0 };
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
       <a href="#contenu" className="rv-skip-link">Aller au contenu</a>
-      {/* En-tête et barre d'état : exactement la largeur de la zone de contenu */}
+      {/* En-tête : exactement la largeur de la zone de contenu */}
       <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
-        <div className="rv-shell pt-2 md:pt-3">
+        {/* Le contenu qui défile s'efface sous l'en-tête au lieu de transparaître autour */}
+        <div aria-hidden className="rv-topfade" />
+        <div className="rv-shell relative pt-2 md:pt-3">
           <div className="pointer-events-auto">
             <Topbar initials={initials} incidents={c.incidents} requests={c.requests} notifications={c.notifications} />
-            <div className="hidden md:block">
-              <StatusBar eventsToday={c.eventsToday} incidents={c.incidents} />
-            </div>
           </div>
         </div>
       </div>
 
       {pendingInvites.length > 0 && (
-        <aside aria-label="Invitations de collaboration" className="fixed top-[76px] md:top-[118px] right-4 md:right-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in" style={{ background: "var(--bg-elevated)", border: "1px solid var(--gold)" }}>
+        <aside aria-label="Invitations de collaboration" className="fixed top-[76px] md:top-[84px] right-4 md:right-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in" style={{ background: "var(--bg-elevated)", boxShadow: "var(--shadow-float)" }}>
           <div className="flex items-start gap-3">
             <div className="flex items-center justify-center flex-shrink-0" style={{ width: 32, height: 32, background: "var(--gold-subtle)", borderRadius: 16, color: "var(--gold-dark)" }}>
               <UserPlus size={16} aria-hidden />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ INVITATION{pendingInvites.length > 1 ? "S" : ""} DE COLLABORATION</div>
+              <div className="label-tech" style={{ color: "var(--gold-dark)" }}>INVITATION{pendingInvites.length > 1 ? "S" : ""} DE COLLABORATION</div>
               <p className="font-body text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>
                 {pendingInvites.length} invitation{pendingInvites.length > 1 ? "s" : ""} en attente pour collaborer sur des documents.
               </p>
@@ -126,7 +121,7 @@ export default function AuthenticatedLayout() {
         </aside>
       )}
 
-      <main id="contenu" tabIndex={-1} className="rv-shell pt-[84px] md:pt-[128px] pb-[92px] md:pb-12 outline-none">
+      <main id="contenu" tabIndex={-1} className="rv-shell pt-[84px] md:pt-[94px] pb-[92px] md:pb-12 outline-none">
         <ErrorBoundary resetKey={location.pathname}>
           <RouteSlide routeKey={location.pathname} content={outlet} order={PAGE_ORDER} fallback={<PageSkeleton />} />
         </ErrorBoundary>

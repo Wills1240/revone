@@ -6,13 +6,30 @@
 
 @layer base {
   :root {
-    /* Fonds ivoire chaud */
-    --bg-base:        #F7F7F5;
-    --bg-surface:     #F0EFEB;
-    --bg-elevated:    #E8E7E2;
-    --bg-card:        #EEECEA;
-    --bg-hover:       #E4E2DC;
-    --bg-input:       #FAFAF8;
+    /* Fonds ivoire chaud : cartes blanc chaud posées sur un fond légèrement plus profond (aucune bordure) */
+    --bg-base:        #F4F3EF;
+    --bg-surface:     #EDECE7;
+    --bg-elevated:    #E7E6E0;
+    --bg-card:        #FEFEFC;
+    --bg-hover:       #EAE8E2;
+    --bg-input:       #FFFFFF;
+    --fill-input:       #F1F0EB;
+    --fill-input-hover: #EBE9E3;
+
+    /* Arrondis continus, façon iPhone et MacBook : marqués sans excès */
+    --r-xs:   6px;   /* pastilles, cases, touches */
+    --r-sm:   10px;  /* boutons, champs, tuiles d'icône */
+    --r-md:   12px;  /* encarts, blocs internes, lignes sélectionnées */
+    --r-lg:   16px;  /* cartes, sections, tableaux */
+    --r-xl:   20px;  /* fenêtres, panneaux flottants */
+    --r-pill: 999px;
+
+    /* Surfaces sans bordure : un liseré presque invisible et des ombres douces suffisent à détacher chaque bloc */
+    --separator:         rgba(26, 26, 26, 0.06);
+    --shadow-card:       0 0 0 1px rgba(26, 26, 26, 0.035), 0 1px 2px rgba(26, 26, 26, 0.04), 0 10px 30px -16px rgba(26, 26, 26, 0.16);
+    --shadow-card-hover: 0 0 0 1px rgba(26, 26, 26, 0.04), 0 2px 6px rgba(26, 26, 26, 0.05), 0 20px 44px -18px rgba(26, 26, 26, 0.24);
+    --shadow-float:      0 0 0 1px rgba(26, 26, 26, 0.04), 0 24px 64px -18px rgba(10, 8, 0, 0.30), 0 6px 18px -8px rgba(10, 8, 0, 0.10);
+    --shadow-button:     0 1px 2px rgba(125, 100, 32, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 
     /* Or */
     --gold:           #C9A84C;
@@ -52,19 +69,19 @@
     --shadow-lg:  0 8px 32px rgba(26,26,26,0.12), 0 4px 8px rgba(26,26,26,0.06);
     --shadow-gold: 0 0 0 3px rgba(201,168,76,0.20);
     --on-gold:      #141414;
-    --bg-translucent: rgba(247, 247, 245, 0.92);
-    --backdrop:     rgba(20, 19, 15, 0.55);
+    --bg-translucent: rgba(254, 254, 252, 0.80);
+    --backdrop:     rgba(20, 19, 15, 0.50);
     --viewer-paper: #FFFFFF;
-    --bg-popover:   #FBFBF9;
+    --bg-popover:   #FEFEFC;
     --skeleton-a:   rgba(26, 26, 26, 0.06);
     --skeleton-b:   rgba(26, 26, 26, 0.11);
     color-scheme: light;
 
     --background: 40 7% 97%;
     --foreground: 0 0% 10%;
-    --card: 40 7% 93%;
+    --card: 60 33% 99%;
     --card-foreground: 0 0% 10%;
-    --popover: 40 5% 91%;
+    --popover: 60 33% 99%;
     --popover-foreground: 0 0% 10%;
     --primary: 42 53% 54%;
     --primary-foreground: 40 7% 97%;
@@ -84,7 +101,7 @@
     --chart-3: 6 68% 50%;
     --chart-4: 36 100% 38%;
     --chart-5: 197 36% 44%;
-    --radius: 0.25rem;
+    --radius: 12px;
     --font-heading: 'Syne Mono', monospace;
     --font-body: 'DM Sans', sans-serif;
     --font-display: 'Syne Mono', monospace;
@@ -101,11 +118,18 @@
 
   .dark {
     --bg-base:        #0F0F0E;
-    --bg-surface:     #151513;
-    --bg-elevated:    #1B1B19;
-    --bg-card:        #171715;
-    --bg-hover:       #23231F;
-    --bg-input:       #121211;
+    --bg-surface:     #141412;
+    --bg-elevated:    #20201D;
+    --bg-card:        #1A1A18;
+    --bg-hover:       #262622;
+    --bg-input:       #1E1E1B;
+    --fill-input:       #232321;
+    --fill-input-hover: #2A2A27;
+    --separator:         rgba(237, 235, 230, 0.07);
+    --shadow-card:       0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.40), 0 12px 32px -16px rgba(0, 0, 0, 0.70);
+    --shadow-card-hover: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.45), 0 22px 48px -18px rgba(0, 0, 0, 0.80);
+    --shadow-float:      0 0 0 1px rgba(255, 255, 255, 0.07), 0 28px 70px -18px rgba(0, 0, 0, 0.75), 0 6px 18px -8px rgba(0, 0, 0, 0.50);
+    --shadow-button:     0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     --gold:           #C9A84C;
     --gold-light:     #E8C96E;
     --gold-dark:      #D9BC63;
@@ -133,10 +157,10 @@
     --shadow-md:  0 4px 14px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.30);
     --shadow-lg:  0 10px 36px rgba(0,0,0,0.55), 0 4px 8px rgba(0,0,0,0.35);
     --shadow-gold: 0 0 0 3px rgba(201,168,76,0.28);
-    --bg-translucent: rgba(15, 15, 14, 0.90);
-    --backdrop:     rgba(0, 0, 0, 0.66);
+    --bg-translucent: rgba(26, 26, 24, 0.78);
+    --backdrop:     rgba(0, 0, 0, 0.62);
     --viewer-paper: #FFFFFF;
-    --bg-popover:   #161614;
+    --bg-popover:   #1E1E1B;
     --skeleton-a:   rgba(237, 235, 230, 0.05);
     --skeleton-b:   rgba(237, 235, 230, 0.10);
     color-scheme: dark;
@@ -189,7 +213,6 @@
   }
 
   body {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.028'/%3E%3C/svg%3E");
     min-height: 100vh;
     @apply font-body;
   }
@@ -225,31 +248,53 @@
     color: var(--text-muted);
   }
 
+  /* Carte : surface blanc chaud, sans bordure, arrondi continu et ombre douce */
   .rv-card {
     background: var(--bg-card);
-    border: 1px solid var(--rv-border);
-    border-radius: 4px;
-    box-shadow: var(--shadow-sm);
+    border: 0;
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
   }
+  /* Bloc interne d'une carte (encart, zone groupée) : teinte de fond, sans bordure */
+  .rv-inset { background: var(--bg-surface); border-radius: var(--r-md); }
+  /* Encarts d'information colorés : remplis, sans bordure */
+  .rv-callout { border-radius: var(--r-md); padding: 12px 14px; }
+  .rv-callout--gold { background: var(--gold-subtle); color: var(--text-secondary); }
+  .rv-callout--crimson { background: var(--crimson-bg); color: var(--crimson); }
+  .rv-callout--emerald { background: var(--emerald-bg); color: var(--emerald); }
+  .rv-callout--amber { background: var(--amber-bg); color: var(--amber); }
+  .rv-callout--ice { background: var(--ice-bg); color: var(--ice); }
+  /* Tuile d'icône (en-têtes, listes) */
+  .rv-icon-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: var(--r-sm); }
+  /* Tableau : conteneur arrondi, en-tête teinté, séparateurs fins entre les lignes, aucune bordure extérieure */
+  .rv-table-wrap { border-radius: var(--r-lg); overflow: hidden; background: var(--bg-card); box-shadow: var(--shadow-card); }
+  .rv-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .rv-table thead th { background: var(--bg-surface); font-weight: 500; }
+  .rv-table tbody tr + tr > * { border-top: 1px solid var(--separator); }
+  .rv-table tbody tr { transition: background 0.2s; }
+  .rv-table tbody tr:hover { background: var(--bg-hover); }
 
+  /* Champ de saisie : rempli, sans bordure visible ; le contour or n'apparaît qu'au focus */
   .rv-input {
-    background: var(--bg-input);
-    border: 1px solid var(--border-input);
-    border-radius: 3px;
+    background: var(--fill-input);
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
     color: var(--text-primary);
     font-family: var(--font-body);
     padding: 10px 12px;
     width: 100%;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
   }
+  .rv-input:hover:not(:focus):not(:disabled) { background: var(--fill-input-hover); }
   .rv-input:focus {
+    background: var(--bg-input);
     border-color: var(--border-focus);
     box-shadow: var(--shadow-gold);
     outline: none;
   }
   .rv-input::placeholder { color: var(--text-muted); }
   .rv-input.is-valid { border-color: var(--emerald); }
-  .rv-input.is-invalid { border-color: var(--crimson); }
+  .rv-input.is-invalid { border-color: var(--crimson); background: var(--crimson-bg); }
 
   .btn-primary {
     background: var(--gold);
@@ -258,12 +303,13 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     border: none;
-    border-radius: 3px;
+    border-radius: var(--r-sm);
+    box-shadow: var(--shadow-button);
     padding: 12px 20px;
     position: relative;
     overflow: hidden;
     cursor: pointer;
-    transition: opacity 0.2s;
+    transition: opacity 0.2s, box-shadow 0.3s;
     font-size: 13px;
   }
   .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -279,35 +325,38 @@
   }
   .btn-primary:hover:not(:disabled)::before { transform: scaleX(1); }
 
+  /* Boutons secondaires et de danger : remplis d'une teinte, sans bordure (boutons « teintés » iOS) */
   .btn-secondary {
-    background: transparent;
-    border: 1px solid var(--border-strong);
+    background: var(--gold-subtle);
+    border: 0;
     color: var(--text-primary);
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    border-radius: 3px;
+    border-radius: var(--r-sm);
     padding: 12px 20px;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.25s;
     font-size: 13px;
   }
-  .btn-secondary:hover { background: var(--gold-subtle); }
+  .btn-secondary:hover:not(:disabled) { background: var(--gold-glow); }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .btn-danger {
-    background: transparent;
-    border: 1px solid var(--crimson);
+    background: var(--crimson-bg);
+    border: 0;
     color: var(--crimson);
     font-family: var(--font-display);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    border-radius: 3px;
+    border-radius: var(--r-sm);
     padding: 12px 20px;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.25s;
     font-size: 13px;
   }
-  .btn-danger:hover { background: var(--crimson-bg); }
+  .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--crimson) 16%, transparent); }
+  .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 
 /* Animations */
@@ -344,11 +393,11 @@
 .stagger-2 { animation-delay: 0.12s; }
 .stagger-3 { animation-delay: 0.18s; }
 .stagger-4 { animation-delay: 0.24s; }
-/* ── Composants transverses (v1.1) ───────────────────────────────────────── */
+/* Composants transverses (v1.1) */
 @layer components {
   /* Squelettes de chargement : reflet doux, désactivé si l'utilisateur limite les animations */
   .rv-skeleton {
-    border-radius: 3px;
+    border-radius: var(--r-sm);
     background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 37%, var(--skeleton-a) 63%);
     background-size: 400% 100%;
     animation: rvShimmer 1.4s ease infinite;
@@ -363,7 +412,7 @@
 
   .rv-kbd {
     font-family: var(--font-display); font-size: 10px; letter-spacing: 0.08em;
-    padding: 2px 6px; border: 1px solid var(--rv-border); border-bottom-width: 2px; border-radius: 3px;
+    padding: 2px 6px; border: 0; box-shadow: inset 0 -1px 0 var(--rv-border), 0 0 0 1px var(--separator); border-radius: var(--r-xs);
     color: var(--text-muted); background: var(--bg-input); white-space: nowrap;
   }
   .rv-backdrop { background: var(--backdrop); backdrop-filter: blur(3px); animation: fadeIn 0.18s ease forwards; }
@@ -373,18 +422,13 @@
 
   .rv-topbar {
     background: var(--bg-translucent); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
-    border: 1px solid var(--rv-border); border-radius: 14px; box-shadow: var(--shadow-md);
+    border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-card);
     position: relative; z-index: 3;
   }
-  .rv-statusbar {
-    background: var(--bg-translucent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--rv-border); border-radius: 10px;
-    position: relative; z-index: 1;
-  }
-  .rv-menu { background: var(--bg-elevated); border: 1px solid var(--rv-border); border-radius: 10px; box-shadow: var(--shadow-lg); overflow: hidden; animation: rvPop 0.22s cubic-bezier(0.32, 0.72, 0, 1) both; }
+  .rv-menu { background: var(--bg-popover); border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-float); overflow: hidden; animation: rvPop 0.22s cubic-bezier(0.32, 0.72, 0, 1) both; }
 
   /* Plateau d'onglets et pastille glissante (grammaire Hotelis) */
-  .rv-tabbar { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; }
+  .rv-tabbar { background: var(--bg-surface); border: 0; border-radius: var(--r-md); }
   .rv-tab-pill { background: var(--gold); border-radius: 9px; box-shadow: 0 6px 18px rgba(201, 168, 76, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
   .rv-tab { color: var(--text-secondary); border-radius: 9px; transition: color 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
   .rv-tab:hover { color: var(--text-primary); }
@@ -401,7 +445,7 @@
   /* Accessibilité : lien d'évitement et focus clavier toujours visible */
   .rv-skip-link {
     position: fixed; left: 12px; top: -60px; z-index: 10001; padding: 10px 16px; background: var(--gold); color: var(--on-gold);
-    font-family: var(--font-display); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 3px; transition: top 0.2s;
+    font-family: var(--font-display); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; border-radius: var(--r-sm); transition: top 0.2s;
   }
   .rv-skip-link:focus { top: 12px; }
 
@@ -410,7 +454,6 @@
 :where(a, button, input, select, textarea, [tabindex], summary):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 @keyframes rvShimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -426,11 +469,12 @@
   .rv-skeleton { animation: none; }
 }
 
-/* ── Mouvement « Cupertino » (aligné sur Hotelis) ────────────────────────── */
+/* Mouvement « Cupertino » (aligné sur Hotelis) */
 /* Scène des pages : les deux pages se croisent pendant le glissement, sans barre de défilement horizontale */
 .rv-stage { position: relative; overflow-x: clip; }
 /* Pas de will-change permanent : il ferait des éléments position:fixed (barres, fenêtres) des enfants du bloc glissant. */
 .rv-page { width: 100%; background: var(--bg-base); }
+.rv-topfade { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 18px); background: linear-gradient(to bottom, var(--bg-base) calc(100% - 22px), transparent); }
 html, body { overflow-x: clip; }
 
 /* Pression iOS : l'élément se compresse sous le doigt puis revient avec un ressort */
@@ -448,7 +492,7 @@ html, body { overflow-x: clip; }
   .btn-primary:active, .btn-secondary:active, .btn-danger:active, .rv-press:active, .rv-card-press:hover, .rv-card-press:active { transform: none; }
 }
 
-/* ── Recherche (grammaire du nouveau site IFGBF, aux couleurs REVONE) ────────── */
+/* Recherche (grammaire du nouveau site IFGBF, aux couleurs REVONE) */
 /* Le fond se floute, le champ en pilule s'ouvre depuis son centre, puis les rubriques apparaissent dans un panneau
    détaché, en cascade de haut en bas. Fermeture : mouvement inverse, plus court. */
 .rv-search { position: fixed; inset: 0; z-index: 9000; display: grid; align-content: start; justify-items: center; gap: 12px; padding: 14vh 16px 24px; }
@@ -457,7 +501,7 @@ html, body { overflow-x: clip; }
 .rv-search.is-closing .rv-search__backdrop { animation: rvSearchBgOut 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .rv-search__box {
   position: relative; display: flex; align-items: center; gap: 12px; width: min(680px, calc(100vw - 32px));
-  padding: 8px 10px 8px 22px; background: var(--bg-elevated); border-radius: 999px; color: var(--gold-dark);
+  padding: 8px 10px 8px 22px; background: var(--bg-popover); border-radius: 999px; color: var(--gold-dark);
   box-shadow: 0 30px 80px rgba(10, 8, 0, 0.35), 0 0 0 1px rgba(201, 168, 76, 0.40);
   transition: box-shadow 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -472,7 +516,7 @@ html, body { overflow-x: clip; }
 /* Panneau des rubriques : détaché du champ, juste en dessous */
 .rv-search__panel {
   position: relative; width: min(680px, calc(100vw - 32px)); max-height: 62vh; overflow-y: auto; padding: 8px;
-  background: var(--bg-elevated); border-radius: 22px; box-shadow: 0 30px 80px rgba(10, 8, 0, 0.30), 0 0 0 1px var(--rv-border);
+  background: var(--bg-popover); border-radius: var(--r-xl); box-shadow: var(--shadow-float);
   overscroll-behavior: contain;
 }
 .rv-search.is-open .rv-search__panel { animation: rvSearchPanelIn 0.7s cubic-bezier(0.32, 0.72, 0, 1) 0.12s backwards; }
@@ -482,7 +526,12 @@ html, body { overflow-x: clip; }
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 14px; text-align: left; cursor: pointer;
   color: var(--text-primary); transition: background 0.3s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.3s;
 }
-.rv-search__item[aria-selected="true"] { background: var(--gold-subtle); box-shadow: inset 3px 0 0 var(--gold); }
+/* La surbrillance est la pastille glissante (GlideList) : la ligne visée se décale, au clavier aussi */
+.rv-search__panel .rv-glide-pill { border-radius: 14px; }
+.rv-search__panel .rv-glide-pill[data-instant] { animation: rvPillIn 0.4s ease 0.2s backwards; }
+@keyframes rvPillIn { from { opacity: 0; } }
+.rv-search__item[data-glide-active] .rv-glide-shift { transform: translateX(4px); }
+.rv-search__item:not([data-glide-active]) .rv-glide-shift { transform: none; }
 .rv-search__item mark { background: transparent; color: var(--gold-dark); font-weight: 600; }
 /* Cascade de haut en bas : chaque rubrique descend en place, l'une après l'autre (délai fixé par sa position) */
 .rv-search__cascade { animation: rvSearchItemDown 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
@@ -504,11 +553,11 @@ html, body { overflow-x: clip; }
   .rv-search *, .rv-search__backdrop, .rv-search__box, .rv-search__panel, .rv-search__cascade { animation: none !important; }
 }
 
-/* ── Panneaux d'en-tête : fondus dans l'en-tête, déroulés depuis son bord (notifications, compte) ─── */
+/* Panneaux d'en-tête : fondus dans l'en-tête, déroulés depuis son bord (notifications, compte) */
 .rv-popover {
   position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 5; overflow: hidden;
-  background: var(--bg-popover); border: 1px solid var(--rv-border); border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(10, 8, 0, 0.18), 0 2px 6px rgba(10, 8, 0, 0.06); transform-origin: top right;
+  background: var(--bg-popover); border: 0; border-radius: var(--r-lg);
+  box-shadow: var(--shadow-float); transform-origin: top right;
 }
 @media (min-width: 768px) { .rv-popover { left: auto; right: 8px; width: var(--rv-popover-width, 380px); } }
 /* Ouverture en deux temps : apparition réduite à l'en-tête, puis agrandissement glissé (hauteur pilotée par GrowBox) */
@@ -521,10 +570,10 @@ html, body { overflow-x: clip; }
 .rv-grow { overflow: hidden; transition: height 0.62s cubic-bezier(0.32, 0.72, 0, 1); }
 .rv-grow[data-closing="1"] { transition-duration: 0.34s; }
 
-/* ── Liste à pastille glissante (grammaire du site IFGBF) ─────────────────────────────────────── */
+/* Liste à pastille glissante (grammaire du site IFGBF) */
 .rv-glide-pill {
   position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; z-index: 0; pointer-events: none;
-  border-radius: 10px; background: var(--gold-subtle); box-shadow: inset 3px 0 0 var(--gold);
+  border-radius: var(--r-sm); background: var(--gold-subtle); box-shadow: inset 3px 0 0 var(--gold);
   transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), width 0.5s cubic-bezier(0.32, 0.72, 0, 1), height 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s;
 }
 .rv-glide-pill[data-instant] { transition: opacity 0.3s; }
@@ -540,21 +589,62 @@ html, body { overflow-x: clip; }
   .rv-glide-shift { transition: none; }
 }
 
-/* ── Fenêtres modales : fond en fondu, carte qui apparaît puis s'agrandit (GrowBox) ──────────────── */
-.rv-modal__backdrop { position: absolute; inset: 0; background: var(--backdrop); backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%); }
-.rv-modal.is-open .rv-modal__backdrop { animation: rvSearchBgIn 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; }
-.rv-modal.is-closing .rv-modal__backdrop { animation: rvSearchBgOut 0.4s cubic-bezier(0.32, 0.72, 0, 1) 0.08s both; }
+/* Fenêtres modales (grammaire des fenêtres d'Assurcare)
+   Ouverture : le fond se voile en fondu ; la fenêtre se pose en descendant d'un peu au-dessus de sa place, avec un très
+   léger rebond (ressort UIKit) ; elle reste compacte, indicateur de chargement au centre, le temps que l'icône volante
+   se pose sur son ancre ; puis elle s'agrandit jusqu'à la taille de son contenu, qui apparaît en fondu.
+   Fermeture : petit envol rapide vers le haut, pendant que l'icône repart à sa place d'origine. */
+.rv-modal--top { align-items: flex-start; padding-top: 24px; padding-bottom: 24px; overflow-y: auto; }
+.rv-modal--top > :not(.rv-modal__backdrop) { margin-top: auto; margin-bottom: auto; } /* centrée, sans jamais rogner une grande fenêtre */
+.rv-modal__backdrop { position: absolute; inset: 0; background: var(--backdrop); backdrop-filter: blur(8px) saturate(120%); -webkit-backdrop-filter: blur(8px) saturate(120%); }
+.rv-modal.is-open .rv-modal__backdrop { animation: rvModalBgIn 0.28s ease both; }
+.rv-modal.is-closing .rv-modal__backdrop { animation: rvModalBgOut 0.22s ease both; }
 .rv-modal.is-closing { pointer-events: none; }
-.rv-modal__card { background: var(--bg-popover); border-radius: 16px; box-shadow: 0 30px 80px rgba(10, 8, 0, 0.30), 0 2px 8px rgba(10, 8, 0, 0.08); }
-.rv-modal.is-open .rv-modal__card { animation: rvModalAppear 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
-.rv-modal.is-closing .rv-modal__card { animation: rvModalFade 0.24s cubic-bezier(0.32, 0.72, 0, 1) 0.2s forwards; }
-@keyframes rvModalAppear { from { opacity: 0; transform: scale(0.97); } }
-@keyframes rvModalFade { to { opacity: 0; transform: scale(0.985); } }
+.rv-modal__card { background: var(--bg-popover); border-radius: var(--r-xl); box-shadow: var(--shadow-float); }
+.rv-modal__card.rv-grow { transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+.rv-modal.is-open .rv-modal__card { animation: rvModalLand 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rv-modal.is-closing .rv-modal__card { animation: rvModalLift 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+.rv-modal__body { max-height: calc(100vh - 230px); max-height: calc(100dvh - 230px); overflow-y: auto; overscroll-behavior: contain; }
+.rv-modal__body, .rv-modal__footer { transition: opacity 0.4s ease 0.08s; }
+.rv-modal__card:not([data-grown]) .rv-modal__body, .rv-modal__card:not([data-grown]) .rv-modal__footer { opacity: 0; }
+/* Indicateur de chargement de la phase compacte : n'apparaît que si cette phase dure (icône volante en route) */
+.rv-modal__loader {
+  position: absolute; left: 50%; bottom: 41px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; pointer-events: none;
+  border: 2.5px solid var(--gold-subtle); border-top-color: var(--gold);
+  animation: rvModalSpin 0.7s linear infinite, rvModalLoaderIn 0.2s ease 0.14s backwards; transition: opacity 0.2s ease;
+}
+.rv-modal__card[data-grown] .rv-modal__loader { opacity: 0; animation: rvModalSpin 0.7s linear infinite; }
+/* Ancre de l'en-tête : l'icône volante s'y pose, puis l'ancre se révèle à sa place */
+.rv-modal__anchor {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px;
+  border-radius: var(--r-sm); background: var(--gold-subtle); color: var(--gold-dark); transition: opacity 0.2s ease;
+}
+.rv-modal__anchor--danger { background: var(--crimson-bg); color: var(--crimson); }
+.rv-modal__anchor[data-pending] { opacity: 0; transition: none; }
+/* Icône volante (dimensions et position pilotées image par image) */
+.rv-flight {
+  position: fixed; left: 0; top: 0; z-index: 10400; pointer-events: none; display: flex; align-items: center; justify-content: center;
+  will-change: transform, width, height; background: var(--gold); color: var(--on-gold);
+  box-shadow: 0 16px 36px -8px rgba(125, 100, 32, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.rv-flight--crimson { background: var(--crimson); color: #FFFFFF; box-shadow: 0 16px 36px -8px rgba(176, 50, 36, 0.5); }
+@keyframes rvModalLand {
+  0%   { opacity: 0; transform: translate3d(0, -34px, 0) scale(0.97); }
+  55%  { opacity: 1; transform: translate3d(0, 4px, 0) scale(1.006); }
+  80%  { opacity: 1; transform: translate3d(0, -1.5px, 0) scale(0.999); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes rvModalLift { from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } to { opacity: 0; transform: translate3d(0, -16px, 0) scale(0.97); } }
+@keyframes rvModalBgIn { from { opacity: 0; } }
+@keyframes rvModalBgOut { to { opacity: 0; } }
+@keyframes rvModalSpin { to { transform: rotate(360deg); } }
+@keyframes rvModalLoaderIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .rv-modal.is-open .rv-modal__backdrop, .rv-modal.is-closing .rv-modal__backdrop, .rv-modal.is-open .rv-modal__card, .rv-modal.is-closing .rv-modal__card { animation: none; }
+  .rv-modal__loader { display: none; }
 }
 
-/* ── Dépliants (détails de ligne, sections repliables) : déroulé glissant jusqu'à la hauteur du contenu ── */
+/* Dépliants (détails de ligne, sections repliables) : déroulé glissant jusqu'à la hauteur du contenu */
 .rv-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
 .rv-collapse.is-open { grid-template-rows: 1fr; }
 .rv-collapse__inner { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -565,7 +655,7 @@ html, body { overflow-x: clip; }
 /* Listes déroulantes (CustomSelect) : panneau en portail, apparition puis agrandissement (GrowBox) */
 .rv-select-trigger[data-open] { border-color: var(--border-focus); box-shadow: var(--shadow-gold); }
 .rv-select-panel { position: fixed; z-index: 10050; }
-.rv-select-box { background: var(--bg-popover); border: 1px solid var(--rv-border); border-radius: 12px; box-shadow: 0 22px 54px rgba(10, 8, 0, 0.22), 0 2px 6px rgba(10, 8, 0, 0.06); }
+.rv-select-box { background: var(--bg-popover); border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-float); }
 .rv-select-panel.is-open .rv-select-box { animation: rvPopoverAppear 0.24s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .rv-select-panel.is-closing { pointer-events: none; }
 .rv-select-panel.is-closing .rv-select-box { animation: rvPopoverFade 0.2s cubic-bezier(0.32, 0.72, 0, 1) 0.1s forwards; }
@@ -575,6 +665,158 @@ html, body { overflow-x: clip; }
   .rv-select-panel.is-open .rv-select-box, .rv-select-panel.is-closing .rv-select-box { animation: none; }
 }
 
-/* Fenêtres ancrées en haut : elles s'agrandissent vers le bas sans se déplacer */
-.rv-modal--top { align-items: flex-start; padding-top: min(12vh, 120px); padding-bottom: 24px; overflow-y: auto; }
-.rv-modal__body { max-height: calc(100vh - min(12vh, 120px) - 190px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Fenêtre de détails d'une provenance : les lignes glissent en place, l'une après l'autre (horizontalement) */
+.rv-location-row { animation: rvRowIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes rvRowIn { from { opacity: 0; transform: translateX(-12px); } }
+.rv-provenance { border-radius: var(--r-sm); transition: background 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-provenance:hover, .rv-provenance:focus-visible { background: var(--bg-hover); }
+@media (prefers-reduced-motion: reduce) { .rv-location-row { animation: none; } }
+
+/* Carte : repères filtrés par la recherche. Les repères exclus s'effacent ; les repères trouvés s'illuminent d'un halo
+   et d'une onde dorée, puis se posent avec un léger rebond. */
+.rv-marker { transition: opacity 0.45s cubic-bezier(0.32, 0.72, 0, 1), transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-marker[data-dim] { opacity: 0.14; transform: scale(0.55); pointer-events: none; }
+.rv-marker[data-found] .rv-marker__dot { animation: rvMarkerPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.rv-marker__halo { background: var(--gold-glow); animation: rvFadeHalo 0.4s ease both; }
+.rv-marker__ring { box-shadow: 0 0 0 2px var(--rv-marker-color, var(--gold)); animation: rvFoundRing 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes rvMarkerPop { 0% { transform: scale(0.3); } 100% { transform: scale(1); } }
+@keyframes rvFadeHalo { from { opacity: 0; transform: scale(0.5); } }
+@keyframes rvFoundRing { 0% { opacity: 0.9; transform: scale(0.8); } 100% { opacity: 0; transform: scale(2.4); } }
+.rv-map-nomatch > div { animation: rvSearchPanelIn 0.5s cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+/* Recherche de la carte : champ en pilule douce, panneau de résultats détaché sous le champ */
+.rv-map-search__input { padding: 9px 38px 9px 38px; font-size: 13px; border-radius: var(--r-pill); }
+.rv-map-search__input[data-selected] { background: var(--gold-subtle); color: var(--text-primary); }
+.rv-map-results {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: min(380px, calc(100vw - 48px)); padding: 6px;
+  background: var(--bg-popover); border-radius: var(--r-lg); box-shadow: var(--shadow-float);
+  animation: rvSearchPanelIn 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.rv-map-results mark { background: transparent; color: var(--gold-dark); font-weight: 600; }
+
+/* Itinéraire : boutons vers les applications de navigation */
+.rv-route-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-sm);
+  background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-card);
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.3s, color 0.2s;
+}
+.rv-route-btn:hover { color: var(--gold-dark); box-shadow: var(--shadow-card-hover); transform: translate3d(0, -1px, 0); }
+.rv-route-btn:active { transform: scale(0.97); }
+.rv-route-btn--icon { padding: 8px 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-marker, .rv-route-btn { transition: none; }
+  .rv-marker[data-found] .rv-marker__dot, .rv-marker__halo, .rv-map-results, .rv-map-nomatch > div { animation: none; }
+}
+
+/* Drapeaux (sélecteur de pays) : vectoriels, arrondis, liseré discret pour les drapeaux à fond blanc */
+.rv-flag {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 22px; height: 15px;
+  border-radius: 4px; overflow: hidden; background: var(--bg-surface); color: var(--text-muted);
+}
+.rv-flag svg:not(.lucide) { display: block; width: 100%; height: 100%; }
+.rv-flag::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(26, 26, 26, 0.10); pointer-events: none; }
+
+/* Champs : leur propre contour or (bordure et halo) tient lieu d'indicateur de focus, sans second cadre */
+.rv-input:focus-visible, .rv-select-search:focus-visible { outline: none; }
+
+.rv-route-btn--main { padding: 10px 16px; gap: 8px; color: var(--gold-dark); }
+.rv-route-btn--main svg { color: var(--gold-dark); }
+
+/* Taille de la police (onglet Apparence) : plateau de cinq tailles, pastille or glissante (grammaire des onglets Hotelis) */
+.rv-fontscale { background: var(--bg-surface); border-radius: var(--r-lg); }
+.rv-fontscale__pill {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; z-index: 0; pointer-events: none;
+  border-radius: var(--r-md); background: var(--gold);
+  box-shadow: 0 8px 22px rgba(201, 168, 76, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.56s cubic-bezier(0.32, 0.72, 0, 1), width 0.56s cubic-bezier(0.32, 0.72, 0, 1), height 0.56s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s;
+}
+.rv-fontscale__pill[data-instant] { transition: opacity 0.3s; }
+.rv-fontscale__opt { border-radius: var(--r-md); transition: background 0.25s; }
+.rv-fontscale__opt:hover:not([aria-checked="true"]) { background: var(--bg-hover); }
+.rv-fontscale__sample { color: var(--text-primary); transition: color 0.3s; }
+.rv-fontscale__opt[aria-checked="true"] .rv-fontscale__sample { color: var(--on-gold); }
+/* Changement de taille : fondu enchaîné court de toute la page */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .rv-fontscale__pill { transition: opacity 0.2s; } }
+
+/* Site public : menu, boutons et écrans d'accès. Texte en DM Sans, boutons en pilule couleur encre. */
+.rv-site { font-family: var(--font-body); color: var(--text-primary); }
+.rv-site nav a, .rv-site [role="tab"] { font-family: var(--font-body); letter-spacing: normal; }
+.rv-site input::placeholder, .rv-site textarea::placeholder { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1em; }
+.site-wrap { width: 100%; max-width: 1200px; margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }
+@media (min-width: 768px) { .site-wrap { padding-left: 40px; padding-right: 40px; } }
+.site-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: var(--r-sm);
+  font-family: var(--font-body); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap;
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), background 0.25s, box-shadow 0.3s, color 0.25s;
+}
+.site-btn:active { transform: scale(0.97); }
+.site-btn--sm { height: 38px; padding: 0 16px; font-size: 14px; }
+.site-btn--ink { background: var(--text-primary); color: var(--bg-base); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.site-btn--ink:hover { background: #000000; box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.45); }
+.dark .site-btn--ink:hover { background: #FFFFFF; }
+.site-btn--quiet { background: var(--bg-surface); color: var(--text-primary); }
+.site-btn--quiet:hover { background: var(--bg-hover); }
+.site-nav-link { font-family: var(--font-body); letter-spacing: normal; font-size: 14px; color: var(--text-secondary); transition: color 0.2s; }
+.site-nav-link:hover { color: var(--text-primary); }
+
+/* Menu du site : une pastille glisse vers la section affichée (courbe et durée des onglets Hotelis) */
+.site-nav-list { position: relative; }
+.site-nav-item { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: var(--r-sm); }
+.site-nav-item.is-active { color: var(--text-primary); }
+.site-nav-pill {
+  position: absolute; left: 0; top: 50%; height: 34px; margin-top: -17px; width: 0; border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent); opacity: 0; pointer-events: none; will-change: transform, width;
+  transition: transform 0.56s cubic-bezier(0.32, 0.72, 0, 1), width 0.56s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease;
+}
+/* Cible d'un glissement : reçoit le focus pour les lecteurs d'écran, sans contour sur toute la section */
+[data-glide-target]:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { .site-btn, .site-nav-pill { transition: none; } }
+.site-btn--block { width: 100%; border-radius: var(--r-sm); }
+.site-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.site-btn:disabled:active { transform: none; }
+.site-btn--ink:disabled:hover { background: var(--text-primary); }
+
+/* Écrans d'accès (connexion, inscription, mot de passe) : sobres, mêmes codes que le site */
+.auth-title { font-family: var(--font-body); font-weight: 500; font-size: clamp(1.75rem, 4.2vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.12; color: var(--text-primary); }
+.auth-label { font-family: var(--font-body); font-size: 14px; font-weight: 500; letter-spacing: -0.005em; color: var(--text-primary); }
+.auth-action { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 14px; font-weight: 500; text-underline-offset: 4px; }
+.auth-action:hover { text-decoration: underline; }
+.auth-action:disabled { opacity: 0.5; text-decoration: none; }
+.rv-auth { background: var(--bg-card); }
+.dark .rv-auth { background: var(--bg-base); }
+.rv-auth .rv-input { padding: 12px 14px; font-size: 15px; }
+
+/* Saisie automatique du navigateur : garder le remplissage du thème au lieu du fond bleu ou jaune */
+.rv-input:-webkit-autofill, .rv-input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  box-shadow: inset 0 0 0 1000px var(--fill-input);
+  transition: background-color 600000s 0s, border-color 0.2s, box-shadow 0.2s;
+}
+.rv-input:-webkit-autofill:focus { box-shadow: inset 0 0 0 1000px var(--bg-input), var(--shadow-gold); }
+
+/* Retour en haut de page */
+.rv-totop {
+  position: fixed; right: 20px; bottom: 24px; z-index: 45; width: 46px; height: 46px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-float);
+  opacity: 0; transform: translate3d(70px, 0, 0); visibility: hidden;
+  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease, visibility 0s 0.55s;
+}
+.rv-totop[data-visible] { opacity: 1; transform: translate3d(0, 0, 0); visibility: visible; transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease; }
+.rv-totop[data-visible]:active { transform: scale(0.94); }
+.rv-totop__ring { position: absolute; inset: 2px; width: 42px; height: 42px; transform: rotate(-90deg); fill: none; }
+.rv-totop__ring circle { stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+@media (max-width: 767px) { .rv-totop { right: 14px; bottom: 18px; } .rv-totop[data-app] { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .rv-totop { transform: none; } }
+
+/* Mots de passe : gros points, champ inchangé (même hauteur, masqué ou visible) */
+input.rv-input[type="password"]:not(.font-display) { height: 46px; padding-top: 0; padding-bottom: 0; font-family: Verdana, Geneva, sans-serif; font-size: 22px; letter-spacing: 3px; }
+input.rv-input[type="password"]:not(.font-display)::placeholder { font-family: var(--font-body); font-size: 14px; letter-spacing: normal; }
+.rv-auth input.rv-input[type="password"] { height: 48.5px; }
+
+/* Mot de passe rempli par le navigateur : l'aperçu garde les mêmes gros points */
+input.rv-input[type="password"]:-webkit-autofill::first-line { font-family: Verdana, Geneva, sans-serif; font-size: 22px; letter-spacing: 3px; }

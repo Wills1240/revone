@@ -14,15 +14,15 @@ export default function SiteConfigPanel() {
     (async () => {
       try {
         const configs = await db.entities.SiteConfig.list();
-        // Valeurs de repli affichées sur le landing page — pré-remplies pour être réellement éditables
+        // Valeurs de repli affichées sur le landing page, pré-remplies pour être réellement éditables
         const DISPLAY_DEFAULTS = {
           company_name: "REVONE",
           footer_text: "« Chaque fichier a une mémoire. Revone aussi. »",
-          copyright_text: "© 2025 REVONE◈ — TOUS DROITS RÉSERVÉS",
-          footer_description: "◈ STARTUP IVOIRIENNE — CÔTE D'IVOIRE",
+          copyright_text: "© 2025 REVONE. TOUS DROITS RÉSERVÉS",
+          footer_description: "STARTUP IVOIRIENNE, CÔTE D'IVOIRE",
           pricing_plans: [
             { name: "STARTER", classif: "PUBLIC", access: "20 liens/mois", lvl: "NIVEAU 1", cost: "GRATUIT", recommended: false },
-            { name: "PRO", classif: "CONFIDENTIEL", access: "Illimité", lvl: "NIVEAU 3 — TOUTES PROTECTIONS", cost: "29 000 FCFA / mois", recommended: true },
+            { name: "PRO", classif: "CONFIDENTIEL", access: "Illimité", lvl: "NIVEAU 3 : TOUTES PROTECTIONS", cost: "29 000 FCFA / mois", recommended: true },
             { name: "ENTERPRISE", classif: "TOP SECRET", access: "Illimité + API", lvl: "NIVEAU 5 + SLA", cost: "Sur devis", recommended: false },
           ],
         };
@@ -93,7 +93,7 @@ export default function SiteConfigPanel() {
       } else {
         await db.entities.SiteConfig.create(config);
       }
-      toast.success("◈ Configuration enregistrée — visible par les utilisateurs");
+      toast.success("Configuration enregistrée, visible par les utilisateurs");
     } catch {
       toast.error("Erreur lors de l'enregistrement");
     }
@@ -142,17 +142,17 @@ export default function SiteConfigPanel() {
 
       {/* Pied de page & Copyright */}
       <Section icon={<FileText size={16} />} title="PIED DE PAGE & COPYRIGHT" subtitle="Texte affiché en bas de la page d'accueil">
-        <Field label="TEXTE DU COPYRIGHT" value={config.copyright_text} onChange={(v) => set("copyright_text", v)} placeholder="© 2025 REVONE◈ — TOUS DROITS RÉSERVÉS" />
-        <Field label="DESCRIPTION (BAS DE PAGE DROIT)" value={config.footer_description} onChange={(v) => set("footer_description", v)} placeholder="◈ STARTUP IVOIRIENNE — CÔTE D'IVOIRE" />
+        <Field label="TEXTE DU COPYRIGHT" value={config.copyright_text} onChange={(v) => set("copyright_text", v)} placeholder="© 2025 REVONE. TOUS DROITS RÉSERVÉS" />
+        <Field label="DESCRIPTION (BAS DE PAGE DROIT)" value={config.footer_description} onChange={(v) => set("footer_description", v)} placeholder="STARTUP IVOIRIENNE, CÔTE D'IVOIRE" />
       </Section>
 
       {/* Packs d'abonnement */}
-      <Section icon={<CreditCard size={16} />} title="PACKS D'ABONNEMENT" subtitle="Tarifs affichés sur la page d'accueil — modifiez les prix et détails ici">
+      <Section icon={<CreditCard size={16} />} title="PACKS D'ABONNEMENT" subtitle="Tarifs affichés sur la page d'accueil. Modifiez les prix et les détails ici.">
         {(config.pricing_plans || []).map((plan, i) => (
-          <div key={i} className="p-4" style={{ background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+          <div key={i} className="rv-inset p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ PLAN {i + 1}</span>
-              <button onClick={() => removePlan(i)} className="font-display text-[10px] uppercase tracking-[0.1em] px-2 py-1 transition-colors" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", border: "1px solid var(--crimson)", borderRadius: 3, cursor: "pointer" }}>
+              <span className="label-tech" style={{ color: "var(--gold-dark)" }}>PLAN {i + 1}</span>
+              <button onClick={() => removePlan(i)} className="font-display text-[10px] uppercase tracking-[0.1em] px-2 py-1 transition-colors" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-sm)", cursor: "pointer" }}>
                 SUPPRIMER
               </button>
             </div>
@@ -167,10 +167,10 @@ export default function SiteConfigPanel() {
                 <button
                   onClick={() => updatePlan(i, "recommended", !plan.recommended)}
                   className="w-full flex items-center justify-between px-3 py-2.5 transition-colors"
-                  style={{ background: plan.recommended ? "var(--gold-subtle)" : "var(--bg-input)", border: `1px solid ${plan.recommended ? "var(--border-strong)" : "var(--border-input)"}`, borderRadius: 3, cursor: "pointer" }}
+                  style={{ background: plan.recommended ? "var(--gold-subtle)" : "var(--fill-input)", boxShadow: plan.recommended ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-sm)", cursor: "pointer" }}
                 >
                   <span className="font-body text-[12px]" style={{ color: "var(--text-primary)" }}>{plan.recommended ? "OUI" : "NON"}</span>
-                  <span className="inline-flex items-center justify-center" style={{ width: 18, height: 18, background: plan.recommended ? "var(--gold)" : "transparent", border: plan.recommended ? "none" : "1px solid var(--border-input)", borderRadius: 3 }}>
+                  <span className="inline-flex items-center justify-center" style={{ width: 18, height: 18, background: plan.recommended ? "var(--gold)" : "transparent", boxShadow: plan.recommended ? "none" : "inset 0 0 0 1.5px var(--border-input)", borderRadius: "var(--r-xs)" }}>
                     {plan.recommended && <Check size={12} color="white" />}
                   </span>
                 </button>
@@ -186,7 +186,7 @@ export default function SiteConfigPanel() {
       {/* Bouton sauvegarder */}
       <div className="flex justify-end">
         <button onClick={handleSave} disabled={saving} className="btn-primary inline-flex items-center gap-2">
-          <span>{saving ? "ENREGISTREMENT…" : "◈ ENREGISTRER LA CONFIGURATION"}</span>
+          <span>{saving ? "ENREGISTREMENT EN COURS" : "ENREGISTRER LA CONFIGURATION"}</span>
         </button>
       </div>
     </div>
@@ -196,7 +196,7 @@ export default function SiteConfigPanel() {
 function Section({ icon, title, subtitle, children }) {
   return (
     <div className="rv-card p-6">
-      <div className="flex items-start gap-3 mb-5 pb-4" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+      <div className="flex items-start gap-3 mb-5 pb-4" style={{ borderBottom: "1px solid var(--separator)" }}>
         <span style={{ color: "var(--gold-dark)" }}>{icon}</span>
         <div>
           <div className="font-display text-[14px]" style={{ color: "var(--text-primary)" }}>{title}</div>

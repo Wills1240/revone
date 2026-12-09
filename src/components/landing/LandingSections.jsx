@@ -9,9 +9,9 @@ import {
 import Reveal, { Section, SectionHeading } from "./Reveal";
 import { BrandOutline, BrandSymbol, Diamond } from "./BrandMark";
 
-const iconBox = { background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", color: "var(--gold-dark)", borderRadius: 10 };
+const iconBox = { background: "var(--gold-subtle)", color: "var(--gold-dark)" };
 
-// ─── Le problème et la solution ──────────────────────────────────────────────
+// Le problème et la solution
 const WITHOUT = [
   "Le fichier circule en copie intégrale, transférable à l'infini.",
   "Vous ignorez qui l'a ouvert, où, quand et sur quel appareil.",
@@ -36,10 +36,10 @@ export function ProblemSolution() {
         lead="Contrats, data rooms, dossiers du personnel, comptes avant publication : une fois envoyés par e-mail ou messagerie, vos fichiers se copient, se transfèrent et s'impriment hors de votre vue. Le jour d'une fuite, il ne reste ni trace ni preuve."
       />
       <div className="mt-12 md:mt-16 grid gap-5 lg:grid-cols-2">
-        <Reveal x={-18} className="rv-card p-6 md:p-8" style={{ borderRadius: 12 }}>
+        <Reveal x={-18} className="rv-card p-6 md:p-8">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-display text-[13px] uppercase tracking-[0.14em]" style={{ color: "var(--crimson)" }}>Sans REVONE</h3>
-            <span className="font-display text-[10px] uppercase tracking-[0.12em] px-2 py-1" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: 999 }}>Aucune trace</span>
+            <span className="font-display text-[10px] uppercase tracking-[0.12em] px-2 py-1" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-pill)" }}>Aucune trace</span>
           </div>
           <ul className="mt-6 space-y-4">
             {WITHOUT.map((t) => (
@@ -52,12 +52,12 @@ export function ProblemSolution() {
             ))}
           </ul>
         </Reveal>
-        <Reveal x={18} delay={0.08} className="relative overflow-hidden p-6 md:p-8"
-          style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-strong)", borderRadius: 12, boxShadow: "var(--shadow-md)" }}>
+        <Reveal x={18} delay={0.08} className="rv-card relative overflow-hidden p-6 md:p-8"
+          style={{ boxShadow: "var(--shadow-card-hover)" }}>
           <BrandOutline className="absolute -right-16 -bottom-16 w-64 h-64 opacity-60 pointer-events-none" />
           <div className="relative flex items-center justify-between gap-3">
-            <h3 className="font-display text-[13px] uppercase tracking-[0.14em]" style={{ color: "var(--gold-dark)" }}>Avec REVONE◈</h3>
-            <span className="font-display text-[10px] uppercase tracking-[0.12em] px-2 py-1" style={{ color: "var(--emerald)", background: "var(--emerald-bg)", borderRadius: 999 }}>Tracé et prouvé</span>
+            <h3 className="font-display text-[13px] uppercase tracking-[0.14em]" style={{ color: "var(--gold-dark)" }}>Avec REVONE</h3>
+            <span className="font-display text-[10px] uppercase tracking-[0.12em] px-2 py-1" style={{ color: "var(--emerald)", background: "var(--emerald-bg)", borderRadius: "var(--r-pill)" }}>Tracé et prouvé</span>
           </div>
           <ul className="relative mt-6 space-y-4">
             {WITH.map((t) => (
@@ -75,7 +75,7 @@ export function ProblemSolution() {
   );
 }
 
-// ─── Comment ça marche ───────────────────────────────────────────────────────
+// Comment ça marche
 const STEPS = [
   {
     n: "01", icon: Upload, title: "Importer",
@@ -106,9 +106,9 @@ export function HowItWorks() {
         {STEPS.map((s, i) => {
           const Icon = s.icon;
           return (
-            <Reveal as="li" key={s.n} x={-16} delay={i * 0.1} className="relative rv-card p-6 md:p-7" style={{ borderRadius: 12, background: "var(--bg-elevated)" }}>
+            <Reveal as="li" key={s.n} x={-16} delay={i * 0.1} className="relative rv-card p-6 md:p-7">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center justify-center w-12 h-12" style={iconBox}><Icon size={20} aria-hidden /></span>
+                <span className="rv-icon-tile rounded-rv-md w-12 h-12" style={iconBox}><Icon size={20} aria-hidden /></span>
                 <span aria-hidden="true" className="font-display text-[40px] leading-none" style={{ color: "var(--gold)", opacity: 0.35 }}>{s.n}</span>
               </div>
               <h3 className="mt-6 font-display text-[16px] uppercase" style={{ color: "var(--text-primary)" }}>
@@ -124,7 +124,7 @@ export function HowItWorks() {
   );
 }
 
-// ─── La preuve ───────────────────────────────────────────────────────────────
+// La preuve
 const PROOFS = [
   {
     icon: Link2, title: "Journal chaîné SHA-256",
@@ -165,8 +165,8 @@ export function ProofSection() {
           {PROOFS.map((p, i) => {
             const Icon = p.icon;
             return (
-              <Reveal key={p.title} x={16} delay={i * 0.07} className="rv-card p-6" style={{ borderRadius: 12, background: "var(--bg-elevated)" }}>
-                <span className="inline-flex items-center justify-center w-11 h-11" style={iconBox}><Icon size={19} aria-hidden /></span>
+              <Reveal key={p.title} x={16} delay={i * 0.07} className="rv-card p-6">
+                <span className="rv-icon-tile w-11 h-11" style={iconBox}><Icon size={19} aria-hidden /></span>
                 <h3 className="mt-5 font-display text-[14px] uppercase" style={{ color: "var(--text-primary)" }}>{p.title}</h3>
                 <p className="mt-2.5 font-body text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{p.text}</p>
               </Reveal>
@@ -193,7 +193,7 @@ function ChainVisual() {
               <Link2 size={12} style={{ color: "var(--gold-dark)" }} />
             </div>
           )}
-          <div className="p-4 sm:p-5" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 10, boxShadow: "var(--shadow-sm)" }}>
+          <div className="rv-card p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <span className="font-display text-[11px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>Événement {b.seq}</span>
               <span className="font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>{b.event}</span>
@@ -201,11 +201,11 @@ function ChainVisual() {
             <div className="mt-3 grid grid-cols-2 gap-3 font-display text-[11px]">
               <div>
                 <div className="text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>Précédent</div>
-                <div className="mt-1 px-2 py-1 inline-block" style={{ color: i > 0 ? "var(--gold-dark)" : "var(--text-secondary)", background: i > 0 ? "var(--gold-subtle)" : "transparent", borderRadius: 3 }}>{b.prev}</div>
+                <div className="mt-1 px-2 py-1 inline-block" style={{ color: i > 0 ? "var(--gold-dark)" : "var(--text-secondary)", background: i > 0 ? "var(--gold-subtle)" : "transparent", borderRadius: "var(--r-xs)" }}>{b.prev}</div>
               </div>
               <div>
                 <div className="text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>Empreinte</div>
-                <div className="mt-1 px-2 py-1 inline-block" style={{ color: "var(--gold-dark)", background: "var(--gold-subtle)", borderRadius: 3 }}>{b.hash}</div>
+                <div className="mt-1 px-2 py-1 inline-block" style={{ color: "var(--gold-dark)", background: "var(--gold-subtle)", borderRadius: "var(--r-xs)" }}>{b.hash}</div>
               </div>
             </div>
           </div>
@@ -216,7 +216,7 @@ function ChainVisual() {
           <span className="w-px h-full" style={{ borderLeft: "1px dashed var(--border-strong)" }} />
           <Anchor size={12} style={{ color: "var(--gold-dark)" }} />
         </div>
-        <div className="flex items-center gap-4 p-4 sm:p-5" style={{ background: "var(--gold-subtle)", border: "1px dashed var(--border-strong)", borderRadius: 10 }}>
+        <div className="flex items-center gap-4 p-4 sm:p-5" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-lg)" }}>
           <BrandSymbol size={30} />
           <div className="min-w-0">
             <div className="font-display text-[11px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>Ancrage externe</div>
@@ -228,7 +228,7 @@ function ChainVisual() {
   );
 }
 
-// ─── Cas d'usage ─────────────────────────────────────────────────────────────
+// Cas d'usage
 const USES = [
   {
     icon: Scale, title: "Juridique", who: "Cabinets d'avocats, directions juridiques",
@@ -265,14 +265,14 @@ export function UseCases() {
         {USES.map((u, i) => {
           const Icon = u.icon;
           return (
-            <Reveal key={u.title} x={-14} delay={i * 0.08} className="rv-card p-6 flex flex-col" style={{ borderRadius: 12, background: "var(--bg-elevated)" }}>
-              <span className="inline-flex items-center justify-center w-11 h-11" style={iconBox}><Icon size={19} aria-hidden /></span>
+            <Reveal key={u.title} x={-14} delay={i * 0.08} className="rv-card p-6 flex flex-col">
+              <span className="rv-icon-tile w-11 h-11" style={iconBox}><Icon size={19} aria-hidden /></span>
               <h3 className="mt-5 font-display text-[15px] uppercase" style={{ color: "var(--text-primary)" }}>{u.title}</h3>
               <p className="mt-1 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{u.who}</p>
               <p className="mt-4 font-body text-[14px] leading-relaxed flex-1" style={{ color: "var(--text-secondary)" }}>{u.text}</p>
               <ul className="mt-5 flex flex-wrap gap-1.5" aria-label={`Exemples, ${u.title}`}>
                 {u.tags.map((t) => (
-                  <li key={t} className="px-2 py-1 font-display text-[10px] uppercase tracking-[0.08em]" style={{ color: "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>{t}</li>
+                  <li key={t} className="px-2 py-1 font-display text-[10px] uppercase tracking-[0.08em]" style={{ color: "var(--text-secondary)", background: "var(--bg-surface)", borderRadius: "var(--r-xs)" }}>{t}</li>
                 ))}
               </ul>
             </Reveal>
@@ -283,7 +283,7 @@ export function UseCases() {
   );
 }
 
-// ─── Sécurité ────────────────────────────────────────────────────────────────
+// Sécurité
 const MEASURES = [
   { icon: Lock, title: "Fichiers chiffrés", text: "Fichiers chiffrés au repos en AES-256-GCM, une clé par fichier ; échanges protégés par HTTPS." },
   { icon: ShieldCheck, title: "Session protégée", text: "Connexion par cookie HttpOnly, inaccessible aux scripts, avec protection contre la falsification de requêtes." },
@@ -312,8 +312,8 @@ export function SecuritySection() {
           {MEASURES.map((m, i) => {
             const Icon = m.icon;
             return (
-              <Reveal as="li" key={m.title} x={-16} delay={i * 0.06} className="flex gap-4 p-5" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 12 }}>
-                <span className="inline-flex items-center justify-center flex-shrink-0 w-10 h-10" style={iconBox}><Icon size={18} aria-hidden /></span>
+              <Reveal as="li" key={m.title} x={-16} delay={i * 0.06} className="rv-card flex gap-4 p-5">
+                <span className="rv-icon-tile w-10 h-10" style={iconBox}><Icon size={18} aria-hidden /></span>
                 <div>
                   <h3 className="font-display text-[13px] uppercase" style={{ color: "var(--text-primary)" }}>{m.title}</h3>
                   <p className="mt-1.5 font-body text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{m.text}</p>
@@ -323,10 +323,10 @@ export function SecuritySection() {
           })}
         </ul>
 
-        <Reveal x={16} delay={0.1} className="relative overflow-hidden p-6 md:p-9"
-          style={{ background: "var(--bg-card)", border: "1px solid var(--border-strong)", borderRadius: 14, boxShadow: "var(--shadow-md)" }}>
+        <Reveal x={16} delay={0.1} className="rv-card relative overflow-hidden p-6 md:p-9"
+          style={{ boxShadow: "var(--shadow-card-hover)" }}>
           <BrandOutline className="absolute -right-20 -top-20 w-72 h-72 opacity-50 pointer-events-none" />
-          <p className="relative label-tech" style={{ color: "var(--gold-dark)", fontSize: 11 }}>◈ Notre engagement</p>
+          <p className="relative label-tech" style={{ color: "var(--gold-dark)", fontSize: 11 }}>Notre engagement</p>
           <h3 className="relative mt-4 font-display leading-[1.2]" style={{ fontSize: "clamp(1.25rem, 2.2vw, 1.6rem)", color: "var(--text-primary)" }}>
             DISSUASION, TRAÇABILITÉ, PREUVE.
           </h3>
@@ -353,7 +353,7 @@ export function SecuritySection() {
   );
 }
 
-// ─── Offres (contenu modifiable depuis l'administration) ─────────────────────
+// Offres (contenu modifiable depuis l'administration)
 const DEFAULT_PLANS = [
   { name: "STARTER", classif: "Découverte", access: "20 liens par mois", lvl: "Protections essentielles", cost: "Gratuit", recommended: false },
   { name: "PRO", classif: "Confidentiel", access: "Liens illimités", lvl: "Toutes les protections", cost: "29 000 FCFA / mois", recommended: true },
@@ -383,15 +383,15 @@ export function PricingSection() {
         {list.map((p, i) => {
           const quote = /devis/i.test(String(p.cost || ""));
           return (
-            <Reveal key={`${p.name}-${i}`} x={-14} delay={i * 0.08} className="relative flex flex-col p-6 md:p-7"
-              style={{ background: p.recommended ? "var(--bg-card)" : "var(--bg-elevated)", border: `1px solid ${p.recommended ? "var(--border-strong)" : "var(--rv-border)"}`, borderRadius: 12, boxShadow: p.recommended ? "var(--shadow-md)" : "var(--shadow-sm)" }}>
+            <Reveal key={`${p.name}-${i}`} x={-14} delay={i * 0.08} className="rv-card relative flex flex-col p-6 md:p-7"
+              style={{ boxShadow: p.recommended ? "var(--shadow-card-hover)" : "var(--shadow-card)" }}>
               {p.recommended && (
-                <span className="absolute -top-3 left-6 px-3 py-1 font-display text-[10px] uppercase tracking-[0.14em]" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 999 }}>Recommandé</span>
+                <span className="absolute -top-3 left-6 px-3 py-1 font-display text-[10px] uppercase tracking-[0.14em]" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: "var(--r-pill)" }}>Recommandé</span>
               )}
               <h3 className="font-display text-[18px] uppercase" style={{ color: "var(--text-primary)" }}>{p.name}</h3>
               {p.classif && <p className="mt-1 label-tech">{p.classif}</p>}
               <div className="mt-6 font-display text-[22px]" style={{ color: "var(--gold-dark)" }}>{p.cost}</div>
-              <dl className="mt-6 space-y-3 flex-1 font-body text-[14px]" style={{ borderTop: "1px solid var(--rv-border)", paddingTop: 18 }}>
+              <dl className="mt-6 space-y-3 flex-1 font-body text-[14px]" style={{ borderTop: "1px solid var(--separator)", paddingTop: 18 }}>
                 <div className="flex justify-between gap-4"><dt style={{ color: "var(--text-muted)" }}>Accès</dt><dd className="text-right" style={{ color: "var(--text-primary)" }}>{p.access}</dd></div>
                 <div className="flex justify-between gap-4"><dt style={{ color: "var(--text-muted)" }}>Protection</dt><dd className="text-right" style={{ color: "var(--text-primary)" }}>{p.lvl}</dd></div>
               </dl>
@@ -412,12 +412,12 @@ export function PricingSection() {
   );
 }
 
-// ─── Appel à l'action ────────────────────────────────────────────────────────
+// Appel à l'action
 export function FinalCta() {
   return (
     <section aria-labelledby="cta-titre" className="px-5 md:px-10 py-16 md:py-24" style={{ background: "var(--bg-base)" }}>
       <Reveal className="relative overflow-hidden max-w-5xl mx-auto px-6 py-14 md:px-16 md:py-20 text-center"
-        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-strong)", borderRadius: 18, boxShadow: "var(--shadow-lg)" }}>
+        style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xl)", boxShadow: "var(--shadow-lg)" }}>
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(60% 70% at 50% 0%, var(--gold-glow), transparent 70%)" }} />
         <BrandOutline className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] opacity-40 pointer-events-none" />
         <div className="relative">

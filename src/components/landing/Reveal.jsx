@@ -30,7 +30,7 @@ export function SectionHeading({ id, eyebrow, title, lead, align = "left", class
   const centered = align === "center";
   return (
     <Reveal className={`${centered ? "mx-auto text-center" : ""} max-w-3xl ${className}`}>
-      <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>◈ {eyebrow}</p>
+      <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>{eyebrow}</p>
       <h2 id={id} className="font-display leading-[1.12]" style={{ fontSize: "clamp(1.55rem, 3.4vw, 2.6rem)", color: "var(--text-primary)" }}>
         {title}
       </h2>

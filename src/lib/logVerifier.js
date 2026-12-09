@@ -2,16 +2,16 @@
  * Vérification de l'intégrité de la chaîne de hash des TrackingEvents.
  *
  * Chaque événement contient:
- *   prev_hash      — hash de l'événement précédent (ou "GENESIS" pour le premier)
- *   event_hash     — SHA-256(prev_hash | chain_seq | event_type | link_id | server_timestamp)
- *   chain_seq      — numéro de séquence (1, 2, 3, …)
- *   server_timestamp — horodatage serveur (ISO 8601)
+ *   prev_hash        : hash de l'événement précédent (ou "GENESIS" pour le premier)
+ *   event_hash       : SHA-256(prev_hash | chain_seq | event_type | link_id | server_timestamp)
+ *   chain_seq        : numéro de séquence (1, 2, 3, etc.)
+ *   server_timestamp : horodatage serveur (ISO 8601)
  *
  * La vérification détecte:
- *   — Événements modifiés a posteriori (hash recalculé ≠ hash stocké)
- *   — Chaîne brisée (prev_hash ≠ event_hash du précédent)
- *   — Séquence manquante (saut dans chain_seq)
- *   — Événements antérieurs au chaînage (pre-hardening, non vérifiables)
+ *   - Événements modifiés a posteriori (hash recalculé différent du hash stocké)
+ *   - Chaîne brisée (prev_hash différent de l'event_hash du précédent)
+ *   - Séquence manquante (saut dans chain_seq)
+ *   - Événements antérieurs au chaînage (pre-hardening, non vérifiables)
  *
  * Usage:
  *   const verification = await verifyEventChain(events);
@@ -73,7 +73,7 @@ export async function verifyEventChain(events) {
         id: event.id,
         status: "tampered",
         chain_seq: event.chain_seq,
-        message: "Hash recalculé ≠ hash stocké — contenu potentiellement modifié",
+        message: "Hash recalculé différent du hash stocké : contenu potentiellement modifié",
       });
       expectedPrevHash = event.event_hash;
       expectedSeq = event.chain_seq + 1;
@@ -87,7 +87,7 @@ export async function verifyEventChain(events) {
         id: event.id,
         status: "broken_chain",
         chain_seq: event.chain_seq,
-        message: "prev_hash ≠ hash attendu — chaîne brisée (événement manquant ou inséré)",
+        message: "prev_hash différent du hash attendu : chaîne brisée (événement manquant ou inséré)",
         expected_prev: expectedPrevHash,
         actual_prev: event.prev_hash,
       });
@@ -113,13 +113,13 @@ export async function verifyEventChain(events) {
 
 export function formatVerificationReport(verification) {
   const lines = [];
-  lines.push("═══════════════════════════════════════════════");
-  lines.push("  RAPPORT D'INTÉGRITÉ — CHAÎNE CRYPTOGRAPHIQUE");
-  lines.push("═══════════════════════════════════════════════");
+  lines.push("===============================================");
+  lines.push("  RAPPORT D'INTÉGRITÉ DE LA CHAÎNE CRYPTOGRAPHIQUE");
+  lines.push("===============================================");
   lines.push("");
   lines.push(`Total d'événements : ${verification.total}`);
   lines.push(`Vérifiés           : ${verification.verified}`);
-  lines.push(`Intégrité          : ${verification.integrity ? "✓ INTACTE" : "✗ COMPROMISE"}`);
+  lines.push(`Intégrité          : ${verification.integrity ? "INTACTE" : "COMPROMISE"}`);
   lines.push(`Modifiés (tampered): ${verification.tampered}`);
   lines.push(`Chaîne brisée      : ${verification.broken_chain}`);
   lines.push(`Séquence manquante : ${verification.missing_sequence}`);
@@ -127,7 +127,7 @@ export function formatVerificationReport(verification) {
   lines.push("");
 
   if (!verification.integrity && verification.details.length > 0) {
-    lines.push("── ANOMALIES DÉTECTÉES ──");
+    lines.push("ANOMALIES DÉTECTÉES");
     for (const d of verification.details.filter(
       (x) => x.status !== "pre-hardening"
     )) {

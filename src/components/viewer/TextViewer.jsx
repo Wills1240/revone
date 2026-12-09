@@ -41,12 +41,12 @@ export default function TextViewer({ fileUrl, ext }) {
   }, [fileUrl]);
 
   if (state.loading) return (
-    <div className="flex items-center justify-center" style={{ height: "calc(100vh - 112px)", background: "var(--viewer-paper)" }} role="status" aria-label="Chargement du document">
+    <div className="flex items-center justify-center" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: "var(--viewer-paper)" }} role="status" aria-label="Chargement du document">
       <Loader2 size={24} className="animate-spin" style={{ color: "var(--gold)" }} aria-hidden />
     </div>
   );
   if (state.error) return (
-    <div className="flex flex-col items-center justify-center gap-3 p-6 text-center" style={{ height: "calc(100vh - 112px)", background: "var(--viewer-paper)", color: "#5A5650" }} role="alert">
+    <div className="flex flex-col items-center justify-center gap-3 p-6 text-center" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: "var(--viewer-paper)", color: "#5A5650" }} role="alert">
       <AlertTriangle size={24} style={{ color: "#B03224" }} aria-hidden />
       <p className="font-body text-[14px]">{state.error}</p>
     </div>
@@ -54,9 +54,9 @@ export default function TextViewer({ fileUrl, ext }) {
 
   const code = CODE_EXT.includes(ext);
   return (
-    <div className="w-full overflow-auto" style={{ height: "calc(100vh - 112px)", background: code ? "#141414" : "#FFFFFF" }}>
+    <div className="w-full overflow-auto" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: code ? "#141414" : "#FFFFFF" }}>
       {state.truncated && (
-        <div className="px-6 py-2 font-display text-[10px] uppercase tracking-[0.15em]" style={{ background: "#F2EDE1", color: "#7D6420", borderBottom: "1px solid #E6DCC3" }}>
+        <div className="px-6 py-2 font-display text-[10px] uppercase tracking-[0.15em]" style={{ background: "#F2EDE1", color: "#7D6420", borderBottom: "1px solid rgba(125, 100, 32, 0.12)" }}>
           Aperçu des 2 premiers Mo du document
         </div>
       )}

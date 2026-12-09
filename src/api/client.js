@@ -128,6 +128,9 @@ const auth = {
     markSession(true); return r;
   },
   register: (payload) => request('POST', '/api/auth/register', { body: payload, expectSession: false }),
+  providers: () => request('GET', '/api/auth/providers', { expectSession: false }),
+  async googlePending() { return (await request('GET', '/api/auth/google/pending', { expectSession: false })).pending; },
+  async googleComplete(payload) { const r = await request('POST', '/api/auth/google/complete', { body: payload, expectSession: false }); markSession(true); return r; },
   async verifyOtp({ email, otpCode }) {
     const r = await request('POST', '/api/auth/verify-otp', { body: { email, otp_code: otpCode }, expectSession: false });
     markSession(true); return r;
@@ -206,7 +209,11 @@ const collaborators = {
   resend: (id) => request('POST', `/api/collaborators/${id}/resend`),
   byToken: (token) => request('GET', `/api/collaborators/by-token/${token}`),
 };
-const files = { ensureFingerprint: (id, sequence, map) => request('POST', `/api/files/${id}/fingerprint`, { body: { sequence, map } }) };
+const files = {
+  ensureFingerprint: (id, sequence, map) => request('POST', `/api/files/${id}/fingerprint`, { body: { sequence, map } }),
+  // Accès personnel au lecteur sécurisé : renvoie { token, path }
+  open: (id) => request('POST', `/api/files/${id}/open`),
+};
 
 // Lecteur sécurisé (sans compte)
 const viewer = {

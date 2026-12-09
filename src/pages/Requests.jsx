@@ -50,9 +50,9 @@ async function fetchRequests() {
 // Code généré à l'approbation : affiché une seule fois, puis jamais plus (il est haché côté serveur)
 function ApproveDialog({ open, request, code, emailed, onClose }) {
   return (
-    <Dialog open={open} onClose={onClose} eyebrow="◈ DEMANDE APPROUVÉE" title="CODE D'AUTORISATION" size="sm"
+    <Dialog open={open} onClose={onClose} eyebrow="DEMANDE APPROUVÉE" title="CODE D'AUTORISATION" size="sm"
       footer={<button type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>TERMINER</span></button>}>
-      <div className="p-4 text-center" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 4 }}>
+      <div className="p-4 text-center" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
         <div className="label-tech mb-2">Code généré, affiché une seule fois</div>
         <div className="font-display text-[24px] break-all" style={{ color: "var(--text-primary)", letterSpacing: "0.32em" }}>{code}</div>
         <div className="mt-3 flex justify-center">
@@ -60,7 +60,7 @@ function ApproveDialog({ open, request, code, emailed, onClose }) {
         </div>
       </div>
 
-      <dl className="mt-4 p-3 space-y-1 font-body text-[13px]" style={{ background: "var(--bg-base)", border: "1px solid var(--rv-border)", borderRadius: 4, color: "var(--text-secondary)" }}>
+      <dl className="rv-inset mt-4 p-3 space-y-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
         <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>Pour : </dt><dd className="inline">{who(request)}</dd></div>
         <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>E-mail : </dt><dd className="inline break-all">{request?.requester_email}</dd></div>
         <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>Objet : </dt><dd className="inline">{typeOf(request || {}).label.toLowerCase()}</dd></div>
@@ -160,7 +160,7 @@ export default function Requests() {
     setItems((p) => p.filter((r) => !ids.has(r.id)));
     setActing(null);
     if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
-    else toast.success(single ? "◈ Demande supprimée" : `◈ ${plural(done.length, "demande supprimée", "demandes supprimées")}`);
+    else toast.success(single ? "Demande supprimée" : plural(done.length, "demande supprimée", "demandes supprimées"));
   }
 
   if (loading) return <PageSkeleton stats={0} rows={6} label="Chargement des demandes d'accès" />;
@@ -197,7 +197,7 @@ export default function Requests() {
     <div className="space-y-6">
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
-          <p className="label-tech mb-2">◈ FLUX DE DEMANDES D'ACCÈS</p>
+          <p className="label-tech mb-2">FLUX DE DEMANDES D'ACCÈS</p>
           <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>DEMANDES D'ACCÈS</h1>
           <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
             Approuvez une demande pour émettre un code à usage limité, envoyé au demandeur ; rejetez-la pour refuser l'accès.
@@ -236,7 +236,7 @@ function RequestRow({ r, doc, canApprove, acting, onApprove, onReject, onDelete 
   const busy = acting !== null;
   const mine = acting?.id === r.id;
   return (
-    <li className="p-4 md:p-5" style={{ borderBottom: "1px solid var(--rv-border)", borderLeft: `3px solid ${st.color}` }}>
+    <li className="p-4 md:p-5" style={{ borderBottom: "1px solid var(--separator)" }}>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1.5">

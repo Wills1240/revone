@@ -1,6 +1,6 @@
 // Vocabulaire commun de l'espace équipe : statut d'une invitation et permissions accordées à un associé.
 import { Ban, Check, CheckCircle2, Clock, Fingerprint, Hourglass, Shield, X, XCircle } from "lucide-react";
-import StatusChip, { toneBorder } from "./StatusChip";
+import StatusChip from "./StatusChip";
 
 export const INVITE_TTL_DAYS = 14; // une invitation non acceptée expire au bout de 14 jours (règle du serveur)
 const DAY = 86400000;
@@ -55,7 +55,7 @@ export function PermissionList({ permissions, compact = false, className = "" })
         return (
           <li key={p.key} title={`${p.label} : ${on ? "autorisé" : "non autorisé"}`}
             className="inline-flex items-center gap-1.5 px-2 py-1 font-body text-[12px] whitespace-nowrap"
-            style={{ borderRadius: 3, background: on ? "var(--emerald-bg)" : "var(--bg-input)", border: `1px solid ${on ? toneBorder("emerald") : "var(--rv-border)"}`, color: on ? "var(--text-primary)" : "var(--text-muted)" }}>
+            style={{ borderRadius: "var(--r-pill)", background: on ? "var(--emerald-bg)" : "var(--bg-surface)", color: on ? "var(--text-primary)" : "var(--text-muted)" }}>
             <Icon size={12} aria-hidden style={{ color: on ? "var(--emerald)" : "var(--text-muted)" }} />
             <span>{compact ? p.short : p.label}</span>
             <span className="sr-only">{on ? " : autorisé" : " : non autorisé"}</span>

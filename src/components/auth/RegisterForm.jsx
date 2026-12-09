@@ -76,8 +76,8 @@ export default function RegisterForm({ data, onChange, onSubmit, loading, server
           {serverError.message}
           {serverError.code === "already_exists" && (
             <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-              <Link to={`/login?email=${encodeURIComponent(data.email.trim())}`} className="font-display text-[11px] uppercase tracking-[0.08em] underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Se connecter</Link>
-              <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.08em] underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Mot de passe oublié</Link>
+              <Link to={`/login?email=${encodeURIComponent(data.email.trim())}`} className="font-medium underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Se connecter</Link>
+              <Link to="/forgot-password" className="font-medium underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Mot de passe oublié</Link>
             </span>
           )}
         </FormAlert>

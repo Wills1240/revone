@@ -11,7 +11,7 @@ export default function CollaboratorDetails({ file, collaborators, onClose }) {
   const selected = fileCollaborators.find((c) => c.id === selectedId) || null;
 
   return (
-    <Dialog onClose={onClose} eyebrow="◈ ASSOCIÉS DU DOCUMENT" title={selected ? collabName(selected) : file.display_name}>
+    <Dialog onClose={onClose} eyebrow="ASSOCIÉS DU DOCUMENT" title={selected ? collabName(selected) : file.display_name}>
       {selected ? (
         <CollaboratorCard collab={selected} onBack={() => setSelectedId(null)} />
       ) : fileCollaborators.length === 0 ? (
@@ -23,7 +23,7 @@ export default function CollaboratorDetails({ file, collaborators, onClose }) {
       ) : (
         <div className="space-y-2">
           <p className="label-tech mb-3">
-            {fileCollaborators.length} associé{fileCollaborators.length > 1 ? "s" : ""} · sélectionnez une fiche pour le détail
+            {fileCollaborators.length} associé{fileCollaborators.length > 1 ? "s" : ""}, sélectionnez une fiche pour le détail
           </p>
           <ul className="space-y-2">
             {fileCollaborators.map((c) => {
@@ -31,10 +31,10 @@ export default function CollaboratorDetails({ file, collaborators, onClose }) {
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setSelectedId(c.id)}
-                    className="w-full flex items-center gap-3 p-3 text-left transition-colors hover:bg-[var(--bg-hover)]"
-                    style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+                    className="w-full flex items-center gap-3 p-3 text-left transition-colors bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]"
+                    style={{ borderRadius: "var(--r-md)" }}>
                     <span className="flex items-center justify-center flex-shrink-0 font-display text-[14px]" aria-hidden
-                      style={{ width: 36, height: 36, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 18, color: "var(--gold-dark)" }}>
+                      style={{ width: 36, height: 36, background: "var(--gold-subtle)", borderRadius: 18, color: "var(--gold-dark)" }}>
                       {name[0]?.toUpperCase() || "?"}
                     </span>
                     <span className="flex-1 min-w-0 block">
@@ -67,7 +67,7 @@ function CollaboratorCard({ collab, onBack }) {
 
       <div className="text-center py-1">
         <div className="inline-flex items-center justify-center mb-3 font-display text-[22px]" aria-hidden
-          style={{ width: 60, height: 60, background: "var(--gold-subtle)", border: "2px solid var(--gold)", borderRadius: 30, color: "var(--gold-dark)" }}>
+          style={{ width: 60, height: 60, background: "var(--gold-subtle)", borderRadius: 30, color: "var(--gold-dark)" }}>
           {name[0]?.toUpperCase() || "?"}
         </div>
         <div className="font-display text-[16px] break-words" style={{ color: "var(--text-primary)" }}>{name}</div>
@@ -85,14 +85,14 @@ function CollaboratorCard({ collab, onBack }) {
         {!collab.invited_at && collab.created_date && <DetailRow icon={Clock} label="Créée le" value={formatDateTime(collab.created_date)} />}
       </dl>
 
-      <div className="pt-3" style={{ borderTop: "1px solid var(--rv-border)" }}>
-        <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>◈ Permissions attribuées</div>
+      <div className="pt-3" style={{ borderTop: "1px solid var(--separator)" }}>
+        <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>Permissions attribuées</div>
         <ul className="space-y-2">
           {PERMISSIONS.map((p) => {
             const granted = !!collab.permissions?.[p.key];
             return (
               <li key={p.key} className="flex items-start gap-2.5 p-2.5"
-                style={{ background: granted ? "var(--emerald-bg)" : "var(--bg-input)", border: `1px solid ${granted ? "color-mix(in srgb, var(--emerald) 38%, transparent)" : "var(--rv-border)"}`, borderRadius: 3 }}>
+                style={{ background: granted ? "var(--emerald-bg)" : "var(--bg-surface)", borderRadius: "var(--r-md)" }}>
                 <p.icon size={14} aria-hidden style={{ color: granted ? "var(--emerald)" : "var(--text-muted)", marginTop: 2, flexShrink: 0 }} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{p.label}</span>
@@ -112,7 +112,7 @@ function CollaboratorCard({ collab, onBack }) {
 
 function DetailRow({ icon: Icon, label, value, subValue }) {
   return (
-    <div className="flex items-start gap-3 p-3" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+    <div className="rv-inset flex items-start gap-3 p-3">
       <Icon size={14} aria-hidden style={{ color: "var(--gold-dark)", marginTop: 2, flexShrink: 0 }} />
       <div className="flex-1 min-w-0">
         <dt className="label-tech mb-1">{label}</dt>

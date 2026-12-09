@@ -60,13 +60,12 @@ export default function Login() {
     }
   }
 
-  // ─── E-mail non vérifié : le serveur vient d'envoyer un nouveau code ─────────
+  // E-mail non vérifié : le serveur vient d'envoyer un nouveau code
   if (verifyEmail) {
     return (
       <AuthLayout
         contentKey="verify"
-        eyebrow="◈ Vérification de l'e-mail"
-        title="CONFIRMEZ VOTRE ADRESSE"
+        title="Confirmez votre adresse"
         subtitle="Votre adresse e-mail n'est pas encore vérifiée. Nous venons de vous envoyer un nouveau code : saisissez-le pour activer votre compte et vous connecter."
       >
         <OtpVerification
@@ -79,14 +78,13 @@ export default function Login() {
     );
   }
 
-  // ─── Double authentification ─────────────────────────────────────────────────
+  // Double authentification
   if (mfaToken) {
     return (
       <AuthLayout
         contentKey="mfa"
         icon={ShieldCheck}
-        eyebrow="◈ Double authentification"
-        title="CODE DE VÉRIFICATION"
+        title="Double authentification"
         subtitle={backupMode ? "Saisissez l'un de vos codes de secours. Chaque code ne peut servir qu'une fois." : "Saisissez le code à 6 chiffres affiché dans votre application d'authentification."}
       >
         <form onSubmit={onSubmit} noValidate className="space-y-5">
@@ -103,16 +101,16 @@ export default function Login() {
             autoCapitalize={backupMode ? "characters" : "none"}
             spellCheck={false}
             maxLength={backupMode ? 20 : 6}
-            className="[&_input]:text-center [&_input]:font-display [&_input]:text-[20px] [&_input]:tracking-[0.3em]"
+            className="[&_input]:text-center [&_input]:text-[20px] [&_input]:font-medium [&_input]:tabular-nums [&_input]:tracking-[0.3em]"
           />
           {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
           <SubmitButton loading={loading} loadingLabel="Vérification" icon={ArrowRight} disabled={loading || !mfaCode.trim()}>Valider</SubmitButton>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button type="button" onClick={resetMfa} className="inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.1em] hover:underline underline-offset-4" style={{ color: "var(--text-secondary)" }}>
-              <ArrowLeft size={13} aria-hidden /> Changer de compte
+            <button type="button" onClick={resetMfa} className="auth-action" style={{ color: "var(--text-secondary)" }}>
+              <ArrowLeft size={14} aria-hidden /> Changer de compte
             </button>
-            <button type="button" onClick={() => { setBackupMode((b) => !b); setMfaCode(""); setError(null); }} className="inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.1em] hover:underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>
-              <KeyRound size={13} aria-hidden /> {backupMode ? "Utiliser l'application" : "Utiliser un code de secours"}
+            <button type="button" onClick={() => { setBackupMode((b) => !b); setMfaCode(""); setError(null); }} className="auth-action" style={{ color: "var(--gold-dark)" }}>
+              <KeyRound size={14} aria-hidden /> {backupMode ? "Utiliser l'application" : "Utiliser un code de secours"}
             </button>
           </div>
         </form>
@@ -120,13 +118,12 @@ export default function Login() {
     );
   }
 
-  // ─── Identifiants ────────────────────────────────────────────────────────────
+  // Identifiants
   return (
     <AuthLayout
       contentKey="credentials"
-      eyebrow="◈ Accès sécurisé"
-      title="CONNEXION"
-      subtitle="Retrouvez votre espace de contrôle : documents protégés, journal de consultation et alertes."
+      title="Connexion"
+      subtitle="Retrouvez vos documents protégés, leur journal de consultation et vos alertes."
       footer={<>Pas encore de compte ? <Link to="/register" className={goldLink} style={{ color: "var(--gold-dark)" }}>Créer un compte</Link></>}
     >
       {welcome && (
@@ -143,7 +140,7 @@ export default function Login() {
           autoFocus={!!prefillEmail}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          aside={<Link to="/forgot-password" className="font-body text-[13px] underline-offset-4 hover:underline" style={{ color: "var(--gold-dark)" }}>Mot de passe oublié ?</Link>}
+          aside={<Link to="/forgot-password" className="text-[13px] font-medium underline-offset-4 hover:underline" style={{ color: "var(--gold-dark)" }}>Mot de passe oublié ?</Link>}
         />
         {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
         <SubmitButton loading={loading} loadingLabel="Connexion en cours" icon={ArrowRight}>Se connecter</SubmitButton>

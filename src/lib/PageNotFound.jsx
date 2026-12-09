@@ -16,10 +16,10 @@ export default function PageNotFound() {
         <div className="w-full text-center">
           <BrandSymbol size={48} className="mx-auto" />
           <p className="mt-8 font-display leading-none" style={{ fontSize: 'clamp(3.5rem, 14vw, 6rem)', color: 'var(--gold-dark)' }} aria-hidden="true">404</p>
-          <p className="mt-6 label-tech" style={{ color: 'var(--gold-dark)', fontSize: 11 }}>◈ Erreur 404</p>
+          <p className="mt-6 label-tech" style={{ color: 'var(--gold-dark)', fontSize: 11 }}>Erreur 404</p>
           <h1 className="mt-3 font-display text-[22px] md:text-[26px]" style={{ color: 'var(--text-primary)' }}>PAGE INTROUVABLE</h1>
           <p className="mt-4 font-body text-[15px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            L'adresse <span className="font-display text-[13px] break-all px-1.5 py-0.5" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--rv-border)', borderRadius: 4, color: 'var(--text-primary)' }}>{pathname}</span> ne correspond à aucune page. Elle a peut-être été déplacée, ou le lien est incomplet.
+            L'adresse <span className="font-display text-[13px] break-all px-1.5 py-0.5" style={{ background: 'var(--bg-elevated)', borderRadius: 'var(--r-xs)', color: 'var(--text-primary)' }}>{pathname}</span> ne correspond à aucune page. Elle a peut-être été déplacée, ou le lien est incomplet.
           </p>
           <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/" className="btn-primary inline-flex items-center justify-center gap-2">

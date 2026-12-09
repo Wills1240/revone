@@ -3,7 +3,7 @@ import { Loader2, FileWarning } from "lucide-react";
 
 // Affiche Word (.docx), Excel (.xlsx/.xls/.ods) et PowerPoint (.pptx) DIRECTEMENT dans le lecteur, sans service externe.
 // Le contenu est rendu dans une iframe « sandbox » sans script : un document piégé ne peut rien exécuter.
-const H = "calc(100vh - 112px)";
+const H = "calc(100vh / var(--rv-zoom, 1) - 112px)";
 const FRAME_CSS = `
   body{font-family:Calibri,Arial,sans-serif;color:#1a1a1a;margin:0;padding:32px 48px;line-height:1.55;user-select:none;-webkit-user-select:none}
   img{max-width:100%;height:auto} table{border-collapse:collapse;margin:12px 0} td,th{border:1px solid #cfcfcf;padding:4px 8px;font-size:13px;vertical-align:top}

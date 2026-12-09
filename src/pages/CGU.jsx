@@ -6,23 +6,23 @@ export default function CGU() {
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
       {/* Header */}
-      <header className="sticky top-0 z-10 px-6 py-4 flex items-center justify-between"
-        style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--rv-border)" }}>
-        <Logo size={22} to="/" />
-        <Link to="/register" className="inline-flex items-center gap-2 font-display text-[11px] uppercase tracking-[0.15em]"
-          style={{ color: "var(--text-muted)" }}>
-          <ArrowLeft size={13} /> RETOUR
-        </Link>
+      <header className="sticky top-0 z-10" style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--separator)" }}>
+        <div className="max-w-3xl mx-auto h-16 px-6 flex items-center justify-between gap-4">
+          <Link to="/register" className="rv-back">
+            <ArrowLeft size={16} aria-hidden /> Retour
+          </Link>
+          <Logo size={22} to="/" />
+        </div>
       </header>
 
       <div className="max-w-3xl mx-auto px-6 py-12">
         {/* Titre */}
         <div className="mb-10 text-center">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-5"
-            style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)" }}>
+            style={{ background: "var(--gold-subtle)" }}>
             <FileText size={24} style={{ color: "var(--gold-dark)" }} />
           </div>
-          <div className="label-tech mb-3" style={{ color: "var(--text-muted)" }}>◈ DOCUMENT OFFICIEL</div>
+          <div className="label-tech mb-3" style={{ color: "var(--text-muted)" }}>DOCUMENT OFFICIEL</div>
           <h1 className="font-display text-[28px]" style={{ color: "var(--text-primary)" }}>
             CONDITIONS GÉNÉRALES D'UTILISATION
           </h1>
@@ -160,9 +160,9 @@ export default function CGU() {
 
         </div>
 
-        <div className="mt-12 pt-8 text-center" style={{ borderTop: "1px solid var(--rv-border)" }}>
+        <div className="mt-12 pt-8 text-center" style={{ borderTop: "1px solid var(--separator)" }}>
           <div className="flex justify-center mb-4"><Shield size={20} style={{ color: "var(--gold-dark)" }} /></div>
-          <p className="font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }}>◈ REVONE : PROTECTION DOCUMENTAIRE PROFESSIONNELLE</p>
+          <p className="font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }}>REVONE : PROTECTION DOCUMENTAIRE PROFESSIONNELLE</p>
           <div className="mt-4">
             <Link to="/privacy" className="font-display text-[11px] uppercase tracking-[0.15em] underline" style={{ color: "var(--gold-dark)" }}>
               Voir la Politique de Confidentialité
@@ -178,7 +178,7 @@ function Section({ title, children }) {
   return (
     <div>
       <h2 className="font-display text-[15px] uppercase tracking-[0.08em] mb-3 pb-2"
-        style={{ color: "var(--text-primary)", borderBottom: "1px solid var(--rv-border)" }}>
+        style={{ color: "var(--text-primary)", borderBottom: "1px solid var(--separator)" }}>
         {title}
       </h2>
       <div className="space-y-2">{children}</div>
@@ -189,7 +189,7 @@ function Section({ title, children }) {
 function Li({ children }) {
   return (
     <li className="flex items-start gap-2">
-      <span className="mt-1.5 flex-shrink-0" style={{ width: 4, height: 4, borderRadius: 2, background: "var(--gold)", display: "inline-block" }} />
+      <span className="mt-1.5 flex-shrink-0" style={{ width: 4, height: 4, borderRadius: "50%", background: "var(--gold)", display: "inline-block" }} />
       <span>{children}</span>
     </li>
   );

@@ -62,8 +62,8 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); verify(); }} noValidate>
-      <div className="flex items-center gap-3 p-3.5 mb-6" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 8 }}>
-        <span className="inline-flex items-center justify-center flex-shrink-0 w-9 h-9" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: 8 }}>
+      <div className="flex items-center gap-3 p-3.5 mb-6" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-md)" }}>
+        <span className="rv-icon-tile w-9 h-9" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
           <MailCheck size={17} aria-hidden />
         </span>
         <div className="min-w-0">
@@ -72,7 +72,7 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
         </div>
       </div>
 
-      <label htmlFor="otp-code" className="label-tech block mb-3" style={{ fontSize: 11, color: "var(--text-secondary)" }}>Code à 6 chiffres</label>
+      <label htmlFor="otp-code" className="auth-label block mb-3">Code à 6 chiffres</label>
       <InputOTP
         id="otp-code"
         maxLength={6}
@@ -91,8 +91,8 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
         <InputOTPGroup className="gap-2 sm:gap-2.5">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <InputOTPSlot key={i} index={i}
-              className="h-12 w-11 sm:h-14 sm:w-12 border rounded-md font-display text-[20px]"
-              style={{ background: "var(--bg-input)", borderColor: error ? "var(--crimson)" : "var(--border-input)", color: "var(--text-primary)" }} />
+              className="h-12 w-11 sm:h-14 sm:w-12 border rounded-rv-sm text-[22px] font-medium tabular-nums"
+              style={{ background: error ? "var(--crimson-bg)" : "var(--fill-input)", borderColor: error ? "var(--crimson)" : "transparent", color: "var(--text-primary)" }} />
           ))}
         </InputOTPGroup>
       </InputOTP>
@@ -111,15 +111,15 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         {onChangeEmail ? (
-          <button type="button" onClick={onChangeEmail} className="inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.1em] hover:underline underline-offset-4" style={{ color: "var(--text-secondary)" }}>
-            <ArrowLeft size={13} aria-hidden /> {changeLabel}
+          <button type="button" onClick={onChangeEmail} className="auth-action" style={{ color: "var(--text-secondary)" }}>
+            <ArrowLeft size={14} aria-hidden /> {changeLabel}
           </button>
         ) : <span />}
         {cooldown > 0 ? (
           <span className="font-body text-[13px]" style={{ color: "var(--text-muted)" }}>Nouveau code dans {cooldown} s</span>
         ) : (
-          <button type="button" onClick={resend} disabled={resending} className="inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.1em] hover:underline underline-offset-4 disabled:opacity-50" style={{ color: "var(--gold-dark)" }}>
-            <RotateCw size={13} aria-hidden className={resending ? "animate-spin" : ""} /> Renvoyer le code
+          <button type="button" onClick={resend} disabled={resending} className="auth-action" style={{ color: "var(--gold-dark)" }}>
+            <RotateCw size={14} aria-hidden className={resending ? "animate-spin" : ""} /> Renvoyer le code
           </button>
         )}
       </div>

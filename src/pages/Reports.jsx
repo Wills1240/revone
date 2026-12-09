@@ -25,7 +25,7 @@ export default function Reports() {
     try {
       const [f, links, events] = await Promise.all([
         db.entities.TrackedFile.list("-created_date", 1000),
-        db.entities.ProtectedLink.count({ is_revoked: false }),
+        db.entities.ProtectedLink.count({ is_revoked: false, kind: { $ne: "owner" } }),
         db.entities.TrackingEvent.count({}),
       ]);
       setFiles(f); setStats({ files: f.length, links, events }); setError(null);
@@ -81,7 +81,7 @@ export default function Reports() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="label-tech mb-2">◈ DOCUMENTS CERTIFIÉS</p>
+        <p className="label-tech mb-2">DOCUMENTS CERTIFIÉS</p>
         <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RAPPORTS DE PREUVE</h1>
         <p className="font-body text-[13px] mt-2 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
           Pour un document, REVONE recalcule l'intégrité de chaque journal de consultation, puis émet un rapport PDF opposable : empreinte du contenu, chaîne vérifiée, ancrage externe et liste complète des événements.
@@ -116,7 +116,7 @@ export default function Reports() {
                 <div className="space-y-3" aria-busy="true"><Skeleton className="h-16 w-full" /><Skeleton className="h-24 w-full" /></div>
               ) : (
                 <>
-                  <div className="p-4 flex items-start gap-3" style={{ background: allOk ? "var(--emerald-bg)" : "var(--crimson-bg)", border: `1px solid ${allOk ? "var(--emerald)" : "var(--crimson)"}`, borderRadius: 4 }}>
+                  <div className="p-4 flex items-start gap-3" style={{ background: allOk ? "var(--emerald-bg)" : "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
                     {allOk ? <ShieldCheck size={20} style={{ color: "var(--emerald)" }} aria-hidden /> : <ShieldAlert size={20} style={{ color: "var(--crimson)" }} aria-hidden />}
                     <div>
                       <div className="font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: allOk ? "var(--emerald)" : "var(--crimson)" }}>
@@ -133,7 +133,7 @@ export default function Reports() {
                       {detail.links.map((l, i) => {
                         const v = detail.verifications[i];
                         return (
-                          <li key={l.id} className="p-3 flex items-start gap-3 flex-wrap" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+                          <li key={l.id} className="rv-inset p-3 flex items-start gap-3 flex-wrap">
                             <Shield size={16} style={{ color: v.ok ? "var(--emerald)" : "var(--crimson)", marginTop: 2 }} aria-hidden />
                             <div className="flex-1 min-w-0">
                               <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{l.config?.recipient_email || "Tout détenteur du lien et du code"}</div>
@@ -163,7 +163,7 @@ function HashLine({ label, value }) {
   return (
     <div className="mt-2 flex items-center gap-2 flex-wrap">
       <span className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{label} :</span>
-      <code className="text-[12px] px-1.5 py-0.5" style={{ fontFamily: "ui-monospace, Consolas, monospace", background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-primary)" }}>{value.slice(0, 16)}</code>
+      <code className="text-[12px] px-1.5 py-0.5" style={{ fontFamily: "ui-monospace, Consolas, monospace", background: "var(--bg-input)", borderRadius: "var(--r-xs)", color: "var(--text-primary)" }}>{value.slice(0, 16)}</code>
       <button type="button" className="rv-iconbtn" style={{ width: 28, height: 28 }} aria-label="Copier l'empreinte complète" onClick={() => { navigator.clipboard?.writeText(value); toast.success("Empreinte copiée"); }}>
         <Copy size={13} aria-hidden />
       </button>

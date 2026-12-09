@@ -135,7 +135,7 @@ export default function Notifications() {
       <div role="tabpanel" aria-label={FILTERS.find((x) => x.value === f)?.label} className="space-y-5">
         {[...groups.entries()].map(([day, rows]) => (
           <section key={day} aria-label={day}>
-            <h2 className="label-tech mb-2 px-1">◈ {day}</h2>
+            <h2 className="label-tech mb-2 px-1">{day}</h2>
             <div className="rv-card overflow-hidden">
               {rows.map((a) => (
                 <NotificationItem key={a.id} a={a} onClick={() => open(a)}
@@ -157,7 +157,7 @@ export default function Notifications() {
     <div className="space-y-6">
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
-          <p className="label-tech mb-2">◈ VIE DU COMPTE</p>
+          <p className="label-tech mb-2">VIE DU COMPTE</p>
           <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>NOTIFICATIONS</h1>
           <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>Demandes, validations de code, collaboration et activité de lecture.</p>
         </div>
@@ -177,7 +177,7 @@ export default function Notifications() {
         )}
       </div>
 
-      <Link to="/alerts" className="rv-card rv-card-press flex items-center gap-3 p-4" style={{ borderLeft: "3px solid var(--crimson)" }}>
+      <Link to="/alerts" className="rv-card rv-card-press flex items-center gap-3 p-4">
         <ShieldAlert size={18} aria-hidden style={{ color: "var(--crimson)", flexShrink: 0 }} />
         <div className="flex-1 min-w-0">
           <div className="font-display text-[12px]" style={{ color: "var(--text-primary)" }}>INCIDENTS DE SÉCURITÉ</div>

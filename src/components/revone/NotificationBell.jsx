@@ -84,13 +84,13 @@ export default function NotificationBell({ unread = 0 }) {
       </button>
       {/* Panneau fondu dans l'en-tête : apparaît réduit à son titre puis s'agrandit jusqu'à la taille des notifications */}
       <HeaderPopover open={open} onClose={close} anchorRef={buttonRef} id={panelId} label="Notifications récentes" width={400}>
-        <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+        <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
           <div>
-            <div className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ NOTIFICATIONS</div>
+            <div className="label-tech" style={{ color: "var(--gold-dark)" }}>NOTIFICATIONS</div>
             <div className="font-body text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>{unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}</div>
           </div>
           {items.some((a) => !a.is_read) && (
-            <button type="button" onClick={readAll} className="rv-press inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)", borderRadius: 8 }}>
+            <button type="button" onClick={readAll} className="rv-press inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)", borderRadius: "var(--r-sm)" }}>
               <CheckCheck size={13} aria-hidden /> TOUT LIRE
             </button>
           )}
@@ -113,7 +113,7 @@ export default function NotificationBell({ unread = 0 }) {
           ) : (
             <>
               {staleError && (
-                <div role="status" className="flex items-center gap-2 px-3 py-2 mb-1 font-body text-[12px]" style={{ background: "var(--amber-bg)", color: "var(--text-primary)", borderRadius: 8 }}>
+                <div role="status" className="flex items-center gap-2 px-3 py-2 mb-1 font-body text-[12px]" style={{ background: "var(--amber-bg)", color: "var(--text-primary)", borderRadius: "var(--r-md)" }}>
                   <span className="flex-1">Actualisation impossible : liste peut-être incomplète.</span>
                   <button type="button" onClick={() => load(true)} className="rv-iconbtn" style={{ width: 28, height: 28 }} aria-label="Réessayer l'actualisation"><RefreshCw size={13} aria-hidden /></button>
                 </div>
@@ -123,7 +123,7 @@ export default function NotificationBell({ unread = 0 }) {
           )}
         </div>
         <Link to="/notifications" onClick={close} className="rv-press flex items-center justify-center gap-1.5 py-3 font-display text-[11px] uppercase tracking-[0.12em] focus-visible:[outline-offset:-2px]"
-          style={{ color: "var(--gold-dark)", borderTop: "1px solid var(--border-subtle)" }}>
+          style={{ color: "var(--gold-dark)", borderTop: "1px solid var(--separator)" }}>
           VOIR TOUTES LES NOTIFICATIONS <ChevronRight size={14} aria-hidden />
         </Link>
       </HeaderPopover>

@@ -1,19 +1,86 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { Shield, KeyRound, Smartphone, Copy, LogOut, MonitorSmartphone, ShieldCheck, Loader2 } from "lucide-react";
 import { db } from "@/api/client";
 import { confirmAction } from "@/lib/confirmDialog";
-import { Shield, KeyRound, Smartphone, Copy, LogOut } from "lucide-react";
-
-const box = { background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 };
+import { useAuth } from "@/lib/AuthContext";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import Collapse from "@/components/revone/Collapse";
 
 // Sécurité du compte : double authentification (TOTP), mot de passe, déconnexion de tous les appareils.
 export default function SecurityPanel() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MfaSection />
       <PasswordSection />
       <SessionsSection />
     </div>
+  );
+}
+
+const TONES = {
+  gold: { background: "var(--gold-subtle)", color: "var(--gold-dark)" },
+  emerald: { background: "var(--emerald-bg)", color: "var(--emerald)" },
+  amber: { background: "var(--amber-bg)", color: "var(--amber)" },
+  crimson: { background: "var(--crimson-bg)", color: "var(--crimson)" },
+};
+
+// Même gabarit pour chaque réglage : icône, titre et état, explication, action à droite, détail en dessous
+function Block({ icon: Icon, tone = "gold", title, badge, text, action, children }) {
+  return (
+    <section className="rv-inset p-4 md:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        {/* Mobile : l'explication passe sous l'icône, sur toute la largeur */}
+        <div className="grid grid-cols-[auto_1fr] items-center sm:items-start content-start gap-x-3 sm:gap-x-4 flex-1 min-w-0">
+          <span aria-hidden className="rv-icon-tile w-9 h-9 sm:w-11 sm:h-11 sm:row-span-2" style={TONES[tone]}><Icon size={18} /></span>
+          <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap min-w-0">
+            <h3 className="font-display text-[13px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>{title}</h3>
+            {badge}
+          </div>
+          <p className="col-span-2 sm:col-span-1 sm:col-start-2 mt-2 sm:mt-1.5 font-body text-[13px] leading-relaxed max-w-2xl" style={{ color: "var(--text-secondary)" }}>{text}</p>
+        </div>
+        {action && <div className="flex-shrink-0">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Badge({ tone, children }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 font-body text-[11px] font-semibold" style={{ ...TONES[tone], borderRadius: "var(--r-pill)" }}>
+      <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: "currentColor" }} />
+      {children}
+    </span>
+  );
+}
+
+// Surface claire posée dans un bloc (détail d'un réglage)
+const sheet = { background: "var(--bg-card)", borderRadius: "var(--r-lg)", boxShadow: "var(--shadow-card)" };
+
+function Step({ number, title, children }) {
+  return (
+    <li className="grid grid-cols-[auto_1fr] items-start gap-x-3.5">
+      <span aria-hidden className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center font-body text-[12px] font-semibold" style={TONES.gold}>{number}</span>
+      <div className="font-body text-[14px] font-medium leading-7 min-w-0" style={{ color: "var(--text-primary)" }}>{title}</div>
+      <div className="col-span-2 sm:col-span-1 sm:col-start-2 min-w-0">{children}</div>
+    </li>
+  );
+}
+
+// Six cases pour le code de l'application d'authentification
+function CodeSlots({ value, onChange, label, autoFocus }) {
+  return (
+    <InputOTP maxLength={6} value={value} onChange={onChange} pattern={REGEXP_ONLY_DIGITS} inputMode="numeric"
+      autoComplete="one-time-code" aria-label={label} autoFocus={autoFocus} containerClassName="justify-start w-full">
+      <InputOTPGroup className="w-full max-w-[304px] gap-1 sm:gap-2">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <InputOTPSlot key={i} index={i} className="h-12 w-auto flex-1 min-w-0 border rounded-rv-sm text-[20px] font-medium tabular-nums"
+            style={{ background: "var(--fill-input)", borderColor: "transparent", color: "var(--text-primary)" }} />
+        ))}
+      </InputOTPGroup>
+    </InputOTP>
   );
 }
 
@@ -34,7 +101,7 @@ function MfaSection() {
     try {
       const s = await db.auth.mfa.setup();
       let qr = null;
-      try { const QR = (await import("qrcode")).default; qr = await QR.toDataURL(s.otpauth_uri, { margin: 1, width: 180 }); } catch { /* repli : clé manuelle */ }
+      try { const QR = (await import("qrcode")).default; qr = await QR.toDataURL(s.otpauth_uri, { margin: 1, width: 360 }); } catch { /* repli : clé manuelle */ }
       setSetup({ ...s, qr });
     } catch (e) { toast.error(e.message); }
     setBusy(false);
@@ -44,7 +111,7 @@ function MfaSection() {
     try {
       const r = await db.auth.mfa.enable(code.trim());
       setBackup(r.backup_codes); setSetup(null); setCode(""); refresh();
-      toast.success("● Double authentification activée");
+      toast.success("Double authentification activée");
     } catch (err) { toast.error(err.message); }
     setBusy(false);
   }
@@ -53,87 +120,158 @@ function MfaSection() {
     try {
       await db.auth.mfa.disable(password, code.trim());
       setDisabling(false); setPassword(""); setCode(""); refresh();
-      toast.success("● Double authentification désactivée");
+      toast.success("Double authentification désactivée");
     } catch (err) { toast.error(err.message); }
     setBusy(false);
   }
   const copy = (t) => { navigator.clipboard?.writeText(t); toast.success("Copié"); };
+  const cancel = () => { setSetup(null); setDisabling(false); setCode(""); setPassword(""); };
+  const enabled = !!status?.enabled;
+
+  let action = null;
+  if (status && !enabled && !setup) {
+    action = (
+      <button className="btn-primary" onClick={start} disabled={busy}>
+        <span className="inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ShieldCheck size={14} aria-hidden />} ACTIVER</span>
+      </button>
+    );
+  } else if (enabled && !disabling) {
+    action = <button className="btn-danger" onClick={() => setDisabling(true)}>DÉSACTIVER</button>;
+  }
 
   return (
-    <div className="p-4 rv-card" style={{ borderLeft: `4px solid ${status?.enabled ? "var(--emerald)" : "var(--gold)"}` }}>
-      <div className="flex items-center gap-2 mb-1 font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: status?.enabled ? "var(--emerald)" : "var(--gold-dark)" }}>
-        <Smartphone size={14} /> DOUBLE AUTHENTIFICATION {status?.enabled ? "— ACTIVE" : "— INACTIVE"}
-      </div>
-      <p className="font-body text-[13px] mb-3" style={{ color: "var(--text-secondary)" }}>
-        Ajoute un code à 6 chiffres (Google Authenticator, Microsoft Authenticator, Authy…) à chaque connexion.
-      </p>
+    <Block icon={Smartphone} tone={enabled ? "emerald" : "gold"} title="DOUBLE AUTHENTIFICATION"
+      badge={status && <Badge tone={enabled ? "emerald" : "amber"}>{enabled ? "Active" : "Inactive"}</Badge>}
+      text={<>
+        Un code à 6 chiffres est demandé à chaque connexion, depuis Google Authenticator, Microsoft Authenticator, Authy ou une application équivalente.
+        {enabled && <> Codes de secours restants : <strong style={{ color: "var(--text-primary)" }}>{status.backup_codes_left}</strong>.</>}
+      </>}
+      action={action}>
 
       {backup && (
-        <div className="p-3 mb-3" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 3 }}>
-          <div className="label-tech mb-2">CODES DE SECOURS — À CONSERVER MAINTENANT (non réaffichables)</div>
-          <div className="grid grid-cols-2 gap-1 font-mono text-[13px]" style={{ color: "var(--text-primary)" }}>{backup.map((c) => <span key={c}>{c}</span>)}</div>
-          <button className="mt-2 inline-flex items-center gap-1 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)" }} onClick={() => copy(backup.join("\n"))}><Copy size={11} /> COPIER</button>
-          <button className="ml-4 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }} onClick={() => setBackup(null)}>J'ai noté mes codes</button>
+        <div className="mt-5 p-3.5 md:p-6 animate-fade-in" style={sheet}>
+          <div className="font-body text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>Conservez vos codes de secours</div>
+          <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Ils remplacent le code si vous perdez votre téléphone. Ils ne seront plus jamais affichés.</p>
+          <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
+            {backup.map((c) => <span key={c} className="rv-inset py-2.5 text-center font-mono text-[13px]" style={{ color: "var(--text-primary)" }}>{c}</span>)}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={() => copy(backup.join("\n"))}><Copy size={13} aria-hidden /> COPIER LES CODES</button>
+            <button type="button" className="btn-primary" onClick={() => setBackup(null)}><span>JE LES AI NOTÉS</span></button>
+          </div>
         </div>
       )}
-
-      {status && !status.enabled && !setup && <button className="btn-primary" onClick={start} disabled={busy}><span>ACTIVER</span></button>}
 
       {setup && (
-        <form onSubmit={enable} className="space-y-3">
-          <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>1. Scannez ce QR code (ou saisissez la clé) dans votre application. 2. Entrez le code affiché.</p>
-          {setup.qr && <img src={setup.qr} alt="QR code d'enrôlement" width={180} height={180} style={{ background: "#fff", padding: 6, borderRadius: 3 }} />}
-          <div className="flex items-center gap-2 px-3 py-2 font-mono text-[13px]" style={{ ...box, color: "var(--text-primary)" }}>
-            <KeyRound size={13} /> <span className="break-all flex-1">{setup.secret}</span>
-            <button type="button" onClick={() => copy(setup.secret)}><Copy size={13} /></button>
+        <form onSubmit={enable} className="mt-5 p-3.5 md:p-6 animate-fade-in" style={sheet}>
+          <div className="flex flex-col md:flex-row gap-6 md:gap-10">
+            {setup.qr && (
+              <figure className="flex flex-col items-center gap-3 flex-shrink-0 self-center md:self-start">
+                <div className="p-3" style={{ background: "#fff", borderRadius: "var(--r-lg)", boxShadow: "var(--shadow-card)" }}>
+                  <img src={setup.qr} alt="QR code d'enrôlement" width={180} height={180} />
+                </div>
+                <figcaption className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>À scanner avec votre téléphone</figcaption>
+              </figure>
+            )}
+            <ol className="flex-1 min-w-0 space-y-5">
+              <Step number={1} title="Ouvrez votre application d'authentification">
+                <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Ajoutez un compte, puis scannez le QR code.</p>
+              </Step>
+              <Step number={2} title="Ou saisissez la clé à la main">
+                <div className="mt-2 flex items-center gap-3 pl-3.5 pr-2 py-2 rv-inset max-w-lg">
+                  <KeyRound size={14} aria-hidden className="flex-shrink-0" style={{ color: "var(--gold-dark)" }} />
+                  <span className="flex-1 min-w-0 font-mono text-[13px] leading-relaxed" style={{ color: "var(--text-primary)", wordSpacing: "0.2em" }}>{(setup.secret.match(/.{1,4}/g) || []).join(" ")}</span>
+                  <button type="button" className="rv-iconbtn flex-shrink-0 w-9 h-9 inline-flex items-center justify-center" onClick={() => copy(setup.secret)} aria-label="Copier la clé" title="Copier la clé"><Copy size={14} aria-hidden /></button>
+                </div>
+              </Step>
+              <Step number={3} title="Entrez le code affiché par l'application">
+                <div className="mt-2"><CodeSlots value={code} onChange={setCode} label="Code à 6 chiffres" /></div>
+              </Step>
+            </ol>
           </div>
-          <input className="rv-input text-center" inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ letterSpacing: "0.3em" }} />
-          <div className="flex gap-2">
+          <div className="mt-6 pt-4 flex justify-end gap-2" style={{ borderTop: "1px solid var(--separator)" }}>
+            <button type="button" className="btn-secondary" onClick={cancel}>ANNULER</button>
             <button className="btn-primary" disabled={busy || code.length !== 6}><span>CONFIRMER</span></button>
-            <button type="button" className="btn-secondary" onClick={() => { setSetup(null); setCode(""); }}>ANNULER</button>
           </div>
         </form>
       )}
 
-      {status?.enabled && !disabling && (
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{status.backup_codes_left} code(s) de secours restant(s)</span>
-          <button className="btn-danger" onClick={() => setDisabling(true)}>DÉSACTIVER</button>
-        </div>
-      )}
       {disabling && (
-        <form onSubmit={disable} className="space-y-3">
-          <input type="password" className="rv-input" placeholder="Mot de passe actuel" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-          <input className="rv-input text-center" inputMode="numeric" maxLength={6} placeholder="Code à 6 chiffres" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
-          <div className="flex gap-2">
-            <button className="btn-danger" disabled={busy}>CONFIRMER LA DÉSACTIVATION</button>
-            <button type="button" className="btn-secondary" onClick={() => { setDisabling(false); setCode(""); setPassword(""); }}>ANNULER</button>
+        <form onSubmit={disable} className="mt-5 p-3.5 md:p-6 space-y-4 animate-fade-in" style={sheet}>
+          <div className="max-w-md">
+            <label htmlFor="mfa-off-password" className="label-tech block mb-2">MOT DE PASSE ACTUEL</label>
+            <input id="mfa-off-password" type="password" className="rv-input" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          </div>
+          <div>
+            <div className="label-tech mb-2">CODE À 6 CHIFFRES</div>
+            <CodeSlots value={code} onChange={setCode} label="Code à 6 chiffres" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-danger" disabled={busy || !password || code.length !== 6}>CONFIRMER LA DÉSACTIVATION</button>
+            <button type="button" className="btn-secondary" onClick={cancel}>ANNULER</button>
           </div>
         </form>
       )}
-    </div>
+    </Block>
   );
 }
 
+const PASSWORD_FIELDS = [
+  { key: "current", label: "MOT DE PASSE ACTUEL", autoComplete: "current-password" },
+  { key: "next", label: "NOUVEAU MOT DE PASSE", autoComplete: "new-password" },
+  { key: "confirm", label: "CONFIRMATION", autoComplete: "new-password" },
+];
+const NO_PASSWORD = { current: "", next: "", confirm: "" };
+
 function PasswordSection() {
-  const [cur, setCur] = useState(""); const [next, setNext] = useState(""); const [conf, setConf] = useState(""); const [busy, setBusy] = useState(false);
-  const strong = next.length >= 8 && [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(next)).length >= 3;
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(NO_PASSWORD);
+  const [busy, setBusy] = useState(false);
+  const strong = form.next.length >= 8 && [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(form.next)).length >= 3;
+  const close = () => { setOpen(false); setForm(NO_PASSWORD); };
+
   async function submit(e) {
     e.preventDefault();
-    if (next !== conf) { toast.error("Les mots de passe ne correspondent pas."); return; }
+    if (form.next !== form.confirm) { toast.error("Les mots de passe ne correspondent pas."); return; }
     setBusy(true);
-    try { await db.auth.changePassword(cur, next); setCur(""); setNext(""); setConf(""); toast.success("Mot de passe modifié. Vos autres appareils ont été déconnectés."); }
+    try { await db.auth.changePassword(form.current, form.next); close(); toast.success("Mot de passe modifié. Vos autres appareils ont été déconnectés."); }
     catch (err) { toast.error(err.message); }
     setBusy(false);
   }
+
+  // Compte créé avec Google : le premier mot de passe passe par le lien envoyé par e-mail
+  if (user && user.has_password === false) {
+    return (
+      <Block icon={Shield} title="MOT DE PASSE" badge={<Badge tone="gold">Connexion avec Google</Badge>}
+        text="Vous pouvez aussi définir un mot de passe. Il est nécessaire pour désactiver la double authentification ou supprimer le compte."
+        action={<a href="/forgot-password" className="btn-secondary inline-block">DÉFINIR UN MOT DE PASSE</a>} />
+    );
+  }
   return (
-    <form onSubmit={submit} className="p-4 rv-card space-y-3">
-      <div className="flex items-center gap-2 font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}><Shield size={14} /> MOT DE PASSE</div>
-      <input type="password" className="rv-input" placeholder="Mot de passe actuel" value={cur} onChange={(e) => setCur(e.target.value)} required autoComplete="current-password" />
-      <input type="password" className="rv-input" placeholder="Nouveau mot de passe (8+ car., 3 types)" value={next} onChange={(e) => setNext(e.target.value)} required autoComplete="new-password" />
-      <input type="password" className="rv-input" placeholder="Confirmer le nouveau mot de passe" value={conf} onChange={(e) => setConf(e.target.value)} required autoComplete="new-password" />
-      <button className="btn-primary" disabled={busy || !strong || !cur}><span>MODIFIER LE MOT DE PASSE</span></button>
-    </form>
+    <Block icon={Shield} title="MOT DE PASSE" text="Le modifier déconnecte vos autres appareils."
+      action={!open && <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>MODIFIER</button>}>
+      <Collapse open={open}>
+        <form onSubmit={submit} className="mt-5 p-3.5 md:p-6" style={sheet}>
+          <div className="grid md:grid-cols-3 gap-4">
+            {PASSWORD_FIELDS.map(({ key, label, autoComplete }) => (
+              <div key={key}>
+                <label htmlFor={`pw-${key}`} className="label-tech block mb-2">{label}</label>
+                <input id={`pw-${key}`} type="password" className="rv-input" required autoComplete={autoComplete}
+                  value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 font-body text-[12px]" style={{ color: form.next && strong ? "var(--emerald)" : "var(--text-muted)" }}>
+            8 caractères au minimum, avec 3 types parmi : minuscules, majuscules, chiffres et symboles.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={close}>ANNULER</button>
+            <button className="btn-primary" disabled={busy || !strong || !form.current || !form.confirm}><span>ENREGISTRER</span></button>
+          </div>
+        </form>
+      </Collapse>
+    </Block>
   );
 }
 
@@ -144,12 +282,7 @@ function SessionsSection() {
     await db.auth.logoutAll(); window.location.href = "/login";
   }
   return (
-    <div className="p-4 rv-card flex items-center justify-between gap-3 flex-wrap">
-      <div>
-        <div className="font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>SESSIONS</div>
-        <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>Fermez toutes les sessions ouvertes (en cas de doute sur un appareil).</p>
-      </div>
-      <button className="btn-danger inline-flex items-center gap-2" onClick={all}><LogOut size={14} /> TOUT DÉCONNECTER</button>
-    </div>
+    <Block icon={MonitorSmartphone} tone="crimson" title="SESSIONS OUVERTES" text="En cas de doute sur un appareil, fermez toutes les sessions, y compris celle-ci."
+      action={<button type="button" className="btn-danger inline-flex items-center gap-2" onClick={all}><LogOut size={14} aria-hidden /> TOUT DÉCONNECTER</button>} />
   );
 }

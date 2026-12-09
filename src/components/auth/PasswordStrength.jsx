@@ -29,10 +29,10 @@ export function passwordError(pw) {
 
 const LEVELS = [
   null,
-  { label: "insuffisante", color: "var(--crimson)" },
-  { label: "correcte", color: "var(--amber)" },
-  { label: "robuste", color: "var(--emerald)" },
-  { label: "excellente", color: "var(--emerald)" },
+  { label: "Insuffisante", color: "var(--crimson)" },
+  { label: "Correcte", color: "var(--amber)" },
+  { label: "Robuste", color: "var(--emerald)" },
+  { label: "Excellente", color: "var(--emerald)" },
 ];
 
 export default function PasswordStrength({ id, password }) {
@@ -47,7 +47,7 @@ export default function PasswordStrength({ id, password }) {
               style={{ background: r.level >= n && lvl ? lvl.color : "var(--bg-hover)" }} />
           ))}
         </div>
-        <span className="font-display text-[10px] uppercase tracking-[0.1em] min-w-[92px] text-right" aria-live="polite"
+        <span className="text-[12px] font-medium min-w-[84px] text-right" aria-live="polite"
           style={{ color: lvl ? lvl.color : "var(--text-muted)" }}>
           {lvl ? <><span className="sr-only">Robustesse : </span>{lvl.label}</> : <span className="sr-only">Robustesse non évaluée</span>}
         </span>

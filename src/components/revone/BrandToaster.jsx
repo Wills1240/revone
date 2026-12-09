@@ -20,24 +20,18 @@ export default function BrandToaster() {
       toastOptions={{
         style: {
           background: "var(--bg-card)",
-          border: "1px solid var(--border-strong)",
-          borderLeftWidth: "4px",
-          borderLeftColor: "var(--gold)",
-          borderRadius: "4px",
-          boxShadow: "var(--shadow-lg)",
+          border: "none",
+          borderRadius: "var(--r-lg)",
+          boxShadow: "var(--shadow-float)",
           color: "var(--text-primary)",
           fontFamily: "var(--font-body)",
           padding: "13px 16px",
           minWidth: "260px",
         },
         classNames: {
-          success: "!border-l-[color:var(--emerald)]",
-          error: "!border-l-[color:var(--crimson)]",
-          warning: "!border-l-[color:var(--amber)]",
-          info: "!border-l-[color:var(--gold-light)]",
           title: "!font-display !uppercase !tracking-[0.08em] !text-[12px] !text-[color:var(--text-primary)]",
           description: "!font-body !text-[12px] !text-[color:var(--text-secondary)]",
-          closeButton: "!bg-transparent !border !border-[color:var(--rv-border)] !text-[color:var(--text-muted)]",
+          closeButton: "!bg-[color:var(--bg-surface)] !border-0 !text-[color:var(--text-muted)]",
         },
       }}
     />

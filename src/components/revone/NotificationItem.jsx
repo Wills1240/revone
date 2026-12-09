@@ -16,12 +16,12 @@ export default function NotificationItem({ a, onClick, compact = false, right = 
   const Icon = iconFor(a);
   const unread = !a.is_read;
   return (
-    <div data-glide-item className="group flex items-stretch transition-colors hover:bg-[var(--bg-hover)]" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+    <div data-glide-item className="group flex items-stretch transition-colors hover:bg-[var(--bg-hover)]" style={{ borderBottom: "1px solid var(--separator)" }}>
       <button type="button" onClick={onClick}
         className="flex-1 min-w-0 flex items-start gap-3 text-left focus-visible:[outline-offset:-2px]"
         style={{ padding: compact ? "12px 14px" : "16px 20px" }}>
         <span className="flex items-center justify-center flex-shrink-0" aria-hidden
-          style={{ width: 34, height: 34, borderRadius: 17, background: unread ? "var(--gold-subtle)" : "var(--bg-base)", border: `1px solid ${unread ? "var(--border-strong)" : "var(--rv-border)"}`, color: unread ? "var(--gold-dark)" : "var(--text-muted)" }}>
+          style={{ width: 34, height: 34, borderRadius: 17, background: unread ? "var(--gold-subtle)" : "var(--bg-surface)", color: unread ? "var(--gold-dark)" : "var(--text-muted)" }}>
           <Icon size={15} />
         </span>
         <span className="rv-glide-shift flex-1 min-w-0">

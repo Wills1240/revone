@@ -54,9 +54,9 @@ export default function AdminSecurityPanel() {
   ];
   return (
     <div className="rv-card">
-      <div className="px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+      <div className="px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--separator)" }}>
         <KeyRound size={14} style={{ color: "var(--gold-dark)" }} aria-hidden />
-        <h2 className="label-tech">◈ CODE D'ACCÈS ADMINISTRATEUR</h2>
+        <h2 className="label-tech">CODE D'ACCÈS ADMINISTRATEUR</h2>
       </div>
       <div className="p-5 space-y-5">
         <form onSubmit={handleSave} className="space-y-3">
@@ -86,10 +86,10 @@ export default function AdminSecurityPanel() {
             <span>Respecter les majuscules et minuscules (recommandé). <em style={{ color: "var(--text-muted)" }}>Décoché : la casse est ignorée à la saisie.</em></span>
           </label>
           <button type="submit" disabled={saving || !valid || !currentCode} className="btn-primary w-full inline-flex items-center justify-center gap-2">
-            <span>{saving ? "ENREGISTREMENT…" : "REMPLACER LE CODE ◈"}</span>
+            <span>{saving ? "ENREGISTREMENT EN COURS" : "REMPLACER LE CODE"}</span>
           </button>
         </form>
-        <div className="p-4" style={{ background: "var(--bg-base)", border: "1px dashed var(--rv-border)", borderRadius: 3 }}>
+        <div className="rv-inset p-4">
           <div className="flex items-start gap-2">
             <ShieldAlert size={14} style={{ color: "var(--crimson)", flexShrink: 0, marginTop: 1 }} aria-hidden />
             <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>

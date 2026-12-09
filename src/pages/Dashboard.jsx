@@ -1,258 +1,249 @@
+// Salle de contrôle : vue d'ensemble en temps réel (flux SSE, aucun sondage), activité sur 7 jours, carte des
+// consultations, journal en direct et parcours de premiers pas.
 import { db } from '@/api/client';
-import { isIncident } from '@/lib/alertTypes';
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Plus, FileText, Link2, Eye, AlertTriangle, Activity } from "lucide-react";
 
-import { Plus, FileText, AlertTriangle, Activity, Network, Shield, MapPin, Clock, User } from "lucide-react";
-import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
+import { useAuth } from "@/lib/AuthContext";
+import { useLiveRefresh } from "@/lib/realtime";
+import { confirmAction } from "@/lib/confirmDialog";
+import { PageSkeleton, ErrorState, EmptyState } from "@/components/revone/PageState";
+import KpiTile from "@/components/dashboard/KpiTile";
+import LiveBadge from "@/components/dashboard/LiveBadge";
+import ActivityChart, { CHART_DAYS } from "@/components/dashboard/ActivityChart";
+import GeoMap from "@/components/dashboard/GeoMap";
+import LiveJournal from "@/components/dashboard/LiveJournal";
+import IncidentsPanel from "@/components/dashboard/IncidentsPanel";
+import Onboarding from "@/components/dashboard/Onboarding";
+import { useClock } from "@/components/dashboard/hooks";
+import { eventMeta, placeLabel, readerOf, formatInt } from "@/components/dashboard/eventMeta";
 
-function timeAgo(iso) {
-  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}min`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}j`;
+const LIVE_ENTITIES = ["TrackingEvent", "Alert", "TrackedFile", "ProtectedLink", "AccessRequest"];
+const JOURNAL_SIZE = 12;
+const WEEK_LIMIT = 5000;
+const INCIDENTS_SHOWN = 3;
+
+const asList = (r) => (Array.isArray(r) ? r : r?.items || []);
+// Début du premier des 7 jours calendaires affichés (minuit, heure locale)
+function weekStartIso() {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (CHART_DAYS - 1));
+  return d.toISOString();
 }
 
-function eventLabel(t) {
-  const m = {
-    view: "Consultation",
-    print_attempt: "Impression bloquée",
-    copy_attempt: "Copie bloquée",
-    download_attempt: "Téléchargement bloqué",
-    screenshot_attempt: "Capture détectée",
-    access_denied_email: "Accès refusé (email)",
-    focus_lost: "Perte de focus",
-    devtools_open: "Outils dév. ouverts",
-    code_invalid: "Code incorrect saisi",
-    unauthorized_attempt: "Personne non reconnue",
-    geo_violation: "Accès hors zone autorisée",
-    download_authorized: "Téléchargement autorisé",
-    print_authorized: "Impression autorisée",
-    screenshot_authorized: "Capture autorisée",
-    visibility_hidden: "Page masquée",
-  };
-  return m[t] ?? t;
+function announceFor(fresh, linksById) {
+  if (!fresh.length) return "";
+  if (fresh.length > 1) return `${fresh.length} nouveaux événements dans le journal.`;
+  const e = fresh[0];
+  const who = readerOf(linksById.get(e.link_id)).label;
+  const where = placeLabel(e);
+  return `Nouvel événement : ${eventMeta(e).label}${who ? `, ${who}` : ""}${where ? `, ${where}` : ""}.`;
 }
 
-function sevColor(s) {
-  if (s === "critical") return "var(--crimson)";
-  if (s === "warning") return "var(--amber)";
-  return "var(--gold)";
+function Header({ updatedAt }) {
+  return (
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <p className="label-tech mb-2">SALLE DE CONTRÔLE EN TEMPS RÉEL</p>
+        <h1 className="font-display text-[20px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>VUE D'ENSEMBLE</h1>
+      </div>
+      <div className="flex items-center gap-3 flex-wrap">
+        <LiveBadge updatedAt={updatedAt} />
+        <Link to="/files?action=protect" className="btn-primary inline-flex items-center flex-shrink-0" style={{ padding: "10px 14px" }}>
+          <span className="inline-flex items-center gap-2"><Plus size={14} aria-hidden /> PROTÉGER<span className="hidden sm:inline"> UN DOCUMENT</span></span>
+        </Link>
+      </div>
+    </header>
+  );
 }
 
 export default function Dashboard() {
-  const [counts, setCounts] = useState({ files: 0, events: 0, incidents: 0, recipients: 0 });
-  const [recentFiles, setRecentFiles] = useState([]);
-  const [critical, setCritical] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [links, setLinks] = useState([]);
-  const { allFileIds, collaboratedFileIds } = useCollaboratorFiles();
-  const allFileIdsRef = useRef(allFileIds);
-  const collaboratedFileIdsRef = useRef(collaboratedFileIds);
-  useEffect(() => { allFileIdsRef.current = allFileIds; collaboratedFileIdsRef.current = collaboratedFileIds; }, [allFileIds, collaboratedFileIds]);
+  const { user } = useAuth();
+  const userId = user?.id;
+  const userMfa = !!user?.mfa_enabled;
+  const queryClient = useQueryClient();
+  const now = useClock(30_000);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const me = await db.auth.me();
-        const results = await Promise.allSettled([
-          db.entities.TrackedFile.list("-created_date", 500),
-          db.entities.TrackingEvent.list("-created_date", 30),
-          db.entities.Alert.list("-created_date", 200),
-          db.entities.ProtectedLink.filter({ file_id: { $in: allFileIdsRef.current || [] } }, { sort: "-created_date", limit: 500 }),
-        ]);
-        const files = results[0].status === 'fulfilled' ? results[0].value : [];
-        const evts = results[1].status === 'fulfilled' ? results[1].value : [];
-        const alerts = results[2].status === 'fulfilled' ? results[2].value : [];
-        const lRes = results[3].status === 'fulfilled' ? results[3].value : null;
-        const allLinks = lRes ? (Array.isArray(lRes) ? lRes : lRes.items || []) : [];
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [freshIds, setFreshIds] = useState(() => new Set());
+  const [announce, setAnnounce] = useState("");
+  const [onboarding, setOnboarding] = useState({ ok: false, profile: null, mfa: false });
+  const [dismissing, setDismissing] = useState(false);
 
-        if (cancelled) return;
+  const prevIdsRef = useRef(null);   // identifiants du journal au chargement précédent
+  const busyRef = useRef(false);
+  const pendingRef = useRef(false);  // un changement est arrivé pendant un chargement : on recharge juste après
+  const hasDataRef = useRef(false);
+  const dismissedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const loadRef = useRef(null);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
-        // Filter to only show files/events/alerts/links related to owned or collaborated files
-        const userFileIds = new Set(allFileIdsRef.current);
-        const ownedLinks = allLinks.filter((l) =>
-          l.created_by_id === me.id || userFileIds.has(l.file_id)
-        );
-        const userEvents = evts.filter((e) =>
-          userFileIds.has(e.file_id) || e.owner_id === me.id
-        );
-        const userAlerts = alerts.filter(isIncident).filter((a) =>
-          a.owner_id === me.id || (a.file_id && (userFileIds.has(a.file_id) || collaboratedFileIdsRef.current.includes(a.file_id)))
-        );
-        const userFiles = files.filter((f) => userFileIds.has(f.id));
+  // load(true) : rechargement silencieux (temps réel), sans squelette ; les données affichées restent en place.
+  const load = useCallback(async (silent = false) => {
+    if (!userId) return;
+    if (busyRef.current) { pendingRef.current = true; return; }
+    busyRef.current = true;
+    if (!silent) setError(null);
+    try {
+      const [week, recent, files, links, activeLinks, views, incidentCount, incidents, profileRes] = await Promise.all([
+        db.entities.TrackingEvent.filter({ created_date: { $gte: weekStartIso() } }, { sort: "-created_date", limit: WEEK_LIMIT }),
+        db.entities.TrackingEvent.list("-created_date", JOURNAL_SIZE),
+        db.entities.TrackedFile.count({}),
+        db.entities.ProtectedLink.count({ kind: { $ne: "owner" } }),
+        db.entities.ProtectedLink.count({ kind: { $ne: "owner" }, is_revoked: { $ne: true } }),
+        db.entities.TrackingEvent.count({ event_type: "view" }),
+        db.entities.Alert.count({ is_read: false, category: "incident" }),
+        db.entities.Alert.filter({ is_read: false, category: "incident" }, { sort: "-created_date", limit: INCIDENTS_SHOWN }),
+        db.entities.Profile.filter({ created_by_id: userId }).then((r) => ({ ok: true, profile: asList(r)[0] || null })).catch(() => ({ ok: false, profile: null })),
+      ]);
+      const weekList = asList(week);
+      const recentList = asList(recent);
 
-        const recipients = new Set();
-        ownedLinks.forEach((l) => {
-          const cfg = l.config || {};
-          const name = cfg.recipient_name || [cfg.recipient_first_name, cfg.recipient_last_name].filter(Boolean).join(" ");
-          if (cfg.recipient_email) recipients.add(name ? `${name} (${cfg.recipient_email})` : cfg.recipient_email);
-        });
-        setCounts({ files: userFiles.length, events: userEvents.length, incidents: userAlerts.filter(a => !a.is_read).length, recipients: recipients.size });
-        setRecentFiles(userFiles.slice(0, 5));
-        setCritical(userAlerts.filter(a => a.severity === "warning" || a.severity === "critical").slice(0, 5));
-        setEvents(userEvents);
-        setLinks(ownedLinks);
-      } catch (err) {
-        console.error('Dashboard load error:', err);
+      // Lecteurs du journal : destinataires déclarés sur les liens concernés
+      const linkIds = [...new Set(recentList.map((e) => e.link_id).filter(Boolean))];
+      const linkRows = linkIds.length
+        ? asList(await db.entities.ProtectedLink.filter({ id: { $in: linkIds } }, { limit: linkIds.length }).catch(() => []))
+        : [];
+      const linksById = new Map(linkRows.map((l) => [l.id, l]));
+
+      // Premiers pas : la double authentification activée depuis cette session n'est pas encore dans le contexte
+      // (un masquage déjà enregistré dans cette page prime sur une réponse plus ancienne)
+      const profile = dismissedRef.current ? { ...(profileRes.profile || {}), onboarding_done: true } : profileRes.profile;
+      let mfa = userMfa;
+      if (profileRes.ok && !mfa && profile?.onboarding_done !== true) {
+        mfa = !!(await db.auth.mfa.status().catch(() => null))?.enabled;
+      }
+      if (!mountedRef.current) return;
+
+      // Nouveaux événements : absents du chargement précédent
+      const prev = prevIdsRef.current;
+      const fresh = prev ? recentList.filter((e) => !prev.has(e.id)) : [];
+      prevIdsRef.current = new Set(recentList.map((e) => e.id));
+
+      setData({
+        week: weekList,
+        recent: recentList,
+        linksById,
+        incidents: asList(incidents),
+        counts: { files, links, activeLinks, views, incidents: incidentCount },
+        truncated: weekList.length >= WEEK_LIMIT,
+        updatedAt: Date.now(),
+      });
+      hasDataRef.current = true;
+      setFreshIds(new Set(fresh.map((e) => e.id)));
+      if (fresh.length) setAnnounce(announceFor(fresh, linksById));
+      setOnboarding({ ok: profileRes.ok || dismissedRef.current, profile, mfa });
+      setError(null);
+    } catch (err) {
+      // Un rechargement silencieux qui échoue garde l'affichage en place ; l'écran d'erreur n'apparaît que sans données.
+      if (mountedRef.current && (!silent || !hasDataRef.current)) setError(err);
+    } finally {
+      busyRef.current = false;
+      if (pendingRef.current && mountedRef.current) {
+        pendingRef.current = false;
+        loadRef.current?.(true);
       }
     }
-    load();
-    const interval = setInterval(load, 20000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [allFileIds.length > 0]);
+  }, [userId, userMfa]);
+  loadRef.current = load;
 
-  // Associe chaque événement au nom du lecteur via le lien
-  function getReaderInfo(event) {
-    if (!event.link_id) return null;
-    const link = links.find((l) => l.id === event.link_id);
-    if (!link?.config) return null;
-    const cfg = link.config;
-    const name = cfg.recipient_name || [cfg.recipient_first_name, cfg.recipient_last_name].filter(Boolean).join(" ");
-    return { name, email: cfg.recipient_email || "" };
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, LIVE_ENTITIES, { enabled: !!userId });
+
+  const weekViews = useMemo(() => (data?.week || []).filter((e) => e.event_type === "view").length, [data?.week]);
+
+  async function dismissOnboarding(allDone) {
+    if (!allDone) {
+      const ok = await confirmAction({
+        title: "MASQUER LES PREMIERS PAS",
+        message: "Le guide de démarrage ne s'affichera plus dans la salle de contrôle.",
+        detail: "Vous pourrez toujours importer, protéger et sécuriser votre compte depuis les pages Fichiers et Configuration.",
+        confirmLabel: "MASQUER",
+      });
+      if (!ok) return;
+    }
+    setDismissing(true);
+    try {
+      const current = onboarding.profile;
+      const saved = current?.id
+        ? await db.entities.Profile.update(current.id, { onboarding_done: true })
+        : await db.entities.Profile.create({ onboarding_done: true });
+      dismissedRef.current = true;
+      setOnboarding((s) => ({ ...s, profile: { ...(s.profile || {}), ...(saved || {}), onboarding_done: true } }));
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
+      toast.success(allDone ? "Mise en service terminée. Bonne protection." : "Premiers pas masqués.");
+    } catch (err) {
+      toast.error(err?.message || "Impossible d'enregistrer ce choix. Réessayez.");
+    } finally {
+      if (mountedRef.current) setDismissing(false);
+    }
   }
 
-  const geoPoints = events.filter((e) => e.country).slice(0, 8);
+  if (!data) {
+    if (error) {
+      return (
+        <div className="space-y-6">
+          <Header />
+          <ErrorState error={error} onRetry={() => load()} />
+        </div>
+      );
+    }
+    return <PageSkeleton stats={4} rows={6} label="Chargement de la salle de contrôle" />;
+  }
+
+  const c = data.counts;
+  const showOnboarding = onboarding.ok && onboarding.profile?.onboarding_done !== true;
+  const steps = { files: c.files > 0, links: c.links > 0, views: c.views > 0, mfa: onboarding.mfa };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="label-tech mb-2">◈ SALLE DE CONTRÔLE — TEMPS RÉEL</p>
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-[20px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>VUE D'ENSEMBLE</h1>
-          <Link to="/files" className="btn-primary inline-flex items-center gap-2 flex-shrink-0" style={{ padding: "10px 14px" }}>
-            <Plus size={14} style={{ position: "relative", zIndex: 1 }} /><span className="hidden sm:inline">INITIER</span><span className="sm:hidden">PROTÉGER</span>
-          </Link>
-        </div>
+    <div className="space-y-5 md:space-y-6">
+      <Header updatedAt={data.updatedAt} />
+      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+
+      <AnimatePresence initial={false}>
+        {showOnboarding && (
+          <motion.div key="onboarding" exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+            <Onboarding status={steps} onDismiss={dismissOnboarding} busy={dismissing} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <KpiTile icon={FileText} label="FICHIERS TRACÉS" value={c.files} sub={c.files ? "sous protection" : "aucun pour l'instant"} to="/files" />
+        <KpiTile icon={Link2} label="LIENS ACTIFS" value={c.activeLinks} sub={`${formatInt(c.links)} créé${c.links > 1 ? "s" : ""} au total`} to="/history" />
+        <KpiTile icon={Eye} label="CONSULTATIONS" value={c.views} sub={`dont ${formatInt(weekViews)} sur 7 jours`} to="/history" />
+        <KpiTile icon={AlertTriangle} label="INCIDENTS" value={c.incidents} sub={c.incidents ? "non lus, à examiner" : "aucun en attente"} tone={c.incidents ? "crimson" : "gold"} to="/alerts" />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Kpi icon={<FileText size={14} />} label="FICHIERS TRACÉS" value={counts.files} sub="cumul" />
-        <Kpi icon={<Activity size={14} />} label="ÉVÉNEMENTS" value={counts.events} sub="cumul total" />
-        <Kpi icon={<AlertTriangle size={14} />} label="INCIDENTS" value={counts.incidents} sub="non lus" critical={counts.incidents > 0} />
-        <Kpi icon={<Network size={14} />} label="DESTINATAIRES" value={counts.recipients} sub="uniques" />
-      </div>
+      <IncidentsPanel incidents={data.incidents} total={c.incidents} now={now} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-4 rv-card p-4 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="label-tech">◈ INCIDENTS CRITIQUES</div>
-            <Link to="/alerts" className="font-display text-[10px] uppercase tracking-[0.15em]" style={{ color: "var(--gold-dark)" }}>VOIR TOUT →</Link>
-          </div>
-          {critical.length === 0 ? <Empty title="AUCUN INCIDENT" text="Aucune activité suspecte détectée." /> : (
-            <ul className="space-y-3">
-              {critical.map((a) => (
-                <li key={a.id} className="p-3" style={{ background: "var(--bg-base)", borderLeft: `3px solid ${sevColor(a.severity)}`, borderRadius: 3 }}>
-                  <div className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{a.title}</div>
-                  {a.message && <div className="mt-1 font-body text-[11px]" style={{ color: "var(--text-secondary)" }}>{a.message}</div>}
-                  <div className="mt-1 font-display text-[10px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }}>{timeAgo(a.created_date)}</div>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="lg:col-span-8 flex flex-col gap-4 min-w-0">
+          <ActivityChart events={data.week} now={now} truncated={data.truncated} />
+          <GeoMap className="flex-1" events={data.week} now={now} />
         </div>
-
-        <div className="lg:col-span-5 rv-card p-4 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="label-tech">◈ FICHIERS RÉCENTS</div>
-            <Link to="/files" className="font-display text-[10px] uppercase tracking-[0.15em]" style={{ color: "var(--gold-dark)" }}>GÉRER →</Link>
-          </div>
-          {recentFiles.length === 0 ? <Empty title="AUCUN FICHIER" text="Importez votre premier document protégé." /> : (
-            <ul className="divide-y" style={{ borderColor: "var(--rv-border)" }}>
-              {recentFiles.map((f) => (
-                <li key={f.id} className="py-3 flex items-center gap-3">
-                  <FileText size={16} style={{ color: "var(--gold-dark)" }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{f.display_name}</div>
-                    <div className="font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-                      {timeAgo(f.created_date)} · RISQUE {(f.risk_level || "low").toUpperCase()}
-                    </div>
-                  </div>
-                  <Link to="/files" className="btn-secondary" style={{ padding: "6px 10px" }}><Shield size={11} /></Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="lg:col-span-3 rv-card p-4 md:p-6">
-          <div className="label-tech mb-4">◈ CARTE GÉO TEMPS RÉEL</div>
-          {geoPoints.length === 0 ? <Empty title="AUCUN POINT" text="En attente d'événement géolocalisé." /> : (
-            <ul className="space-y-2">
-              {geoPoints.map((e) => (
-                <li key={e.id} className="flex items-center gap-2 font-body text-[12px]" style={{ color: "var(--text-primary)" }}>
-                  <MapPin size={12} style={{ color: e.action_blocked ? "var(--crimson)" : "var(--emerald)" }} />
-                  <span className="truncate">{e.city ? `${e.city}, ` : ""}{e.country}</span>
-                  <span className="ml-auto font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>{timeAgo(e.created_date)}</span>
-                </li>
-              ))}
-            </ul>
+        <div className="lg:col-span-4 flex flex-col min-w-0">
+          {data.recent.length > 0 ? (
+            <LiveJournal className="flex-1" events={data.recent} linksById={data.linksById} freshIds={freshIds} now={now} />
+          ) : (
+            <div className="flex-1 flex flex-col [&>*]:flex-1">
+              <EmptyState icon={Activity} title="JOURNAL VIDE"
+                text="Les consultations et tentatives bloquées sur vos documents protégés s'afficheront ici, à la seconde."
+                action={(
+                  <Link to="/files?action=protect" className="btn-secondary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 12 }}>
+                    <Link2 size={13} aria-hidden /> CRÉER UN LIEN PROTÉGÉ
+                  </Link>
+                )} />
+            </div>
           )}
         </div>
       </div>
-
-      {/* Journal d'activité avec identification du lecteur */}
-      <div className="rv-card p-4 md:p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="label-tech">◈ JOURNAL D'ACTIVITÉ — TEMPS RÉEL</div>
-          <div className="font-display text-[10px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--emerald)" }}>● EN DIRECT</div>
-        </div>
-        {events.length === 0 ? <Empty title="JOURNAL VIDE" text="Les événements de vos fichiers protégés s'afficheront ici en temps réel." /> : (
-          <ul className="divide-y" style={{ borderColor: "var(--rv-border)" }}>
-            {events.map((e) => {
-              const reader = getReaderInfo(e);
-              return (
-                <li key={e.id} className="py-3 md:py-2.5">
-                  <div className="flex items-center gap-3 font-body text-[12px]">
-                    <span style={{ width: 8, height: 8, borderRadius: 4, background: e.action_blocked ? "var(--crimson)" : "var(--emerald)", flexShrink: 0 }} />
-                    <span className="font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>{eventLabel(e.event_type)}</span>
-                    <span className="md:ml-auto font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-                      <Clock size={10} className="inline mr-1" />{timeAgo(e.created_date)}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 pl-5 flex items-center gap-3 flex-wrap font-body text-[11px]">
-                    {reader?.name && (
-                      <span className="inline-flex items-center gap-1 font-display text-[10px] uppercase tracking-[0.08em]" style={{ color: "var(--gold-dark)" }}>
-                        <User size={10} /> {reader.name}
-                      </span>
-                    )}
-                    {reader?.email && (
-                      <span style={{ color: "var(--text-secondary)" }}>{reader.email}</span>
-                    )}
-                    {(e.city || e.country) && (
-                      <span className="inline-flex items-center gap-1" style={{ color: "var(--text-muted)" }}>
-                        <MapPin size={10} /> {[e.city, e.country].filter(Boolean).join(", ")}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Kpi({ icon, label, value, sub, critical }) {
-  return (
-    <div className="rv-card p-4 md:p-5 animate-slide-up" style={{ borderLeft: `4px solid ${critical && value > 0 ? "var(--crimson)" : "var(--gold)"}` }}>
-      <div className="flex items-center gap-2 label-tech mb-3">{icon} {label}</div>
-      <div className="font-display text-[22px] md:text-[42px] leading-none" style={{ color: "var(--text-primary)" }}>{value}</div>
-      <div className="mt-2 font-body text-[12px]" style={{ color: critical && value > 0 ? "var(--crimson)" : "var(--emerald)" }}>{sub}</div>
-    </div>
-  );
-}
-
-function Empty({ title, text }) {
-  return (
-    <div className="py-6 text-center">
-      <div className="font-display text-[11px] uppercase tracking-[0.2em] mb-1" style={{ color: "var(--text-muted)" }}>── {title} ──</div>
-      <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{text}</p>
     </div>
   );
 }

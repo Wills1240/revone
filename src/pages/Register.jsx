@@ -49,8 +49,7 @@ export default function Register() {
     return (
       <AuthLayout
         contentKey="otp"
-        eyebrow="◈ Vérification de l'e-mail"
-        title="SAISISSEZ LE CODE REÇU"
+        title="Vérifiez votre e-mail"
         subtitle="Votre compte est presque prêt. Confirmez votre adresse avec le code à 6 chiffres que nous venons de vous envoyer."
       >
         <OtpVerification
@@ -65,8 +64,7 @@ export default function Register() {
   return (
     <AuthLayout
       contentKey="form"
-      eyebrow="◈ Inscription"
-      title="CRÉER VOTRE COMPTE"
+      title="Créer votre compte"
       subtitle="Une seule étape pour protéger et tracer vos documents confidentiels."
       footer={<>Déjà un compte ? <Link to="/login" className={goldLink} style={{ color: "var(--gold-dark)" }}>Se connecter</Link></>}
     >

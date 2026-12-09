@@ -53,16 +53,16 @@ export default function ResetPassword() {
 
   const footer = (
     <Link to="/login" className={`${goldLink} inline-flex items-center gap-1.5`} style={{ color: "var(--gold-dark)" }}>
-      <ArrowLeft size={13} aria-hidden /> Retour à la connexion
+      <ArrowLeft size={14} aria-hidden /> Retour à la connexion
     </Link>
   );
 
   if (!resetToken) {
     return (
-      <AuthLayout contentKey="missing" icon={KeyRound} eyebrow="◈ Lien incomplet" title="LIEN DE RÉINITIALISATION INVALIDE"
+      <AuthLayout contentKey="missing" icon={KeyRound} title="Ce lien est incomplet"
         subtitle="Ouvrez le lien complet reçu par e-mail, ou demandez-en un nouveau." footer={footer}>
-        <Link to="/forgot-password" className="btn-primary w-full inline-flex items-center justify-center gap-2">
-          <span>Demander un nouveau lien</span><ArrowRight size={15} aria-hidden style={{ position: "relative", zIndex: 1 }} />
+        <Link to="/forgot-password" className="site-btn site-btn--ink site-btn--block">
+          <span>Demander un nouveau lien</span><ArrowRight size={16} aria-hidden />
         </Link>
       </AuthLayout>
     );
@@ -70,10 +70,10 @@ export default function ResetPassword() {
 
   if (success) {
     return (
-      <AuthLayout contentKey="done" icon={CheckCircle2} eyebrow="◈ C'est fait" title="MOT DE PASSE MIS À JOUR"
+      <AuthLayout contentKey="done" icon={CheckCircle2} title="Mot de passe mis à jour"
         subtitle="Par sécurité, toutes les sessions ouvertes sur vos appareils ont été fermées. Vous allez être redirigé vers la connexion.">
-        <Link to={loginUrl} className="btn-primary w-full inline-flex items-center justify-center gap-2">
-          <span>Se connecter</span><ArrowRight size={15} aria-hidden style={{ position: "relative", zIndex: 1 }} />
+        <Link to={loginUrl} className="site-btn site-btn--ink site-btn--block">
+          <span>Se connecter</span><ArrowRight size={16} aria-hidden />
         </Link>
       </AuthLayout>
     );
@@ -82,8 +82,7 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       contentKey="form"
-      eyebrow="◈ Nouveau mot de passe"
-      title="CHOISISSEZ UN NOUVEAU MOT DE PASSE"
+      title="Nouveau mot de passe"
       subtitle={accountEmail ? <>Pour le compte <strong style={{ color: "var(--text-primary)" }}>{accountEmail}</strong>.</> : "Choisissez un mot de passe que vous n'utilisez sur aucun autre service."}
       footer={footer}
     >
@@ -99,7 +98,7 @@ export default function ResetPassword() {
             {error.message}
             {error.invalidLink && (
               <span className="block mt-2">
-                <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.08em] underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Demander un nouveau lien</Link>
+                <Link to="/forgot-password" className="font-medium underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Demander un nouveau lien</Link>
               </span>
             )}
           </FormAlert>

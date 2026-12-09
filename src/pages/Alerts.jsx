@@ -93,7 +93,7 @@ export default function Alerts() {
     notifyChanged();
     setBusy(false);
     if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
-    else toast.success(done.length > 1 ? `◈ ${plural(done.length, "incident supprimé", "incidents supprimés")}` : "◈ Incident supprimé");
+    else toast.success(done.length > 1 ? plural(done.length, "incident supprimé", "incidents supprimés") : "Incident supprimé");
   }
 
   if (loading) return <PageSkeleton stats={3} rows={6} label="Chargement des incidents" />;
@@ -130,7 +130,7 @@ export default function Alerts() {
     <div className="space-y-6">
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
-          <p className="label-tech mb-2">◈ SÉCURITÉ · FRAUDES ET TENTATIVES BLOQUÉES</p>
+          <p className="label-tech mb-2">SÉCURITÉ : FRAUDES ET TENTATIVES BLOQUÉES</p>
           <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>INCIDENTS</h1>
           <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
             Captures d'écran, copies, impressions sans code et tentatives d'accès suspectes détectées sur vos documents, en temps réel.
@@ -188,7 +188,7 @@ function IncidentRow({ a, onRead, onDelete, disabled }) {
   return (
     // Un clic sur la ligne la marque comme lue (raccourci souris) ; le bouton dédié reste l'accès clavier.
     <li onClick={() => { if (unread) onRead(a); }} className={`group p-4 md:p-5 transition-colors hover:bg-[var(--bg-hover)] ${unread ? "cursor-pointer" : ""}`}
-      style={{ borderBottom: "1px solid var(--rv-border)", borderLeft: `3px solid ${s.color}` }}>
+      style={{ borderBottom: "1px solid var(--separator)" }}>
       <div className="flex items-start gap-3 md:gap-4">
         <Icon size={18} aria-hidden style={{ color: s.color, marginTop: 2, flexShrink: 0 }} />
         <div className="flex-1 min-w-0">
@@ -201,7 +201,7 @@ function IncidentRow({ a, onRead, onDelete, disabled }) {
           <p className="label-tech inline-flex items-center gap-1.5">
             <Clock size={11} aria-hidden />
             <time dateTime={a.created_date}>{formatDateTime(a.created_date)}</time>
-            <span aria-hidden>·</span> {timeAgo(a.created_date)}
+            <span aria-hidden className="inline-block w-1 h-1 rounded-full" style={{ background: "var(--text-muted)" }} /> {timeAgo(a.created_date)}
           </p>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">

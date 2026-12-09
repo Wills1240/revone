@@ -6,7 +6,7 @@ export default function RefreshNotice({ error, onRetry }) {
   if (!error) return null;
   return (
     <div role="status" className="flex items-center gap-3 flex-wrap px-4 py-3"
-      style={{ background: "var(--amber-bg)", border: "1px solid color-mix(in srgb, var(--amber) 38%, transparent)", borderRadius: 4 }}>
+      style={{ background: "var(--amber-bg)", borderRadius: "var(--r-md)" }}>
       <WifiOff size={16} aria-hidden style={{ color: "var(--amber)", flexShrink: 0 }} />
       <div className="flex-1 min-w-0">
         <p className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>

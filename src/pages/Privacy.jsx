@@ -1,4 +1,4 @@
-// ⚠ À FAIRE AVANT LA MISE EN PRODUCTION : ce texte doit être relu et validé par un juriste
+// ATTENTION, À FAIRE AVANT LA MISE EN PRODUCTION : ce texte doit être relu et validé par un juriste
 // (loi ivoirienne n° 2013-450 du 19 juin 2013 et, lorsqu'il s'applique, RGPD). Compléter aussi les sous-traitants
 // marqués « À préciser » (hébergeur, fournisseur d'e-mails). Les polices sont chargées depuis Google Fonts
 // (src/index.css) : ce tiers est déclaré ci-dessous ; à retirer si les polices sont un jour auto-hébergées.
@@ -36,25 +36,25 @@ export default function Privacy() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
-      <header className="sticky top-0 z-10" style={{ background: "var(--bg-translucent)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid var(--rv-border)" }}>
+      <header className="sticky top-0 z-10" style={{ background: "var(--bg-translucent)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid var(--separator)" }}>
         <div className="max-w-6xl mx-auto h-16 px-5 md:px-10 flex items-center justify-between">
-          <Logo size={20} />
-          <Link to="/" className="inline-flex items-center gap-1.5 py-2 font-display text-[11px] uppercase tracking-[0.12em] hover:text-[var(--text-primary)]" style={{ color: "var(--text-secondary)" }}>
-            <ArrowLeft size={14} aria-hidden /> Accueil
+          <Link to="/" className="rv-back">
+            <ArrowLeft size={16} aria-hidden /> Retour à l'accueil
           </Link>
+          <Logo size={20} />
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-5 md:px-10 py-12 md:py-16">
         <div className="max-w-3xl">
-          <span className="inline-flex items-center justify-center w-12 h-12 mb-6" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 12, color: "var(--gold-dark)" }}>
+          <span className="rv-icon-tile rounded-rv-md w-12 h-12 mb-6" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
             <Lock size={21} aria-hidden />
           </span>
-          <p className="label-tech mb-3" style={{ color: "var(--gold-dark)", fontSize: 11 }}>◈ Document officiel</p>
+          <p className="label-tech mb-3" style={{ color: "var(--gold-dark)", fontSize: 11 }}>Document officiel</p>
           <h1 className="font-display leading-[1.15]" style={{ fontSize: "clamp(1.6rem, 4vw, 2.4rem)", color: "var(--text-primary)" }}>POLITIQUE DE CONFIDENTIALITÉ</h1>
           <p className="mt-3 font-body text-[14px]" style={{ color: "var(--text-muted)" }}>Version {VERSION}, mise à jour le {UPDATED}.</p>
 
-          <div className="mt-8 p-5 md:p-6" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-strong)", borderRadius: 12 }}>
+          <div className="rv-card mt-8 p-5 md:p-6">
             <h2 className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--gold-dark)" }}>L'essentiel</h2>
             <ul className="mt-4 space-y-2.5 font-body text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               <Li>Vos documents sont chiffrés au repos, avec une clé propre à chaque fichier.</Li>
@@ -95,6 +95,7 @@ export default function Privacy() {
             <Section n={2} id="donnees" title="Données traitées">
               <Block title="Votre compte (utilisateurs)">
                 <Li>Prénom, nom, adresse e-mail et, si vous l'indiquez, votre entreprise.</Li>
+                <Li>Si vous utilisez « Continuer avec Google » : votre nom, votre adresse e-mail et l'identifiant de votre compte Google. REVONE n'accède ni à vos contacts, ni à vos e-mails, ni à vos fichiers Google.</Li>
                 <Li>Mot de passe, conservé uniquement sous forme d'empreinte (jamais en clair).</Li>
                 <Li>Informations de profil que vous choisissez de compléter plus tard (fonction, secteur, pays, par exemple), préférences de notification et paramètres de double authentification.</Li>
                 <Li>Date d'acceptation des conditions d'utilisation et dates de connexion.</Li>
@@ -152,6 +153,7 @@ export default function Privacy() {
                   ["Fournisseur d'e-mails", "Envoi des codes de vérification, des alertes et des liens de réinitialisation", "À préciser"],
                   ["ipapi.co", "Localisation approximative à partir de l'adresse IP", "Appelé depuis le navigateur du lecteur, après son consentement"],
                   ["BigDataCloud", "Géocodage inverse : conversion de coordonnées en ville et pays", "Appelé depuis le navigateur du lecteur, après son consentement et son autorisation de localisation"],
+                  ["Google (connexion)", "Vérification de votre identité lorsque vous choisissez « Continuer avec Google »", "Uniquement à votre demande ; vous êtes redirigé vers Google"],
                   ["Google Fonts", "Fourniture des polices d'affichage", "Le navigateur contacte les serveurs de Google, qui reçoivent l'adresse IP ; aucun cookie"],
                 ]}
               />
@@ -233,7 +235,7 @@ export default function Privacy() {
 function Section({ n, id, title, children }) {
   return (
     <section id={id} aria-labelledby={`${id}-titre`} className="scroll-mt-24 space-y-4">
-      <h2 id={`${id}-titre`} className="flex items-baseline gap-3 pb-3 font-display text-[16px] md:text-[18px] uppercase" style={{ color: "var(--text-primary)", borderBottom: "1px solid var(--rv-border)" }}>
+      <h2 id={`${id}-titre`} className="flex items-baseline gap-3 pb-3 font-display text-[16px] md:text-[18px] uppercase" style={{ color: "var(--text-primary)", borderBottom: "1px solid var(--separator)" }}>
         <span className="text-[13px]" style={{ color: "var(--gold-dark)" }}>{String(n).padStart(2, "0")}</span>
         {title}
       </h2>
@@ -244,7 +246,7 @@ function Section({ n, id, title, children }) {
 
 function Block({ title, children }) {
   return (
-    <div className="p-5" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 10 }}>
+    <div className="rv-card p-5">
       <h3 className="font-display text-[12px] uppercase tracking-[0.1em] mb-3" style={{ color: "var(--gold-dark)" }}>{title}</h3>
       <ul className="space-y-2">{children}</ul>
     </div>
@@ -271,9 +273,9 @@ function Mail() {
 // Tableau lisible sur mobile : les lignes deviennent des fiches sous 640 px
 function Table({ head, rows }) {
   return (
-    <div className="overflow-hidden" style={{ border: "1px solid var(--rv-border)", borderRadius: 10 }}>
+    <div className="rv-table-wrap">
       <table className="w-full text-left text-[14px]">
-        <thead className="hidden sm:table-header-group" style={{ background: "var(--bg-elevated)" }}>
+        <thead className="hidden sm:table-header-group" style={{ background: "var(--bg-surface)" }}>
           <tr>
             {head.map((h) => (
               <th key={h} scope="col" className="px-4 py-3 font-display text-[11px] uppercase tracking-[0.1em] font-normal" style={{ color: "var(--text-muted)" }}>{h}</th>
@@ -282,7 +284,7 @@ function Table({ head, rows }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r[0]} className="block sm:table-row px-4 py-3 sm:p-0 border-t first:border-t-0 sm:first:border-t" style={{ borderColor: "var(--rv-border)" }}>
+            <tr key={r[0]} className="block sm:table-row px-4 py-3 sm:p-0 border-t first:border-t-0 sm:first:border-t" style={{ borderColor: "var(--separator)" }}>
               {r.map((cell, i) => (
                 <td key={i} className={`block sm:table-cell sm:px-4 sm:py-3 align-top ${i === 0 ? "font-medium" : "mt-1 sm:mt-0"}`}
                   style={{ color: i === 0 ? "var(--text-primary)" : cell === "À préciser" ? "var(--amber)" : "var(--text-secondary)" }}>
@@ -300,7 +302,7 @@ function Table({ head, rows }) {
 
 function Right({ title, path, children }) {
   return (
-    <div className="p-4" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 10 }}>
+    <div className="rv-card p-4">
       <dt className="font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>{title}</dt>
       <dd className="mt-1.5">
         {path && (

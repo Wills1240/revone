@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 const IOS_EASE = "cubic-bezier(0.32, 0.72, 0, 1)"; // courbe iOS (Hotelis)
 
-const LEAVE_MS = 300;
+const LEAVE_MS = 200;
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Pastille mesurée sur l'élément actif ; elle n'est animée qu'après son premier placement (jamais depuis un coin).
@@ -87,7 +87,7 @@ export function NavTabs({ items, activePath, className = "", renderBadge, compac
 }
 
 // Changement de contenu sans chevauchement : le panneau qui part s'efface (220 ms), le nouveau arrive juste après.
-export function SlideSwitch({ value, order, render, className = "" }) {
+export function SlideSwitch({ value, order, render, className = "", enterDelay }) {
   // Mise à jour pendant le rendu : le rendu qui affiche le nouvel onglet contient encore l'ancien.
   const [shown, setShown] = useState({ value, leaving: null, dir: 1 });
   if (shown.value !== value) {
@@ -103,7 +103,7 @@ export function SlideSwitch({ value, order, render, className = "" }) {
   return (
     <div className={`relative overflow-x-clip ${className}`}>
       {keys.map((key) => (
-        <SlidePanel key={key} leaving={key === shown.leaving} dir={shown.dir} animateIn={shown.leaving !== null}>
+        <SlidePanel key={key} leaving={key === shown.leaving} dir={shown.dir} animateIn={shown.leaving !== null} enterDelay={enterDelay}>
           {render(key)}
         </SlidePanel>
       ))}
@@ -111,7 +111,7 @@ export function SlideSwitch({ value, order, render, className = "" }) {
   );
 }
 
-export function SlidePanel({ leaving, dir, animateIn, children, className = "" }) {
+export function SlidePanel({ leaving, dir, animateIn, children, className = "", enterDelay = 60 }) {
   const ref = useRef(null);
   const mountedWithMotion = useRef(animateIn);
   // Entrée : glisse depuis le côté de l'onglet, juste après le départ de l'ancien contenu.
@@ -120,7 +120,7 @@ export function SlidePanel({ leaving, dir, animateIn, children, className = "" }
     if (!el || !mountedWithMotion.current || reduced()) return;
     el.animate(
       [{ opacity: 0, transform: `translate3d(${dir * 56}px, 0, 0)` }, { opacity: 1, transform: "translate3d(0, 0, 0)" }],
-      { duration: 640, delay: 110, easing: IOS_EASE, fill: "backwards" },
+      { duration: 520, delay: enterDelay, easing: IOS_EASE, fill: "backwards" },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -130,7 +130,7 @@ export function SlidePanel({ leaving, dir, animateIn, children, className = "" }
     if (!el || !leaving || reduced()) return undefined;
     const leave = el.animate(
       [{ opacity: 1, transform: "translate3d(0, 0, 0)" }, { opacity: 0, transform: `translate3d(${dir * -36}px, 0, 0)` }],
-      { duration: 220, easing: "cubic-bezier(0.4, 0, 0.8, 0.6)", fill: "forwards" },
+      { duration: 160, easing: "cubic-bezier(0.4, 0, 0.8, 0.6)", fill: "forwards" },
     );
     return () => leave.cancel(); // un panneau qui revient avant la fin de sa sortie doit réapparaître
   }, [leaving, dir]);

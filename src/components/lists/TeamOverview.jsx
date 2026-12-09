@@ -12,7 +12,7 @@ import { plural } from "./batch";
 function Avatar({ name }) {
   return (
     <span className="flex items-center justify-center flex-shrink-0 font-display text-[14px]" aria-hidden
-      style={{ width: 38, height: 38, borderRadius: 19, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", color: "var(--gold-dark)" }}>
+      style={{ width: 38, height: 38, borderRadius: 19, background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
       {(name || "?")[0].toUpperCase()}
     </span>
   );
@@ -91,7 +91,7 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
       </div>
 
       {invitesToMe.length > 0 && (
-        <div role="status" className="rv-card p-4 md:p-5 flex items-start gap-3 flex-wrap" style={{ borderLeft: "3px solid var(--gold)" }}>
+        <div role="status" className="rv-card p-4 md:p-5 flex items-start gap-3 flex-wrap" style={{ boxShadow: "var(--shadow-card), inset 3px 0 0 var(--gold)" }}>
           <Inbox size={18} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0, marginTop: 2 }} />
           <div className="flex-1 min-w-0">
             <div className="font-display text-[12px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>
@@ -114,12 +114,12 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
       )}
 
       <section className="rv-card p-4 md:p-5" aria-labelledby="team-perms">
-        <SectionTitle id="team-perms">◈ Ce que permet chaque permission</SectionTitle>
+        <SectionTitle id="team-perms">Ce que permet chaque permission</SectionTitle>
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {PERMISSIONS.map((p) => (
             <li key={p.key} className="flex items-start gap-2.5">
               <span className="flex items-center justify-center flex-shrink-0" aria-hidden
-                style={{ width: 28, height: 28, borderRadius: 14, background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", color: "var(--gold-dark)" }}>
+                style={{ width: 28, height: 28, borderRadius: 14, background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
                 <p.icon size={13} />
               </span>
               <div className="min-w-0">
@@ -135,7 +135,7 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
       </section>
 
       <section aria-labelledby="team-owned">
-        <SectionTitle id="team-owned" count={plural(docs.length, "document")}>◈ Vos documents et leurs associés</SectionTitle>
+        <SectionTitle id="team-owned" count={plural(docs.length, "document")}>Vos documents et leurs associés</SectionTitle>
         {docs.length === 0 ? (
           <div className="rv-card p-5 font-body text-[13px] flex items-center gap-3 flex-wrap" style={{ color: "var(--text-secondary)" }}>
             <span className="flex-1 min-w-0">Vous n'avez encore invité personne sur vos propres documents.</span>
@@ -148,10 +148,10 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
               const waiting = d.rows.filter((c) => ["pending", "expired"].includes(invitationState(c).key)).length;
               return (
                 <article key={d.id} className="rv-card overflow-hidden" aria-label={`Associés du document ${d.name}`}>
-                  <header className="px-4 md:px-5 py-3 flex items-center gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--rv-border)", background: "var(--bg-surface)" }}>
+                  <header className="px-4 md:px-5 py-3 flex items-center gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--separator)", background: "var(--bg-surface)" }}>
                     <FileText size={15} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} />
                     <h3 className="font-body text-[14px] flex-1 min-w-0 truncate" style={{ color: "var(--text-primary)", fontWeight: 600 }} title={d.name}>{d.name}</h3>
-                    <span className="label-tech">{plural(active, "actif", "actifs")}{waiting ? ` · ${waiting} en attente` : ""}</span>
+                    <span className="label-tech">{plural(active, "actif", "actifs")}{waiting ? `, ${waiting} en attente` : ""}</span>
                   </header>
                   <ul>
                     {d.rows.map((c, i) => {
@@ -159,7 +159,7 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
                       const canResend = st.key === "pending" || st.key === "expired";
                       const name = collabName(c);
                       return (
-                        <li key={c.id} className="px-4 md:px-5 py-4" style={{ borderTop: i ? "1px solid var(--rv-border)" : "none" }}>
+                        <li key={c.id} className="px-4 md:px-5 py-4" style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                           <div className="flex items-start gap-3 flex-wrap sm:flex-nowrap">
                             <Avatar name={name} />
                             <div className="flex-1 min-w-0">
@@ -192,13 +192,13 @@ export default function TeamOverview({ me, rows, fileName, onChanged }) {
 
       {shared.length > 0 && (
         <section aria-labelledby="team-shared">
-          <SectionTitle id="team-shared" count={plural(shared.length, "document")}>◈ Documents partagés avec vous</SectionTitle>
+          <SectionTitle id="team-shared" count={plural(shared.length, "document")}>Documents partagés avec vous</SectionTitle>
           <ul className="rv-card overflow-hidden">
             {shared.map((c, i) => (
-              <li key={c.id} className="px-4 md:px-5 py-4" style={{ borderTop: i ? "1px solid var(--rv-border)" : "none" }}>
+              <li key={c.id} className="px-4 md:px-5 py-4" style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                 <div className="flex items-start gap-3 flex-wrap sm:flex-nowrap">
-                  <span className="flex items-center justify-center flex-shrink-0" aria-hidden
-                    style={{ width: 38, height: 38, borderRadius: 4, background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", color: "var(--gold-dark)" }}>
+                  <span className="rv-icon-tile" aria-hidden
+                    style={{ width: 38, height: 38, background: "var(--bg-elevated)", color: "var(--gold-dark)" }}>
                     <FileText size={16} />
                   </span>
                   <div className="flex-1 min-w-0">

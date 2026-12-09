@@ -9,6 +9,8 @@ import {
 import { toast } from "sonner";
 import { deviceFingerprint } from "@/components/viewer/device";
 import { instantCover, setCoverRelease } from "@/components/viewer/shield";
+import { locateViewer } from "@/components/viewer/geo";
+import { getPendingRequest, setPendingRequest, clearPendingRequest, storedConsent, consentKey } from "@/components/viewer/storage";
 import TextViewer from "@/components/viewer/TextViewer";
 import {
   Centered, FormCard, ToolBtn, ConsentCard, EntrySequence, RequestModal, AuthCodeModal, ApprovedActionModal,
@@ -19,18 +21,6 @@ const OfficeViewer = lazy(() => import("@/components/revone/OfficeViewer"));
 const loadWatermark = () => import("@/lib/watermark");
 
 const ACTION_LABELS = { download: "téléchargement", print: "impression", screenshot: "capture d'écran" };
-
-// ─── Demandes en attente (conservées après fermeture de la page) ─────────────
-const pendingKey = (linkId, type) => `rv_req_${linkId}_${type}`;
-function getPendingRequest(linkId, type) { try { return localStorage.getItem(pendingKey(linkId, type)); } catch { return null; } }
-function setPendingRequest(linkId, type, status) { try { localStorage.setItem(pendingKey(linkId, type), status); } catch { /* stockage indisponible */ } }
-function clearPendingRequest(linkId, type) { try { localStorage.removeItem(pendingKey(linkId, type)); } catch { /* idem */ } }
-
-// Consentement donné dans cet onglet (jamais au-delà de la session du navigateur)
-const consentKey = (linkId) => `rv_consent_${linkId}`;
-function storedConsent(linkId, version) {
-  try { const c = JSON.parse(sessionStorage.getItem(consentKey(linkId)) || "null"); return c && c.version === version ? c : null; } catch { return null; }
-}
 
 const SESSION_END = {
   session_revoked: { title: "SESSION FERMÉE", text: "Le propriétaire du document a fermé votre session de lecture." },
@@ -86,32 +76,16 @@ export default function SecureViewer() {
   // 1) position GPS du navigateur (si le lecteur l'a acceptée) puis ville par géocodage inverse ;
   // 2) à défaut, estimation par adresse IP (approximative : souvent la ville du fournisseur d'accès).
   function getGeoHint(gps = true) {
-    if (!geoRef.current) geoRef.current = (async () => {
-      const fromIp = async () => {
-        try {
-          const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 3500);
-          const g = await (await fetch("https://ipapi.co/json/", { signal: ctrl.signal })).json(); clearTimeout(t);
-          return { source: "ip", ip_address: g.ip, country: g.country_name, country_code: g.country_code, city: g.city, region: g.region };
-        } catch { return {}; }
-      };
-      if (!gps || !("geolocation" in navigator)) return fromIp();
-      try {
-        const pos = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }));
-        const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-        const base = { source: "gps", lat, lng, accuracy };
-        try {
-          const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
-          const r = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=fr`, { signal: ctrl.signal })).json(); clearTimeout(t);
-          const ip = await fromIp();
-          return { ...base, ip_address: ip.ip_address, city: r.city || r.locality || r.principalSubdivision || "", region: r.principalSubdivision || "", country: r.countryName || ip.country, country_code: r.countryCode || ip.country_code };
-        } catch {
-          const ip = await fromIp();
-          return { ...base, ip_address: ip.ip_address, country: ip.country, country_code: ip.country_code, city: "" };
-        }
-      } catch { return fromIp(); } // refus du lecteur ou position indisponible
-    })();
+    if (!geoRef.current) geoRef.current = locateViewer(gps);
     geoRef.current.then((g) => { geoValueRef.current = g; });
     return geoRef.current;
+  }
+
+  // Position à joindre à une action : celle déjà obtenue, sinon on lui laisse quelques secondes pour arriver
+  async function currentGeo() {
+    if (geoValueRef.current) return geoValueRef.current;
+    if (!geoRef.current) return {};
+    return (await Promise.race([geoRef.current, new Promise((r) => setTimeout(r, 4000, null))])) || {};
   }
 
   const handleTerminal = useCallback((status, msg = null) => {
@@ -126,7 +100,7 @@ export default function SecureViewer() {
     setStage("status");
   }, []);
 
-  // Fin de session pendant la lecture (fermée par le propriétaire, expirée, lien révoqué…)
+  // Fin de session pendant la lecture (fermée par le propriétaire, expirée, lien révoqué)
   const endSession = useCallback((err) => {
     viewerTokenRef.current = null;
     instantCover(false, { force: true });
@@ -240,26 +214,28 @@ export default function SecureViewer() {
 
   // Événement de traçabilité (horodaté et chaîné par le serveur)
   function logEvent(event_type) {
-    if (!viewerTokenRef.current) return;
-    db.viewer.event(token, { viewer_token: viewerTokenRef.current, event_type, geo: geoValueRef.current || {} });
+    const viewer_token = viewerTokenRef.current;
+    if (!viewer_token) return;
+    const send = (geo) => db.viewer.event(token, { viewer_token, event_type, geo });
+    if (geoValueRef.current) send(geoValueRef.current); else currentGeo().then(send);
   }
 
-  // ─── Demande d'autorisation (la copie ne fait pas l'objet de demande) ─────────
+  // Demande d'autorisation (la copie ne fait pas l'objet de demande)
   function triggerActionBlocked(type) {
     const cfg = link?.config || {};
     if (type === "copy") {
       logEvent("copy_attempt");
-      toast.error("◈ Copie du contenu restreinte par le propriétaire");
+      toast.error("Copie du contenu restreinte par le propriétaire");
       return;
     }
+    logEvent(`${type}_attempt`); // chaque tentative est signalée, même avec une demande en attente
     if (getPendingRequest(link.id, type) === "pending") { executeWithCode(type, true); return; }
-    logEvent(`${type}_attempt`);
     if (cfg.allow_request !== false) {
       setReqSent(false); setReqMsg("");
       setRequestModal({ type, label: ACTION_LABELS[type] ?? type });
     } else {
       const label = ACTION_LABELS[type] ?? type;
-      toast.error(`◈ ${label.charAt(0).toUpperCase()}${label.slice(1)} interdit par le propriétaire`);
+      toast.error(`${label.charAt(0).toUpperCase()}${label.slice(1)} interdit par le propriétaire`);
     }
   }
 
@@ -267,7 +243,7 @@ export default function SecureViewer() {
     e.preventDefault();
     setReqBusy(true);
     try {
-      await db.viewer.request(token, { viewer_token: viewerTokenRef.current, type: requestModal.type, message: reqMsg, email, first_name: readerFirstName, last_name: readerLastName });
+      await db.viewer.request(token, { viewer_token: viewerTokenRef.current, type: requestModal.type, message: reqMsg, email, first_name: readerFirstName, last_name: readerLastName, geo: await currentGeo() });
       setPendingRequest(link.id, requestModal.type, "pending");
       setReqSent(true);
     } catch (err) {
@@ -285,7 +261,7 @@ export default function SecureViewer() {
     setAuthCodeBusy(true);
     try {
       const { type, label } = authCodeModal;
-      await db.viewer.authorize(token, { viewer_token: viewerTokenRef.current, action: type, code: inputCode, geo: geoValueRef.current || {} });
+      await db.viewer.authorize(token, { viewer_token: viewerTokenRef.current, action: type, code: inputCode, geo: await currentGeo() });
       clearPendingRequest(link.id, type);
       setAuthCodeModal(null); setAuthCodeInput("");
       if (type === "print") setPrintUnlocked(true);
@@ -309,7 +285,7 @@ export default function SecureViewer() {
     const name = trackedFile.original_name || trackedFile.display_name || "";
     const type = (trackedFile.file_type || "").toLowerCase();
     const ext = (name.split(".").pop() || "").toLowerCase();
-    const wmText = (cfg.watermark_text && String(cfg.watermark_text).trim()) || email || "CONFIDENTIEL · REVONE";
+    const wmText = (cfg.watermark_text && String(cfg.watermark_text).trim()) || email || "CONFIDENTIEL REVONE";
     const stegSeq = trackedFile.steg_sequence || "";
     const wm = await loadWatermark();
     if (actionType === "download") {
@@ -328,11 +304,11 @@ export default function SecureViewer() {
     if (!link || !trackedFile) return;
     executingActionRef.current = true; // le bouclier n'intervient pas pendant l'action autorisée
     try {
-      if (actionType === "screenshot") toast.success("◈ Capture autorisée : le bouclier est temporairement désactivé.");
+      if (actionType === "screenshot") toast.success("Capture autorisée : le bouclier est temporairement désactivé.");
       else await runFileAction(actionType);
     } catch (err) {
       console.error("Action autorisée :", err);
-      toast.error("◈ L'action n'a pas abouti. Réessayez.");
+      toast.error("L'action n'a pas abouti. Réessayez.");
     } finally {
       setTimeout(() => { executingActionRef.current = false; }, 2000);
     }
@@ -341,7 +317,7 @@ export default function SecureViewer() {
   async function submitEmail(e) {
     e.preventDefault(); setBusy(true); setUnlockError(null);
     try {
-      const { next } = await db.viewer.identify(token, { email, first_name: readerFirstName, last_name: readerLastName, geo: geoValueRef.current || {} });
+      const { next } = await db.viewer.identify(token, { email, first_name: readerFirstName, last_name: readerLastName, geo: await currentGeo() });
       if (next === "code") setStage("code");
       else await unlock();
     } catch (err) {
@@ -359,7 +335,7 @@ export default function SecureViewer() {
   async function submitRequest(e) {
     e.preventDefault(); setBusy(true);
     try {
-      await db.viewer.request(token, { type: "access", email, first_name: readerFirstName, last_name: readerLastName, message: reqMsg });
+      await db.viewer.request(token, { type: "access", email, first_name: readerFirstName, last_name: readerLastName, message: reqMsg, geo: await currentGeo() });
       setStage("requested");
     } catch (err) {
       toast.error(err?.message || "Impossible d'envoyer la demande.");
@@ -367,7 +343,7 @@ export default function SecureViewer() {
     setBusy(false);
   }
 
-  // ─── ANTI-CAPTURE : uniquement sur tentative active ────────────────────────
+  // ANTI-CAPTURE : uniquement sur tentative active
   const activateShield = useCallback((reason) => {
     shieldLockRef.current = true;
     armedRef.current = false;
@@ -399,7 +375,7 @@ export default function SecureViewer() {
       lastShot = now;
       logEvent("screenshot_attempt");
     };
-    // Précaution (sans signalement) : Win/Cmd + Maj/Alt enfoncés → le document est masqué tout de suite, avant la 3ᵉ touche.
+    // Précaution (sans signalement) : Win/Cmd + Maj/Alt enfoncés, le document est masqué tout de suite, avant la 3ᵉ touche.
     // Relâché automatiquement si aucune capture ne suit.
     const armPreventive = (suspect = true) => {
       if (suspect) comboArmedAt = Date.now();
@@ -417,14 +393,14 @@ export default function SecureViewer() {
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
 
-      // ── Impression ──
+      // Impression
       if (cfg.block_print && ctrl && k === "p") {
         e.preventDefault(); e.stopPropagation();
         triggerActionBlocked("print");
         return;
       }
 
-      // ── Copie / Couper / Tout sélectionner (sauf dans les champs de saisie) ──
+      // Copie / Couper / Tout sélectionner (sauf dans les champs de saisie)
       if (cfg.block_copy && ctrl && (k === "c" || k === "x" || k === "a") && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
         e.preventDefault(); e.stopPropagation();
         wipeClipboard();
@@ -432,14 +408,14 @@ export default function SecureViewer() {
         return;
       }
 
-      // ── Téléchargement / Source ──
+      // Téléchargement / Source
       if (cfg.block_download && ctrl && (k === "s" || k === "u")) {
         e.preventDefault(); e.stopPropagation();
         triggerActionBlocked("download");
         return;
       }
 
-      // ── DevTools ──
+      // DevTools
       if (cfg.block_devtools !== false && (k === "f12" || (ctrl && shift && (k === "i" || k === "j" || k === "c")))) {
         e.preventDefault(); e.stopPropagation();
         activateShield("devtools");
@@ -447,7 +423,7 @@ export default function SecureViewer() {
         return;
       }
 
-      // ── Capture d'écran : uniquement des combinaisons de touches RÉELLEMENT dédiées à la capture ──
+      // Capture d'écran : uniquement des combinaisons de touches RÉELLEMENT dédiées à la capture
       if (cfg.block_screenshot) {
         const key = e.key || "";
         const metaDown = e.metaKey;
@@ -455,14 +431,14 @@ export default function SecureViewer() {
         const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
         const isWin = /Win/i.test(navigator.userAgent);
         const confirmed =
-          k === "printscreen" || key === "PrintScreen" ||                          // PrtSc, Alt+PrtSc, Win+PrtSc, Ctrl+PrtSc…
-          (e.metaKey && shiftDown && ["s", "3", "4", "5"].includes(k)) ||          // Win+Shift+S (Outil Capture) · Cmd+Shift+3/4/5 (macOS)
+          k === "printscreen" || key === "PrintScreen" ||                          // PrtSc, Alt+PrtSc, Win+PrtSc, Ctrl+PrtSc, etc.
+          (e.metaKey && shiftDown && ["s", "3", "4", "5"].includes(k)) ||          // Win+Shift+S (Outil Capture), Cmd+Shift+3/4/5 (macOS)
           (isWin && e.metaKey && k === "g") ||                                     // Barre de jeu Xbox (capture / enregistrement)
           (isWin && e.metaKey && e.altKey && (k === "r" || k === "printscreen")) ||// Enregistrement / capture de la barre de jeu
           (e.ctrlKey && shiftDown && k === "s" && /Firefox|Edg\//i.test(navigator.userAgent)) || // capture de page : Firefox, Edge
           (e.ctrlKey && shiftDown && k === "5" && /OPR\//i.test(navigator.userAgent)) ||      // « Snapshot » d'Opera
           (e.metaKey && e.ctrlKey && shiftDown && ["3", "4", "5"].includes(k)) ||            // macOS : capture vers le presse-papiers
-          (e.shiftKey && !e.metaKey && k === "printscreen") || (e.ctrlKey && e.shiftKey && k === "printscreen") || // Greenshot, ShareX, Lightshot, Spectacle…
+          (e.shiftKey && !e.metaKey && k === "printscreen") || (e.ctrlKey && e.shiftKey && k === "printscreen") || // Greenshot, ShareX, Lightshot, Spectacle, etc.
           (e.metaKey && e.shiftKey && k === "printscreen");
         if (confirmed) {
           e.preventDefault(); e.stopPropagation();
@@ -501,16 +477,18 @@ export default function SecureViewer() {
       if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (cfg.block_copy || cfg.block_download || cfg.block_screenshot) {
         e.preventDefault(); e.stopPropagation();
+        logEvent("context_menu_attempt");
       }
     };
 
     const onDrag = (e) => {
       if (cfg.block_download || cfg.block_copy) {
         e.preventDefault(); e.stopPropagation();
+        logEvent("drag_attempt");
       }
     };
 
-    // ── Perte de focus / changement de fenêtre ─────────────────────────────
+    // Perte de focus / changement de fenêtre
     // Changer de fenêtre ou d'onglet puis revenir est un geste normal : ce n'est PAS une capture d'écran.
     // On ne signale que si Win/Cmd+Maj venait d'être enfoncé (ouverture de l'outil de capture système).
     const afterFocusLoss = () => {
@@ -521,7 +499,7 @@ export default function SecureViewer() {
       }
     };
     // Protection permanente : tant que la fenêtre n'a pas le focus (autre application, outil de capture,
-    // Alt+Tab…), le document est masqué sans aucune alerte ; il réapparaît dès le retour. Un outil de capture
+    // Alt+Tab, etc.), le document est masqué sans aucune alerte ; il réapparaît dès le retour. Un outil de capture
     // ouvert depuis son propre bouton prend forcément le focus : il ne voit alors que du noir.
     // document.hasFocus() reste vrai quand le focus est dans le PDF/iframe : pas de faux masquage.
     let unfocused = false;
@@ -573,11 +551,11 @@ export default function SecureViewer() {
     else { document.exitFullscreen?.(); setIsFs(false); }
   }
 
-  // ─── Étapes d'authentification ─────────────────────────────────────────────
+  // Étapes d'authentification
   if (stage === "loading") return (
     <Centered>
       <div className="rv-loader" aria-hidden><span /><span /><span /></div>
-      <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">◈ AUTHENTIFICATION DU LIEN…</div>
+      <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">AUTHENTIFICATION DU LIEN</div>
     </Centered>
   );
 
@@ -596,14 +574,14 @@ export default function SecureViewer() {
 
   if (stage === "consent") return (
     <Centered>
-      <ConsentCard fileName={trackedFile?.display_name || "Document"} onAccept={acceptConsent} onRefuse={() => handleTerminal("refused")} />
+      <ConsentCard fileName={trackedFile?.display_name || "Document"} owner={!!link?.info?.owner_access} onAccept={acceptConsent} onRefuse={() => handleTerminal("refused")} />
     </Centered>
   );
 
   if (stage === "email") return (
     <Centered>
-      <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="◈ VÉRIFICATION D'IDENTITÉ" title={link?.code_required ? "ÉTAPE 1 / 2 : VOTRE IDENTITÉ" : "VOTRE IDENTITÉ"} subtitle="Saisissez vos informations pour accéder au document.">
-        {unlockError && <div role="alert" className="mb-3 p-3 font-body text-[13px]" style={{ background: "var(--crimson-bg)", color: "var(--crimson)", borderRadius: 4 }}>{unlockError}</div>}
+      <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="VÉRIFICATION D'IDENTITÉ" title={link?.code_required ? "ÉTAPE 1 / 2 : VOTRE IDENTITÉ" : "VOTRE IDENTITÉ"} subtitle="Saisissez vos informations pour accéder au document.">
+        {unlockError && <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">{unlockError}</div>}
         <form onSubmit={submitEmail} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div><label htmlFor="v-first" className="label-tech block mb-1">PRÉNOM *</label><input id="v-first" required value={readerFirstName} onChange={(e) => setReaderFirstName(e.target.value)} className="rv-input" autoComplete="given-name" maxLength={80} /></div>
@@ -611,7 +589,7 @@ export default function SecureViewer() {
           </div>
           <label htmlFor="v-email" className="label-tech block">E-MAIL *</label>
           <input id="v-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder="vous@exemple.com" autoComplete="email" maxLength={200} />
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION…" : "CONTINUER ◈"}</span></button>
+          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "CONTINUER"}</span></button>
         </form>
       </FormCard>
     </Centered>
@@ -619,9 +597,9 @@ export default function SecureViewer() {
 
   if (stage === "code") return (
     <Centered>
-      <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="◈ DOUBLE AUTHENTIFICATION" title={link?.requires_email ? "ÉTAPE 2 / 2 : CODE D'ACCÈS" : "CODE D'ACCÈS"} subtitle="Saisissez le code à usage unique communiqué par l'expéditeur.">
+      <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="DOUBLE AUTHENTIFICATION" title={link?.requires_email ? "ÉTAPE 2 / 2 : CODE D'ACCÈS" : "CODE D'ACCÈS"} subtitle="Saisissez le code à usage unique communiqué par l'expéditeur.">
         {unlockError && (
-          <div role="alert" className="mb-3 p-3 font-body text-[13px]" style={{ background: "var(--crimson-bg)", color: "var(--crimson)", borderRadius: 4 }}>
+          <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">
             {unlockError}
             <button type="button" className="block mt-2 underline font-display text-[11px] uppercase tracking-[0.1em]" onClick={() => { setReqMsg(""); setStage("request"); }}>Demander l'accès au propriétaire</button>
           </div>
@@ -629,7 +607,7 @@ export default function SecureViewer() {
         <form onSubmit={submitCode} className="space-y-3">
           <label htmlFor="v-code" className="label-tech block">CODE D'ACCÈS</label>
           <input id="v-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="rv-input text-center" style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 600, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" autoFocus />
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION…" : "ACCÉDER AU DOCUMENT ◈"}</span></button>
+          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "ACCÉDER AU DOCUMENT"}</span></button>
           {link?.requires_email && <button type="button" className="btn-secondary w-full" onClick={() => { setUnlockError(null); setStage("email"); }}>MODIFIER MON IDENTITÉ</button>}
         </form>
       </FormCard>
@@ -638,11 +616,11 @@ export default function SecureViewer() {
 
   if (stage === "request") return (
     <Centered>
-      <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="◈ ACCÈS NON AUTORISÉ" title="DEMANDER L'ACCÈS" subtitle="Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.">
+      <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="ACCÈS NON AUTORISÉ" title="DEMANDER L'ACCÈS" subtitle="Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.">
         <form onSubmit={submitRequest} className="space-y-3">
           <div><label htmlFor="r-email" className="label-tech block mb-2">E-MAIL</label><input id="r-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" maxLength={200} /></div>
           <div><label htmlFor="r-motif" className="label-tech block mb-2">MOTIF</label><textarea id="r-motif" value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} rows={3} className="rv-input" maxLength={1000} /></div>
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI…" : "ENVOYER LA DEMANDE ◈"}</span></button>
+          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI EN COURS" : "ENVOYER LA DEMANDE"}</span></button>
           <button type="button" className="btn-secondary w-full" onClick={() => setStage(link?.code_required ? "code" : "email")}>RETOUR</button>
         </form>
       </FormCard>
@@ -651,13 +629,13 @@ export default function SecureViewer() {
 
   if (stage === "requested") return (
     <Centered>
-      <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label="◈ DEMANDE TRANSMISE" title="EN ATTENTE D'APPROBATION" subtitle="Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.">
+      <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label="DEMANDE TRANSMISE" title="EN ATTENTE D'APPROBATION" subtitle="Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.">
         <div />
       </FormCard>
     </Centered>
   );
 
-  // ─── Vue document sécurisée ───────────────────────────────────────────────
+  // Vue document sécurisée
   if ((stage !== "view" && stage !== "entering") || !trackedFile) return null;
   const cfg = link?.config || {};
   const fileUrl = trackedFile.file_url || "";
@@ -675,7 +653,7 @@ export default function SecureViewer() {
   const isPresentation = ["ppt","pptx","odp"].includes(ext);
   const isOffice = isDocx || isSpreadsheet || isPresentation;
 
-  const wmText = (cfg.watermark_text && String(cfg.watermark_text).trim()) || email || "CONFIDENTIEL · REVONE";
+  const wmText = (cfg.watermark_text && String(cfg.watermark_text).trim()) || email || "CONFIDENTIEL REVONE";
   const watermarkBg = cfg.watermark ? (() => {
     const safe = wmText.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]));
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='560' height='320'><g transform='rotate(-26 280 160)'><text x='50%' y='50%' fill='rgba(120,75,0,0.25)' font-family='ui-sans-serif,system-ui,sans-serif' font-size='22' font-weight='700' text-anchor='middle' letter-spacing='4'>${safe}</text></g></svg>`;
@@ -687,11 +665,11 @@ export default function SecureViewer() {
 
   const onDownload = async () => {
     if (cfg.block_download) return triggerActionBlocked("download");
-    try { await runFileAction("download"); } catch { toast.error("◈ Le téléchargement n'a pas abouti. Réessayez."); }
+    try { await runFileAction("download"); } catch { toast.error("Le téléchargement n'a pas abouti. Réessayez."); }
   };
   const onPrint = async () => {
     if (cfg.block_print) return triggerActionBlocked("print");
-    try { await runFileAction("print"); } catch { toast.error("◈ L'impression n'a pas abouti. Réessayez."); }
+    try { await runFileAction("print"); } catch { toast.error("L'impression n'a pas abouti. Réessayez."); }
   };
 
   return (
@@ -710,11 +688,11 @@ export default function SecureViewer() {
       {stage === "entering" && <EntrySequence fileName={trackedFile.display_name} onDone={() => setStage("view")} />}
 
       <header className="px-4 md:px-6 py-3 flex items-center justify-between gap-4 flex-wrap flex-shrink-0"
-        style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--rv-border)" }}>
+        style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-3 min-w-0">
           <Shield size={16} style={{ color: "var(--gold)" }} aria-hidden />
           <div className="min-w-0">
-            <div className="label-tech">◈ LECTURE SÉCURISÉE</div>
+            <div className="label-tech">LECTURE SÉCURISÉE</div>
             <h1 className="font-display text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{trackedFile.display_name}</h1>
           </div>
         </div>
@@ -731,7 +709,7 @@ export default function SecureViewer() {
           <ToolBtn onClick={onDownload} title={cfg.block_download ? "Téléchargement protégé : demander l'autorisation" : "Télécharger"} isBlocked={cfg.block_download}><Download size={14} /></ToolBtn>
           <ToolBtn onClick={onPrint} title={cfg.block_print ? "Impression protégée : demander l'autorisation" : "Imprimer"} isBlocked={cfg.block_print}><Printer size={14} /></ToolBtn>
           <div className="hidden sm:flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.15em] ml-2 max-w-[220px] truncate" style={{ color: "var(--text-muted)" }}>
-            <Eye size={12} aria-hidden /> {wmText}
+            <Eye size={12} aria-hidden /> {link?.info?.owner_access ? "VOTRE DOCUMENT" : wmText}
           </div>
         </div>
       </header>
@@ -742,30 +720,30 @@ export default function SecureViewer() {
             <div className="w-full min-h-full flex items-center justify-center p-6" style={{ background: "#fff" }}>
               <img src={fileUrl} alt={trackedFile.display_name} draggable={false} className="no-select"
                 onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}
-                style={{ maxWidth: zoom <= 1 ? "100%" : "none", maxHeight: zoom <= 1 ? "calc(100vh - 112px)" : "none", transform: `scale(${zoom}) rotate(${rot}deg)`, transformOrigin: "center", transition: "transform 0.2s ease" }} />
+                style={{ maxWidth: zoom <= 1 ? "100%" : "none", maxHeight: zoom <= 1 ? "calc(100vh / var(--rv-zoom, 1) - 112px)" : "none", transform: `scale(${zoom}) rotate(${rot}deg)`, transformOrigin: "center", transition: "transform 0.2s ease" }} />
             </div>
           ) : isPdf ? (
-            <div className="relative w-full" style={{ height: "calc(100vh - 112px)" }}>
+            <div className="relative w-full" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)" }}>
               <iframe src={securePdfUrl} title={trackedFile.display_name} className="w-full" style={{ height: "100%", border: 0, display: "block" }} />
             </div>
           ) : isText ? (
             <TextViewer fileUrl={fileUrl} ext={ext} />
           ) : isOffice ? (
-            <Suspense fallback={<div className="flex items-center justify-center" style={{ height: "calc(100vh - 112px)", background: "#fff" }}><Loader2 size={24} className="animate-spin" style={{ color: "var(--gold)" }} aria-label="Chargement" /></div>}>
+            <Suspense fallback={<div className="flex items-center justify-center" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: "#fff" }}><Loader2 size={24} className="animate-spin" style={{ color: "var(--gold)" }} aria-label="Chargement" /></div>}>
               <OfficeViewer fileUrl={fileUrl} ext={ext} />
             </Suspense>
           ) : isVideo ? (
             <div className="w-full h-full flex items-center justify-center p-4" style={{ background: "#fff" }}>
               <video src={fileUrl} controls controlsList="nodownload noplaybackrate" disablePictureInPicture onContextMenu={(e) => e.preventDefault()}
-                style={{ maxWidth: "100%", maxHeight: "calc(100vh - 140px)", pointerEvents: "auto" }} />
+                style={{ maxWidth: "100%", maxHeight: "calc(100vh / var(--rv-zoom, 1) - 140px)", pointerEvents: "auto" }} />
             </div>
           ) : isAudio ? (
             <div className="w-full h-full flex items-center justify-center p-8" style={{ background: "#fff" }}>
               <audio src={fileUrl} controls controlsList="nodownload" className="w-full max-w-2xl" />
             </div>
           ) : (
-            <div className="w-full p-6 flex items-center justify-center" style={{ background: "#fff", minHeight: "calc(100vh - 150px)" }}>
-              <div className="p-8 max-w-md text-center" style={{ border: "1px solid #E6DCC3", borderRadius: 4 }}>
+            <div className="w-full p-6 flex items-center justify-center" style={{ background: "#fff", minHeight: "calc(100vh / var(--rv-zoom, 1) - 150px)" }}>
+              <div className="p-8 max-w-md text-center" style={{ background: "#F7F3EA", borderRadius: "var(--r-lg)" }}>
                 <Shield size={32} style={{ color: "#C9A84C", margin: "0 auto 16px" }} aria-hidden />
                 <div className="font-display text-[16px] mb-2" style={{ color: "#1A1A1A" }}>DOCUMENT SÉCURISÉ</div>
                 <p className="font-body text-[13px]" style={{ color: "#5A5650" }}>Ce fichier ({ext.toUpperCase() || "format inconnu"}) ne peut pas être affiché dans le navigateur.{cfg.block_download ? " Demandez l'autorisation de le télécharger." : " Utilisez le bouton de téléchargement."}</p>
@@ -794,9 +772,9 @@ export default function SecureViewer() {
       )}
 
       <footer className="px-4 md:px-6 py-2 flex items-center justify-between gap-3 font-display text-[10px] uppercase tracking-[0.15em] flex-shrink-0"
-        style={{ background: "var(--bg-elevated)", borderTop: "1px solid var(--rv-border)", color: "var(--text-muted)" }}>
+        style={{ background: "var(--bg-elevated)", borderTop: "1px solid var(--separator)", color: "var(--text-muted)" }}>
         <span className="flex items-center gap-2"><span className="animate-dot-pulse inline-block w-1.5 h-1.5 rounded-full" style={{ background: "var(--emerald)" }} aria-hidden />REVONE : PROTECTION ACTIVE</span>
-        <span className="hidden sm:block truncate">{restrictions.join(" · ")}</span>
+        <span className="hidden sm:block truncate">{restrictions.join(", ")}</span>
       </footer>
     </div>
   );

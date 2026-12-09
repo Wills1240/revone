@@ -25,7 +25,7 @@ export default function CopyButton({ value, label = "Copier", successMessage = "
   return (
     <button type="button" onClick={copy} aria-label={showLabel ? undefined : label} title={label}
       className={`rv-press inline-flex items-center justify-center gap-1.5 flex-shrink-0 ${showLabel ? "px-2.5 py-1.5 font-display text-[10px] uppercase tracking-[0.1em]" : "w-8 h-8"} ${className}`}
-      style={{ color: done ? "var(--emerald)" : "var(--gold-dark)", border: "1px solid var(--rv-border)", borderRadius: 3, background: "var(--bg-input)" }}>
+      style={{ color: done ? "var(--emerald)" : "var(--gold-dark)", borderRadius: "var(--r-sm)", background: done ? "var(--emerald-bg)" : "var(--gold-subtle)" }}>
       <Icon size={13} aria-hidden />
       {showLabel && <span>{done ? "COPIÉ" : label}</span>}
     </button>

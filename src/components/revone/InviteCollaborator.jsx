@@ -1,11 +1,18 @@
 import { db } from '@/api/client';
 
-import { useState } from "react";
-
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { X, Send, Shield, Check, KeyRound, Loader2 } from "lucide-react";
+import { AlertTriangle, Send, Shield, Check, Fingerprint, Loader2 } from "lucide-react";
+import Modal from "@/components/revone/Modal";
 
-export default function InviteCollaborator({ file, onClose }) {
+// Invitation d'un associé sur un document (fenêtre commune Modal). « open » pilote l'ouverture et le repli ;
+// rendue sans « open », la fenêtre est ouverte (compatibilité).
+export default function InviteCollaborator({ open = true, file, onClose }) {
+  const doneRef = useRef(null);
+  const formId = useId();
+  const emailId = useId();
+  const firstNameId = useId();
+  const lastNameId = useId();
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -16,6 +23,10 @@ export default function InviteCollaborator({ file, onClose }) {
   });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Invitation envoyée : le focus passe sur le bouton « Terminer » (le formulaire vient de disparaître).
+  useEffect(() => { if (sent) doneRef.current?.focus({ preventScroll: true }); }, [sent]);
 
   function togglePerm(key) {
     setPermissions((p) => ({ ...p, [key]: !p[key] }));
@@ -23,8 +34,9 @@ export default function InviteCollaborator({ file, onClose }) {
 
   async function sendInvite(e) {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim()) { setError("Saisissez l'adresse e-mail de l'associé."); return; }
     setBusy(true);
+    setError(null);
     try {
       // Création de l'invitation, e-mail et alerte : tout est fait côté serveur (jeton non devinable, anti-doublon)
       const r = await db.collaborators.invite({
@@ -35,123 +47,122 @@ export default function InviteCollaborator({ file, onClose }) {
         permissions,
       });
       setSent(true);
-      toast.success(r.emailed ? "● Invitation envoyée par e-mail" : "● Invitation créée (e-mail simulé — SMTP non configuré)");
+      toast.success(r.emailed ? "Invitation envoyée par e-mail" : "Invitation créée (e-mail simulé : SMTP non configuré)");
     } catch (err) {
-      toast.error(err?.message || "Erreur lors de l'envoi de l'invitation");
+      setError(err?.message || "Erreur lors de l'envoi de l'invitation.");
     }
     setBusy(false);
   }
 
+  const footer = sent ? (
+    <button ref={doneRef} type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>TERMINER</span></button>
+  ) : (
+    <>
+      <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">ANNULER</button>
+      <button type="submit" form={formId} disabled={busy} className="btn-primary inline-flex items-center justify-center gap-2">
+        {busy ? <Loader2 size={14} className="animate-spin" style={{ position: "relative", zIndex: 1 }} aria-hidden /> : <Send size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden />}
+        <span>{busy ? "ENVOI EN COURS" : "ENVOYER L'INVITATION"}</span>
+      </button>
+    </>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-fade-in">
-      <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.5)" }} onClick={onClose} />
-      <div className="relative rv-card w-full max-w-md flex flex-col" style={{ background: "var(--bg-elevated)", maxHeight: "90vh" }}>
-        {/* Header fixe */}
-        <div className="px-6 py-4 flex items-center justify-between flex-shrink-0" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-          <div className="min-w-0">
-            <div className="label-tech" style={{ color: "var(--gold-dark)" }}>◈ COLLABORATION</div>
-            <h2 className="font-display text-[16px] mt-1 truncate" style={{ color: "var(--text-primary)" }}>INVITER UN ASSOCIÉ</h2>
+    <Modal open={open} onClose={onClose} eyebrow="COLLABORATION" title="INVITER UN ASSOCIÉ" size="lg" busy={busy} footer={footer}>
+      {sent ? (
+        <div className="py-4 text-center" role="status">
+          <div className="inline-flex items-center justify-center mb-4" style={{ width: 56, height: 56, background: "var(--emerald-bg)", borderRadius: 28, color: "var(--emerald)" }}>
+            <Check size={28} aria-hidden />
           </div>
-          <button onClick={onClose} className="flex-shrink-0 ml-2" style={{ color: "var(--text-muted)" }}><X size={18} /></button>
+          <div className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>INVITATION ENVOYÉE</div>
+          <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
+            {email} recevra un e-mail aux couleurs de REVONE. Une fois l&apos;invitation acceptée, il aura accès au suivi de ce document.
+          </p>
         </div>
+      ) : (
+        <form id={formId} onSubmit={sendInvite} className="space-y-4" noValidate>
+          <div className="rv-inset p-3">
+            <div className="label-tech mb-1">DOCUMENT CONCERNÉ</div>
+            <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }} title={file.display_name}>{file.display_name}</div>
+          </div>
 
-        {/* Contenu scrollable */}
-        <div className="overflow-y-auto flex-1">
-          {sent ? (
-            <div className="p-8 text-center">
-              <div className="inline-flex items-center justify-center mb-4" style={{ width: 56, height: 56, background: "var(--emerald-bg)", borderRadius: 28, color: "var(--emerald)" }}>
-                <Check size={28} />
-              </div>
-              <div className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>INVITATION ENVOYÉE</div>
-              <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                {email} recevra un email avec le branding REVONE. Une fois l'invitation acceptée, il aura accès au suivi de ce document.
-              </p>
-              <button onClick={onClose} className="btn-primary w-full mt-6"><span>TERMINER</span></button>
+          <div>
+            <label htmlFor={emailId} className="label-tech block mb-2">EMAIL DE L&apos;ASSOCIÉ *</label>
+            <input id={emailId} type="email" required aria-required="true" aria-invalid={!!error && !email.trim()} value={email}
+              onChange={(e) => { setEmail(e.target.value); setError(null); }} className="rv-input" placeholder="associe@exemple.com" autoComplete="off" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={firstNameId} className="label-tech block mb-2">PRÉNOM</label>
+              <input id={firstNameId} value={firstName} onChange={(e) => setFirstName(e.target.value)} className="rv-input" placeholder="Prénom" autoComplete="off" />
             </div>
-          ) : (
-            <form onSubmit={sendInvite} className="p-6 space-y-4">
-              <div className="p-3" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
-                <div className="label-tech mb-1">◈ DOCUMENT CONCERNÉ</div>
-                <div className="font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{file.display_name}</div>
-              </div>
+            <div>
+              <label htmlFor={lastNameId} className="label-tech block mb-2">NOM</label>
+              <input id={lastNameId} value={lastName} onChange={(e) => setLastName(e.target.value)} className="rv-input" placeholder="Nom" autoComplete="off" />
+            </div>
+          </div>
 
-              <div>
-                <label className="label-tech block mb-2">EMAIL DE L'ASSOCIÉ *</label>
-                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder="associe@exemple.com" />
-              </div>
+          <div className="pt-2" style={{ borderTop: "1px solid var(--separator)" }}>
+            <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>ACCÈS AUTOMATIQUES</div>
+            <ul className="space-y-1.5 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
+              <li className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} aria-hidden /> Salle de contrôle (tableau de bord)</li>
+              <li className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} aria-hidden /> Historique des protections</li>
+              <li className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} aria-hidden /> Incidents (alertes)</li>
+              <li className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} aria-hidden /> Rapports</li>
+              <li className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} aria-hidden /> Réseau (trafic et localisation)</li>
+            </ul>
+          </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label-tech block mb-2">PRÉNOM</label>
-                  <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="rv-input" placeholder="Prénom" />
-                </div>
-                <div>
-                  <label className="label-tech block mb-2">NOM</label>
-                  <input value={lastName} onChange={(e) => setLastName(e.target.value)} className="rv-input" placeholder="Nom" />
-                </div>
-              </div>
+          <div className="pt-2" style={{ borderTop: "1px solid var(--separator)" }}>
+            <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>PERMISSIONS OPTIONNELLES</div>
+            <div className="space-y-2">
+              <PermToggle
+                icon={<Shield size={14} />}
+                label="Créer de nouvelles protections"
+                desc="Peut générer des liens protégés pour ce document et les partager"
+                value={permissions.can_protect}
+                onChange={() => togglePerm("can_protect")}
+              />
+              <PermToggle
+                icon={<Check size={14} />}
+                label="Approuver les demandes d'accès"
+                desc="Peut accepter ou rejeter les demandes (téléchargement, impression, copie)"
+                value={permissions.can_approve_requests}
+                onChange={() => togglePerm("can_approve_requests")}
+              />
+              <PermToggle
+                icon={<Fingerprint size={14} />}
+                label="Voir l'empreinte invisible"
+                desc="Peut consulter et analyser l'empreinte invisible de ce document"
+                value={permissions.can_view_combination}
+                onChange={() => togglePerm("can_view_combination")}
+              />
+            </div>
+          </div>
 
-              <div className="pt-2" style={{ borderTop: "1px solid var(--rv-border)" }}>
-                <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>◈ ACCÈS AUTOMATIQUES</div>
-                <div className="space-y-1.5 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                  <div className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} /> Salle de contrôle (tableau de bord)</div>
-                  <div className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} /> Historique des protections</div>
-                  <div className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} /> Incidents (alertes)</div>
-                  <div className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} /> Rapports</div>
-                  <div className="flex items-center gap-2"><Check size={12} style={{ color: "var(--emerald)" }} /> Réseau (trafic et localisation)</div>
-                </div>
-              </div>
-
-              <div className="pt-2" style={{ borderTop: "1px solid var(--rv-border)" }}>
-                <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>◈ PERMISSIONS OPTIONNELLES</div>
-                <div className="space-y-2">
-                  <PermToggle
-                    icon={<Shield size={14} />}
-                    label="Protéger et partager ce document"
-                    desc="Peut générer des liens de protection pour ce document"
-                    value={permissions.can_protect}
-                    onChange={() => togglePerm("can_protect")}
-                  />
-                  <PermToggle
-                    icon={<Check size={14} />}
-                    label="Approuver les demandes d'accès"
-                    desc="Peut accepter ou rejeter les demandes (téléchargement, impression...)"
-                    value={permissions.can_approve_requests}
-                    onChange={() => togglePerm("can_approve_requests")}
-                  />
-                  <PermToggle
-                    icon={<KeyRound size={14} />}
-                    label="Voir la combinaison forensique"
-                    desc="Peut consulter et analyser la combinaison invisible"
-                    value={permissions.can_view_combination}
-                    onChange={() => togglePerm("can_view_combination")}
-                  />
-                </div>
-              </div>
-
-              <button type="submit" disabled={busy} className="btn-primary w-full inline-flex items-center justify-center gap-2">
-                {busy ? <Loader2 size={14} className="animate-spin" style={{ position: "relative", zIndex: 1 }} /> : <Send size={14} style={{ position: "relative", zIndex: 1 }} />}
-                <span>{busy ? "ENVOI..." : "ENVOYER L'INVITATION ◈"}</span>
-              </button>
-            </form>
+          {error && (
+            <div role="alert" className="p-3 flex items-start gap-2 font-body text-[12px]" style={{ background: "var(--crimson-bg)", borderRadius: "var(--r-md)", color: "var(--crimson)" }}>
+              <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" aria-hidden /> {error}
+            </div>
           )}
-        </div>
-      </div>
-    </div>
+        </form>
+      )}
+    </Modal>
   );
 }
 
 function PermToggle({ icon, label, desc, value, onChange }) {
   return (
-    <button type="button" onClick={onChange} className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors"
-      style={{ background: value ? "var(--gold-subtle)" : "var(--bg-input)", border: `1px solid ${value ? "var(--border-strong)" : "var(--border-input)"}`, borderRadius: 3 }}>
-      <span style={{ color: value ? "var(--gold-dark)" : "var(--text-muted)", marginTop: 2 }}>{icon}</span>
-      <div className="flex-1">
-        <div className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{label}</div>
-        <div className="font-body text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>{desc}</div>
-      </div>
-      <span className="inline-flex items-center justify-center flex-shrink-0 mt-0.5" style={{ width: 18, height: 18, background: value ? "var(--gold)" : "transparent", border: value ? "none" : "1px solid var(--border-input)", borderRadius: 3 }}>
-        {value && <Check size={12} color="white" />}
+    <button type="button" onClick={onChange} aria-pressed={!!value} className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors"
+      style={{ background: value ? "var(--gold-subtle)" : "var(--fill-input)", boxShadow: value ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-md)" }}>
+      <span style={{ color: value ? "var(--gold-dark)" : "var(--text-muted)", marginTop: 2 }} aria-hidden>{icon}</span>
+      <span className="flex-1">
+        <span className="block font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{label}</span>
+        <span className="block font-body text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>{desc}</span>
+      </span>
+      <span className="inline-flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden
+        style={{ width: 18, height: 18, background: value ? "var(--gold)" : "transparent", boxShadow: value ? "none" : "inset 0 0 0 1.5px var(--border-input)", borderRadius: "var(--r-xs)" }}>
+        {value && <Check size={12} style={{ color: "var(--on-gold)" }} />}
       </span>
     </button>
   );

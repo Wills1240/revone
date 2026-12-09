@@ -21,7 +21,7 @@ function NavBadge({ value, tone, active }) {
 }
 
 // En-tête flottant : même largeur que la zone de contenu, menu en plateau avec pastille or glissante.
-export default function Topbar({ initials = "◈", incidents = 0, requests = 0, notifications = 0 }) {
+export default function Topbar({ initials = "?", incidents = 0, requests = 0, notifications = 0 }) {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -58,7 +58,7 @@ export default function Topbar({ initials = "◈", incidents = 0, requests = 0, 
 
           <button ref={accountRef} onClick={() => setOpen((v) => !v)} className="rv-press flex items-center gap-2" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "rv-account-menu" : undefined}>
             <span className="inline-flex items-center justify-center font-display"
-              style={{ width: 36, height: 36, borderRadius: 18, background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", fontSize: 13, color: "var(--text-primary)" }}>
+              style={{ width: 36, height: 36, borderRadius: 18, background: "var(--bg-elevated)", fontSize: 13, color: "var(--text-primary)" }}>
               {initials}
             </span>
             <ChevronDown size={14} className="hidden md:block transition-transform duration-300" style={{ color: "var(--text-muted)", transform: open ? "rotate(180deg)" : "none" }} aria-hidden />
@@ -66,27 +66,21 @@ export default function Topbar({ initials = "◈", incidents = 0, requests = 0, 
 
           {/* Menu du compte : fondu dans l'en-tête, s'agrandit jusqu'à sa taille, pastille glissante au survol */}
           <HeaderPopover open={open} onClose={close} anchorRef={accountRef} id="rv-account-menu" role="menu" label="Menu du compte" width={280}>
-            <div className="px-4 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+            <div className="px-4 py-3.5" style={{ borderBottom: "1px solid var(--separator)" }}>
               <div className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>{user?.full_name || "Mon compte"}</div>
               <div className="font-body text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</div>
             </div>
             <GlideList className="p-2" activeKey={open ? "open" : "closed"}>
-              <Link to="/settings" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+              <Link to="/settings" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: "var(--r-sm)" }}>
                 <span className="rv-glide-shift flex items-center gap-2.5"><Settings size={14} aria-hidden /> CONFIGURATION</span>
               </Link>
               {user?.role === "admin" && (
-                <Link to="/admin" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
+                <Link to="/admin" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: "var(--r-sm)" }}>
                   <span className="rv-glide-shift flex items-center gap-2.5"><Shield size={14} aria-hidden /> ADMINISTRATION</span>
                 </Link>
               )}
-              <button role="menuitem" data-glide-item onClick={() => setTheme(dark ? "light" : "dark")} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
-                <span className="rv-glide-shift flex items-center gap-2.5">{dark ? <Sun size={14} aria-hidden /> : <Moon size={14} aria-hidden />} {dark ? "THÈME CLAIR" : "THÈME SOMBRE"}</span>
-              </button>
-              <button role="menuitem" data-glide-item onClick={() => window.dispatchEvent(new CustomEvent("revone:open-palette"))} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: 10 }}>
-                <span className="rv-glide-shift flex items-center gap-2.5"><Search size={14} aria-hidden /> RECHERCHE ET COMMANDES</span>
-              </button>
-              <div className="my-1.5 mx-2" style={{ borderTop: "1px solid var(--border-subtle)" }} aria-hidden />
-              <button role="menuitem" data-glide-item onClick={() => logout(true)} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--crimson)", borderRadius: 10 }}>
+              <div className="my-1.5 mx-2" style={{ borderTop: "1px solid var(--separator)" }} aria-hidden />
+              <button role="menuitem" data-glide-item onClick={() => logout(true)} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--crimson)", borderRadius: "var(--r-sm)" }}>
                 <span className="rv-glide-shift flex items-center gap-2.5"><LogOut size={14} aria-hidden /> SE DÉCONNECTER</span>
               </button>
             </GlideList>

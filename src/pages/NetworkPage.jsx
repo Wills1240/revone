@@ -34,7 +34,8 @@ const SUB_ORDER = SUB_TABS.map((t) => t.value);
 const EVENT_LABELS = {
   view: "Consultation", screenshot_attempt: "Tentative de capture",
   copy_attempt: "Tentative de copie", print_attempt: "Tentative d'impression",
-  download_attempt: "Tentative de téléchargement", devtools_open: "Outils de développement ouverts",
+  download_attempt: "Tentative de téléchargement", context_menu_attempt: "Clic droit bloqué", drag_attempt: "Glisser-déposer bloqué", access_denied: "Ouverture refusée",
+  devtools_open: "Outils de développement ouverts",
   code_invalid: "Code incorrect saisi", unauthorized_attempt: "Personne non reconnue", geo_violation: "Hors zone autorisée",
   visibility_hidden: "Page masquée", access_request: "Demande d'accès",
 };
@@ -121,7 +122,7 @@ export default function NetworkPage() {
 function PageTitle() {
   return (
     <div>
-      <p className="label-tech mb-2">◈ RÉSEAU · ÉQUIPE ET DIFFUSION</p>
+      <p className="label-tech mb-2">RÉSEAU : ÉQUIPE ET DIFFUSION</p>
       <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RÉSEAU</h1>
       <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
         Les associés de chaque document et leurs permissions, puis le schéma de diffusion de chaque document en temps réel.
@@ -130,7 +131,7 @@ function PageTitle() {
   );
 }
 
-// ─── Traçage par document ──────────────────────────────────────────────────────
+// Traçage par document
 function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
   const [selectedId, setSelectedId] = useState(null);
   const [tab, setTab] = useState("geo");
@@ -190,33 +191,33 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
   return (
     <div className="space-y-6">
       <section className="rv-card" aria-labelledby="trace-docs">
-        <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-          <h2 id="trace-docs" className="label-tech">◈ Vos documents diffusés · {plural(docs.length, "fichier", "fichiers")}</h2>
+        <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
+          <h2 id="trace-docs" className="label-tech">Vos documents diffusés ({plural(docs.length, "fichier", "fichiers")})</h2>
         </div>
         <ul>
           {docs.map((f, i) => {
             const isSelected = f.id === selected?.id;
             return (
-              <li key={f.id} style={{ borderTop: i ? "1px solid var(--rv-border)" : "none" }}>
+              <li key={f.id} style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                 <button type="button" onClick={() => setSelectedId(f.id)} aria-pressed={isSelected}
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)] focus-visible:[outline-offset:-2px]"
                   style={{ background: isSelected ? "var(--gold-subtle)" : "transparent", boxShadow: isSelected ? "inset 3px 0 0 var(--gold)" : "none" }}>
-                  <span className="flex items-center justify-center flex-shrink-0" aria-hidden
-                    style={{ width: 32, height: 32, background: "var(--bg-elevated)", border: `1px solid ${isSelected ? "var(--border-strong)" : "var(--rv-border)"}`, borderRadius: 4, color: "var(--gold-dark)" }}>
+                  <span className="rv-icon-tile" aria-hidden
+                    style={{ width: 32, height: 32, background: isSelected ? "var(--bg-card)" : "var(--bg-elevated)", color: "var(--gold-dark)" }}>
                     <FileText size={15} />
                   </span>
                   <span className="flex-1 min-w-0 block">
                     <span className="block font-body text-[14px] truncate" style={{ color: "var(--text-primary)", fontWeight: isSelected ? 600 : 400 }}>{f.name}</span>
                     <span className="flex items-center gap-x-2 gap-y-0.5 mt-0.5 font-body text-[12px] flex-wrap" style={{ color: "var(--text-secondary)" }}>
                       <span>{plural(f.linkCount, "destinataire")}</span>
-                      <span aria-hidden>·</span>
+                      <Dot />
                       <span>{plural(f.eventCount, "événement")}</span>
-                      {f.team > 0 && (<><span aria-hidden>·</span><span>{plural(f.team, "associé")}</span></>)}
+                      {f.team > 0 && (<><Dot /><span>{plural(f.team, "associé")}</span></>)}
                       {f.activeReaders > 0 && (
                         <>
-                          <span aria-hidden>·</span>
+                          <Dot />
                           <span className="inline-flex items-center gap-1" style={{ color: "var(--emerald)" }}>
-                            <span className="animate-dot-pulse" aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: "var(--emerald)", display: "inline-block" }} />
+                            <span className="animate-dot-pulse" aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--emerald)", display: "inline-block" }} />
                             {plural(f.activeReaders, "lecteur actif", "lecteurs actifs")}
                           </span>
                         </>
@@ -250,18 +251,18 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
             <div role="tabpanel" aria-label={SUB_TABS.find((x) => x.value === t)?.label}>
               {t === "geo" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <BarList title="◈ Répartition par pays" rows={stats.byCountry.slice(0, 12)} unit="accès" empty="Aucun accès localisé pour ce document." />
-                  <BarList title="◈ Dix premières villes" rows={stats.byCity} icon={MapPin} color="var(--gold-dim)" empty="Aucune ville enregistrée." />
+                  <BarList title="Répartition par pays" rows={stats.byCountry.slice(0, 12)} unit="accès" empty="Aucun accès localisé pour ce document." />
+                  <BarList title="Dix premières villes" rows={stats.byCity} icon={MapPin} color="var(--gold-dim)" empty="Aucune ville enregistrée." />
                 </div>
               )}
               {t === "devices" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <BarList title="◈ Type d'appareil" rows={stats.byDevice.map(([k, n]) => [DEVICE_LABELS[k] || k, n, DEVICE_ICONS[k] || Monitor])} total={fileEvents.length} empty="Aucun appareil enregistré." />
-                  <BarList title="◈ Marques d'appareils" rows={stats.byBrand} color="var(--emerald)" empty="Marques non disponibles pour ces lectures." />
+                  <BarList title="Type d'appareil" rows={stats.byDevice.map(([k, n]) => [DEVICE_LABELS[k] || k, n, DEVICE_ICONS[k] || Monitor])} total={fileEvents.length} empty="Aucun appareil enregistré." />
+                  <BarList title="Marques d'appareils" rows={stats.byBrand} color="var(--emerald)" empty="Marques non disponibles pour ces lectures." />
                 </div>
               )}
               {t === "events" && (
-                <BarList title="◈ Répartition par type d'événement" empty="Aucun événement enregistré."
+                <BarList title="Répartition par type d'événement" empty="Aucun événement enregistré."
                   rows={stats.byType.map(([k, n]) => [eventLabel(k), n, null, isBlockedType(k)])} />
               )}
               {t === "journal" && <Journal events={fileEvents} />}
@@ -273,12 +274,17 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
   );
 }
 
+// Petit point de séparation entre deux informations
+function Dot() {
+  return <span aria-hidden className="inline-block w-1 h-1 rounded-full flex-shrink-0" style={{ background: "var(--text-muted)" }} />;
+}
+
 // Liste à barres : libellé, nombre, barre proportionnelle (or, ou rouge pour une action bloquée)
 function BarList({ title, rows, unit, icon: RowIcon, color = "var(--gold)", total, empty }) {
   const max = total || rows[0]?.[1] || 1;
   return (
-    <section className="rv-card" aria-label={title.replace("◈ ", "")}>
-      <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+    <section className="rv-card" aria-label={title}>
+      <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
         <h3 className="label-tech">{title}</h3>
       </div>
       {rows.length === 0 ? (
@@ -299,8 +305,8 @@ function BarList({ title, rows, unit, icon: RowIcon, color = "var(--gold)", tota
                     <span className="font-display text-[12px]" style={{ color: "var(--text-secondary)" }}>{n}{unit ? ` ${unit}` : ""}</span>
                   </span>
                 </div>
-                <div style={{ height: 5, background: "var(--bg-elevated)", borderRadius: 3, overflow: "hidden" }} aria-hidden>
-                  <div style={{ width: `${Math.max(2, (n / max) * 100)}%`, height: "100%", background: blocked ? "var(--crimson)" : color, borderRadius: 3 }} />
+                <div style={{ height: 5, background: "var(--bg-elevated)", borderRadius: "var(--r-pill)", overflow: "hidden" }} aria-hidden>
+                  <div style={{ width: `${Math.max(2, (n / max) * 100)}%`, height: "100%", background: blocked ? "var(--crimson)" : color, borderRadius: "var(--r-pill)" }} />
                 </div>
               </li>
             );
@@ -315,8 +321,8 @@ function Journal({ events }) {
   const recent = events.slice(0, 20);
   return (
     <section className="rv-card" aria-label="Journal des accès récents">
-      <div className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--rv-border)" }}>
-        <h3 className="label-tech">◈ Journal des accès récents (20 derniers)</h3>
+      <div className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--separator)" }}>
+        <h3 className="label-tech">Journal des accès récents (20 derniers)</h3>
         <span className="label-tech">{plural(events.length, "événement")} au total</span>
       </div>
       {recent.length === 0 ? (
@@ -328,7 +334,7 @@ function Journal({ events }) {
             const blocked = !!e.action_blocked;
             const DevIcon = DEVICE_ICONS[fp.deviceType] || Monitor;
             return (
-              <li key={e.id} className="p-4" style={{ borderTop: i ? "1px solid var(--rv-border)" : "none", boxShadow: `inset 3px 0 0 ${blocked ? "var(--crimson)" : "var(--emerald)"}` }}>
+              <li key={e.id} className="p-4" style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
                     <div className="mb-1.5">
@@ -337,8 +343,8 @@ function Journal({ events }) {
                     <div className="flex items-center gap-1.5 flex-wrap mb-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                       <DevIcon size={12} aria-hidden style={{ color: "var(--gold-dark)" }} />
                       {fp.brand && <span style={{ color: "var(--text-primary)" }}>{fp.brand}{fp.model ? ` ${fp.model}` : ""}</span>}
-                      {fp.os && <span>· {fp.os}</span>}
-                      {fp.browser && <span>· {fp.browser}</span>}
+                      {fp.os && <><Dot /><span>{fp.os}</span></>}
+                      {fp.browser && <><Dot /><span>{fp.browser}</span></>}
                       {!fp.brand && !fp.os && !fp.browser && <span>{DEVICE_LABELS[fp.deviceType] || "Appareil"}</span>}
                     </div>
                     <div className="flex items-center gap-3 flex-wrap font-body text-[12px]" style={{ color: "var(--text-muted)" }}>

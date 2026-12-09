@@ -27,9 +27,9 @@ export function PageSkeleton({ stats = 4, rows = 6, label = "Chargement de la pa
 
 export function ListSkeleton({ rows = 5 }) {
   return (
-    <div className="rv-card divide-y" style={{ borderColor: "var(--rv-border)" }} aria-hidden>
+    <div className="rv-card divide-y" style={{ borderColor: "var(--separator)" }} aria-hidden>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="p-4 flex items-center gap-4" style={{ borderColor: "var(--rv-border)" }}>
+        <div key={i} className="p-4 flex items-center gap-4" style={{ borderColor: "var(--separator)" }}>
           <Skeleton className="h-9 w-9 rounded-full flex-shrink-0" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-3 w-1/3" />
@@ -47,7 +47,7 @@ export function ErrorState({ error, onRetry, title = "CHARGEMENT IMPOSSIBLE", co
     ? "La connexion au serveur a échoué. Vérifiez votre connexion internet."
     : error?.message || "Une erreur inattendue est survenue.";
   return (
-    <div role="alert" className={`rv-card text-center ${compact ? "p-5" : "p-8 md:p-10"}`} style={{ borderColor: "var(--crimson)", background: "var(--crimson-bg)" }}>
+    <div role="alert" className={`rv-card text-center ${compact ? "p-5" : "p-8 md:p-10"}`} style={{ background: "var(--crimson-bg)" }}>
       <AlertTriangle size={compact ? 20 : 28} className="mx-auto" style={{ color: "var(--crimson)" }} aria-hidden />
       <div className="mt-3 font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>{title}</div>
       <p className="mt-2 font-body text-[13px] max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>{message}</p>
@@ -63,7 +63,7 @@ export function ErrorState({ error, onRetry, title = "CHARGEMENT IMPOSSIBLE", co
 export function EmptyState({ icon: Icon = Inbox, title, text, action }) {
   return (
     <div className="rv-card p-8 md:p-12 text-center">
-      <div className="mx-auto inline-flex items-center justify-center w-14 h-14 rounded-full" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)" }}>
+      <div className="mx-auto inline-flex items-center justify-center w-14 h-14 rounded-full" style={{ background: "var(--gold-subtle)" }}>
         <Icon size={22} style={{ color: "var(--gold-dark)" }} aria-hidden />
       </div>
       <div className="mt-4 font-display text-[14px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>{title}</div>

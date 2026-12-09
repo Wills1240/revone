@@ -142,16 +142,16 @@ export default function AcceptInvitation() {
 
   return (
     <Shell>
-      <div className="rv-card p-6 sm:p-8 w-full" style={{ borderRadius: 14, background: "var(--bg-elevated)", boxShadow: "var(--shadow-md)" }}>
+      <div className="rv-card p-6 sm:p-8 w-full">
         <div className="text-center mb-7">
-          <span className="inline-flex items-center justify-center mb-5 w-14 h-14" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 14, color: "var(--gold-dark)" }}>
+          <span className="rv-icon-tile rounded-rv-md mb-5 w-14 h-14" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
             <UserPlus size={26} aria-hidden />
           </span>
-          <p className="label-tech" style={{ color: "var(--gold-dark)", fontSize: 11 }}>◈ Invitation de collaboration</p>
+          <p className="label-tech" style={{ color: "var(--gold-dark)", fontSize: 11 }}>Invitation de collaboration</p>
           <h1 className="mt-2 font-display text-[22px]" style={{ color: "var(--text-primary)" }}>REJOINDRE UN DOCUMENT</h1>
         </div>
 
-        <dl className="p-4 mb-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 8 }}>
+        <dl className="rv-inset p-4 mb-4 space-y-3">
           <div>
             <dt className="label-tech mb-1">Document</dt>
             <dd className="font-body text-[15px] break-words" style={{ color: "var(--text-primary)" }}>{invite.file_display_name}</dd>
@@ -162,8 +162,8 @@ export default function AcceptInvitation() {
           </div>
         </dl>
 
-        <div className="p-4 mb-6" style={{ background: "var(--gold-subtle)", border: "1px solid var(--border-strong)", borderRadius: 8 }}>
-          <h2 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>◈ Vos accès</h2>
+        <div className="p-4 mb-6" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
+          <h2 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>Vos accès</h2>
           <ul className="space-y-1.5 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
             {access.map((a) => (
               <li key={a.label} className="flex items-center gap-2"><Check size={13} aria-hidden style={{ color: "var(--emerald)" }} /> {a.label}</li>
@@ -200,8 +200,8 @@ function Shell({ children }) {
 function StateCard({ icon: Icon, tone, title, text, children }) {
   return (
     <Shell>
-      <div className="rv-card w-full p-8 text-center" style={{ borderRadius: 14, background: "var(--bg-elevated)" }}>
-        <span className="inline-flex items-center justify-center w-14 h-14 mb-5" style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 14, color: tone }}>
+      <div className="rv-card w-full p-8 text-center">
+        <span className="rv-icon-tile rounded-rv-md w-14 h-14 mb-5" style={{ background: "var(--bg-surface)", color: tone }}>
           <Icon size={26} aria-hidden />
         </span>
         <h1 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{title}</h1>

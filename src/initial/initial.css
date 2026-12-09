@@ -1,0 +1,227 @@
+/* Pages publiques : apparence de la version 1.0.0. Tout est limité à .rv-initial, l'espace connecté n'est pas touché. */
+.rv-initial {
+    /* Fonds ivoire chaud */
+    --bg-base:        #F7F7F5;
+    --bg-surface:     #F0EFEB;
+    --bg-elevated:    #E8E7E2;
+    --bg-card:        #EEECEA;
+    --bg-hover:       #E4E2DC;
+    --bg-input:       #FAFAF8;
+
+    /* Or */
+    --gold:           #C9A84C;
+    --gold-light:     #E8C96E;
+    --gold-dark:      #A8892A;
+    --gold-dim:       #8A6F2E;
+    --gold-glow:      rgba(201, 168, 76, 0.18);
+    --gold-subtle:    rgba(201, 168, 76, 0.08);
+
+    /* Sémantique */
+    --crimson:        #C0392B;
+    --crimson-bg:     rgba(192,57,43,0.07);
+    --emerald:        #1E7A41;
+    --emerald-bg:     rgba(30,122,65,0.07);
+    --amber:          #C07A00;
+    --amber-bg:       rgba(192,122,0,0.08);
+    --ice:            #4A7A94;
+    --ice-bg:         rgba(74,122,148,0.07);
+
+    /* Texte */
+    --text-primary:   #1A1A1A;
+    --text-secondary: #5A5650;
+    --text-muted:     #9A9690;
+    --text-accent:    #C9A84C;
+    --text-inverse:   #F7F7F5;
+
+    /* Bordures */
+    --rv-border:         rgba(26, 26, 26, 0.10);
+    --border-strong:  rgba(201, 168, 76, 0.40);
+    --border-subtle:  rgba(26, 26, 26, 0.05);
+    --border-input:   rgba(26, 26, 26, 0.18);
+    --border-focus:   #C9A84C;
+
+    /* Ombres */
+    --shadow-sm:  0 1px 3px rgba(26,26,26,0.08), 0 1px 2px rgba(26,26,26,0.04);
+    --shadow-md:  0 4px 12px rgba(26,26,26,0.10), 0 2px 4px rgba(26,26,26,0.06);
+    --shadow-lg:  0 8px 32px rgba(26,26,26,0.12), 0 4px 8px rgba(26,26,26,0.06);
+    --shadow-gold: 0 0 0 3px rgba(201,168,76,0.20);
+
+    --background: 40 7% 97%;
+    --foreground: 0 0% 10%;
+    --card: 40 7% 93%;
+    --card-foreground: 0 0% 10%;
+    --popover: 40 5% 91%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 42 53% 54%;
+    --primary-foreground: 40 7% 97%;
+    --secondary: 40 7% 94%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 40 7% 94%;
+    --muted-foreground: 30 4% 59%;
+    --accent: 42 53% 54%;
+    --accent-foreground: 0 0% 10%;
+    --destructive: 6 68% 50%;
+    --destructive-foreground: 40 7% 97%;
+    --border: 30 4% 86%;
+    --input: 30 4% 86%;
+    --ring: 42 53% 54%;
+    --chart-1: 42 53% 54%;
+    --chart-2: 145 61% 31%;
+    --chart-3: 6 68% 50%;
+    --chart-4: 36 100% 38%;
+    --chart-5: 197 36% 44%;
+    --radius: 12px;
+    --font-heading: 'Syne Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+    --font-display: 'Syne Mono', monospace;
+    --font-mono: 'Syne Mono', monospace;
+    --sidebar-background: 40 7% 97%;
+    --sidebar-foreground: 0 0% 10%;
+    --sidebar-primary: 42 53% 54%;
+    --sidebar-primary-foreground: 40 7% 97%;
+    --sidebar-accent: 40 7% 94%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 30 4% 86%;
+    --sidebar-ring: 42 53% 54%;
+  --bg-translucent: rgba(247,247,245,0.92);
+  min-height: 100vh;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  color-scheme: light;
+}
+.rv-initial * { border-color: var(--rv-border); }
+.rv-initial :is(h1, h2, h3, h4, h5, h6, button, label, legend, th, caption, nav a, select, option) { font-family: var(--font-display); letter-spacing: 0.04em; }
+.rv-initial input::placeholder, .rv-initial textarea::placeholder { font-family: var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.85em; }
+.rv-initial .label-tech {
+  font-family: var(--font-display);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+}
+
+.rv-initial .rv-card {
+  background: var(--bg-card);
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.rv-initial .rv-input {
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px rgba(26, 26, 26, 0.045), 0 1px 3px rgba(26, 26, 26, 0.07);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  padding: 10px 12px;
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.rv-initial .rv-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-gold);
+  outline: none;
+}
+.rv-initial .rv-input::placeholder { color: var(--text-muted); }
+.rv-initial .rv-input.is-valid { border-color: var(--emerald); }
+.rv-initial .rv-input.is-invalid { border-color: var(--crimson); }
+
+.rv-initial .btn-primary {
+  background: var(--gold);
+  color: var(--bg-base);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 12px 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  font-size: 13px;
+}
+.rv-initial .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.rv-initial .btn-primary > span { position: relative; z-index: 1; }
+.rv-initial .btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold-light);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+.rv-initial .btn-primary:hover:not(:disabled)::before { transform: scaleX(1); }
+
+.rv-initial .btn-secondary {
+  background: var(--gold-subtle);
+  border: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--r-sm);
+  padding: 12px 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-size: 13px;
+}
+.rv-initial .btn-secondary:hover { background: rgba(201, 168, 76, 0.2); }
+
+.rv-initial .btn-danger {
+  background: var(--crimson-bg);
+  border: 0;
+  color: var(--crimson);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--r-sm);
+  padding: 12px 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-size: 13px;
+}
+.rv-initial .btn-danger:hover { background: var(--crimson-bg); }
+
+.rv-initial .rv-input:hover:not(:focus):not(:disabled) { background: var(--bg-input); }
+.rv-initial .animate-slide-up { animation: slideUp 0.4s ease forwards; opacity: 0; }
+.rv-initial .stagger-2 { animation-delay: 0.12s; }
+.rv-initial :is(#realite, #protections, #tarifs, #contact) { scroll-margin-top: 64px; }
+/* En-tête commun du site : texte courant, comme validé */
+.rv-initial .rv-site nav a, .rv-initial header.rv-site a { font-family: var(--font-body); letter-spacing: normal; }
+.rv-initial header.rv-site a[aria-label="REVONE"] { font-family: var(--font-display); letter-spacing: 0.02em; }
+
+/* Retour à l'accueil, en haut à gauche de la connexion */
+.rv-initial .rv-back {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 13px;
+  border-radius: var(--r-sm); background: var(--bg-input); color: var(--text-primary); box-shadow: var(--shadow-card);
+  font-family: var(--font-body); font-size: 14px; font-weight: 500; transition: box-shadow 0.25s, border-color 0.25s;
+}
+.rv-initial .rv-back:hover { box-shadow: var(--shadow-md); }
+.rv-initial .rv-back svg { color: var(--gold-dark); transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-initial .rv-back:hover svg { transform: translateX(-3px); }
+
+/* Sceau "Accès sécurisé" : pastille claire encadrée de deux filets or qui s'estompent */
+.rv-initial .rv-eyebrow { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.rv-initial .rv-eyebrow::before, .rv-initial .rv-eyebrow::after { content: ""; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.rv-initial .rv-eyebrow::after { transform: scaleX(-1); }
+.rv-initial .rv-eyebrow__seal {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 16px 0 13px; border-radius: var(--r-sm); white-space: nowrap;
+  background: linear-gradient(180deg, #FFFFFF, #FBF8EF); color: var(--gold-dark);
+  box-shadow: 0 0 0 1px rgba(201, 168, 76, 0.32), 0 6px 18px -8px rgba(138, 111, 46, 0.45);
+  font-family: var(--font-body); font-size: 10.5px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase;
+}
+
+/* Connexion avec Google */
+.rv-initial .rv-google {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 46px; border-radius: var(--r-sm);
+  background: #FFFFFF; color: #1F1F1F; font-family: var(--font-body); font-size: 14px; font-weight: 500;
+  box-shadow: 0 0 0 1px rgba(26, 26, 26, 0.07), 0 1px 3px rgba(26, 26, 26, 0.08); transition: box-shadow 0.25s, transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.rv-initial .rv-google:hover { box-shadow: 0 0 0 1px rgba(201, 168, 76, 0.45), var(--shadow-md); }
+.rv-initial .rv-google:active { transform: scale(0.99); }
+.rv-initial .rv-or { display: flex; align-items: center; gap: 12px; text-align: center; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); }
+.rv-initial .rv-or::before, .rv-initial .rv-or::after { content: ""; flex: 1; height: 1px; background: var(--rv-border); }

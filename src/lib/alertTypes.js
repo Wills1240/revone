@@ -1,6 +1,6 @@
-// Classification des alertes — identique à server/alertCategory.js.
-//  • INCIDENT     : sécurité / fraude / tentative bloquée (capture, copie, impression sans code, mauvais code, inconnu…)
-//  • NOTIFICATION : vie du compte (demandes, validations de code, collaboration, activité de lecture)
+// Classification des alertes, identique à server/alertCategory.js.
+//  - INCIDENT     : sécurité / fraude / tentative bloquée (capture, copie, impression sans code, mauvais code, inconnu, etc.)
+//  - NOTIFICATION : vie du compte (demandes, validations de code, collaboration, activité de lecture)
 export const INCIDENT_TYPES = new Set([
   "screenshot_attempt", "copy_attempt", "print_attempt", "download_attempt", "devtools_open",
   "code_invalid", "unauthorized_attempt", "geo_violation", "access_denied_email", "access_denied",

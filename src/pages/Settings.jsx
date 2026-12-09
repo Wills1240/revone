@@ -1,16 +1,18 @@
 import { db } from '@/api/client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { LogOut, User, Shield, Bell, HardDrive, Palette, Download, Trash2, Loader2, Sun, Moon, Monitor } from "lucide-react";
+import { LogOut, User, Shield, Bell, HardDrive, Palette, Download, Trash2, Loader2, Sun, Moon, Monitor, Type, RotateCcw, Eye, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
 import SecurityPanel from "@/components/SecurityPanel";
 import { confirmAction } from "@/lib/confirmDialog";
 import { formatBytes } from "@/lib/format";
 import { ErrorState } from "@/components/revone/PageState";
+import CountrySelect from "@/components/revone/CountrySelect";
+import { FONT_SCALES, DEFAULT_FONT_SCALE, useFontScale } from "@/lib/fontScale";
 
 const SECTIONS = [
   { key: "profile", label: "PROFIL", icon: User },
@@ -26,7 +28,7 @@ export default function Settings() {
     const s = new URLSearchParams(window.location.search).get("section");
     return SECTIONS.some((x) => x.key === s) ? s : "profile";
   });
-  // L'onglet ouvert est reflété dans l'adresse (?section=…) : lien direct et retour arrière conservent la section
+  // L'onglet ouvert est reflété dans l'adresse (?section=...) : lien direct et retour arrière conservent la section
   const selectSection = (key) => {
     setActiveSection(key);
     const url = new URL(window.location.href); url.searchParams.set("section", key);
@@ -50,7 +52,7 @@ export default function Settings() {
   return (
     <div className="space-y-4 md:space-y-6">
       <div>
-        <p className="label-tech mb-2">◈ PARAMÈTRES DU COMPTE</p>
+        <p className="label-tech mb-2">PARAMÈTRES DU COMPTE</p>
         <h1 className="font-display text-[22px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>CONFIGURATION</h1>
       </div>
 
@@ -66,7 +68,7 @@ export default function Settings() {
             {section === "notifications" && <NotificationsSection profile={profile} loading={loading} onSaved={setProfile} />}
             {section === "security" && (
               <>
-                <SectionTitle eyebrow="◈ SÉCURITÉ DU COMPTE" title="SÉCURITÉ" />
+                <SectionTitle eyebrow="SÉCURITÉ DU COMPTE" title="SÉCURITÉ">Protégez l'accès à votre espace et aux documents que vous suivez.</SectionTitle>
                 <SecurityPanel />
               </>
             )}
@@ -121,28 +123,31 @@ function ProfileSection({ user, profile, loading, onSaved }) {
 
   return (
     <>
-      <SectionTitle eyebrow="◈ IDENTITÉ" title="PROFIL" />
+      <SectionTitle eyebrow="IDENTITÉ" title="PROFIL" />
       {loading ? <FieldsSkeleton /> : (
         <form onSubmit={save} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            {PROFILE_FIELDS.map(({ key, label, autoComplete }) => (
+            {PROFILE_FIELDS.map(({ key, label, autoComplete }) => (key === "country" ? (
+              <CountrySelect key={key} id={`pf-${key}`} label={label} className="" value={form[key] || ""}
+                onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+            ) : (
               <div key={key}>
-                <label htmlFor={`pf-${key}`} className="label-tech block mb-1">{label}</label>
+                <label htmlFor={`pf-${key}`} className="label-tech block mb-2">{label}</label>
                 <input id={`pf-${key}`} className="rv-input" value={form[key] || ""} maxLength={120} autoComplete={autoComplete}
                   onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
               </div>
-            ))}
+            )))}
           </div>
           <div>
-            <div className="label-tech mb-1">E-MAIL</div>
-            <div className="font-body text-[14px] px-3 py-2.5" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3, color: "var(--text-secondary)" }}>{user?.email}</div>
+            <div className="label-tech mb-2">E-MAIL</div>
+            <div className="font-body text-[14px] px-3 py-2.5" style={{ background: "var(--fill-input)", borderRadius: "var(--r-sm)", color: "var(--text-secondary)" }}>{user?.email}</div>
           </div>
-          <button type="submit" className="btn-primary" disabled={!dirty || saving}><span>{saving ? "ENREGISTREMENT…" : "ENREGISTRER"}</span></button>
+          <button type="submit" className="btn-primary" disabled={!dirty || saving}><span>{saving ? "ENREGISTREMENT EN COURS" : "ENREGISTRER"}</span></button>
         </form>
       )}
-      <div className="mt-8 pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4" style={{ borderTop: "1px solid var(--rv-border)" }}>
+      <div className="mt-8 pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4" style={{ borderTop: "1px solid var(--separator)" }}>
         <div className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Membre depuis le {user?.created_date ? new Date(user.created_date).toLocaleDateString("fr-FR") : "—"} · Formule {(profile?.plan ?? "starter").toUpperCase()}
+          {user?.created_date ? `Membre depuis le ${new Date(user.created_date).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"}, formule {(profile?.plan ?? "starter").toUpperCase()}
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           {user?.role === "admin" && (
@@ -159,7 +164,7 @@ function ProfileSection({ user, profile, loading, onSaved }) {
 
 const NOTIFY = [
   { key: "notify_first_view", title: "Première ouverture d'un document", text: "Un e-mail dès qu'un destinataire ouvre pour la première fois un document que vous avez protégé." },
-  { key: "notify_incidents", title: "Incidents de sécurité", text: "Alertes immédiates dans l'application lors d'une tentative bloquée (capture, impression, accès refusé)." },
+  { key: "notify_incidents", title: "Incidents de sécurité", text: "À chaque action non autorisée (téléchargement, impression, capture, accès refusé) : alerte dans l'application et e-mail avec la position sur la carte." },
   { key: "weekly_digest", title: "Résumé hebdomadaire", text: "Chaque lundi, l'activité de vos documents en un coup d'œil : consultations, incidents, demandes en attente." },
 ];
 
@@ -174,13 +179,13 @@ function NotificationsSection({ profile, loading, onSaved }) {
   }
   return (
     <>
-      <SectionTitle eyebrow="◈ ALERTES ET E-MAILS" title="NOTIFICATIONS">Choisissez comment REVONE vous tient informé de l'activité de vos documents.</SectionTitle>
+      <SectionTitle eyebrow="ALERTES ET E-MAILS" title="NOTIFICATIONS">Choisissez comment REVONE vous tient informé de l'activité de vos documents.</SectionTitle>
       {loading ? <FieldsSkeleton rows={3} /> : (
         <ul className="space-y-3">
           {NOTIFY.map(({ key, title, text }) => {
             const on = profile?.[key] !== false;
             return (
-              <li key={key} className="flex items-start justify-between gap-4 p-4" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+              <li key={key} className="rv-inset flex items-start justify-between gap-4 p-4">
                 <div>
                   <div className="font-display text-[12px] uppercase tracking-[0.08em]" style={{ color: "var(--text-primary)" }}>{title}</div>
                   <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>{text}</p>
@@ -198,8 +203,8 @@ function NotificationsSection({ profile, loading, onSaved }) {
 function Switch({ checked, onChange, disabled, label }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className="relative flex-shrink-0 transition-colors" style={{ width: 44, height: 24, borderRadius: 12, background: checked ? "var(--gold)" : "var(--bg-elevated)", border: "1px solid var(--rv-border)", opacity: disabled ? 0.6 : 1 }}>
-      <span className="absolute top-[2px] transition-all" style={{ left: checked ? 22 : 2, width: 18, height: 18, borderRadius: 9, background: "var(--bg-base)", boxShadow: "var(--shadow-sm)" }} />
+      className="relative flex-shrink-0 transition-colors" style={{ width: 44, height: 24, borderRadius: "var(--r-pill)", background: checked ? "var(--gold)" : "color-mix(in srgb, var(--text-muted) 28%, transparent)", opacity: disabled ? 0.6 : 1 }}>
+      <span className="absolute top-[3px] transition-all" style={{ left: checked ? 23 : 3, width: 18, height: 18, borderRadius: "50%", background: "var(--bg-base)", boxShadow: "var(--shadow-sm)" }} />
     </button>
   );
 }
@@ -213,19 +218,118 @@ function AppearanceSection() {
   ];
   return (
     <>
-      <SectionTitle eyebrow="◈ AFFICHAGE" title="APPARENCE">Raccourci : Ctrl + K, puis « Thème ».</SectionTitle>
+      <SectionTitle eyebrow="AFFICHAGE" title="APPARENCE">Thème et taille de l'affichage. Raccourci : Ctrl + K, puis « Thème ».</SectionTitle>
+      <h3 className="label-tech mb-3" style={{ color: "var(--text-primary)" }}>THÈME</h3>
       <div className="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Thème de l'interface">
         {options.map(({ key, label, icon: Icon, text }) => {
           const active = theme === key;
           return (
             <button key={key} role="radio" aria-checked={active} onClick={() => setTheme(key)} className="text-left p-4 transition-colors"
-              style={{ background: active ? "var(--gold-subtle)" : "var(--bg-input)", border: `1px solid ${active ? "var(--gold)" : "var(--rv-border)"}`, borderRadius: 3 }}>
+              style={{ background: active ? "var(--gold-subtle)" : "var(--bg-surface)", boxShadow: active ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-md)" }}>
               <Icon size={18} style={{ color: active ? "var(--gold-dark)" : "var(--text-muted)" }} aria-hidden />
               <div className="font-display text-[12px] uppercase tracking-[0.1em] mt-3" style={{ color: "var(--text-primary)" }}>{label}</div>
               <p className="font-body text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>{text}</p>
             </button>
           );
         })}
+      </div>
+      <div className="mt-8 pt-8" style={{ borderTop: "1px solid var(--separator)" }}>
+        <FontSizeSection />
+      </div>
+    </>
+  );
+}
+
+// Taille de l'affichage de tout le système (onglet Apparence) : cinq tailles, zoom proportionnel, mémorisé sur l'appareil.
+// La pastille or glisse d'une taille à l'autre (grammaire des onglets) ; flèches du clavier pour parcourir les tailles.
+function FontSizeSection() {
+  const [current, setCurrent] = useFontScale();
+  const groupRef = useRef(null);
+  const [pill, setPill] = useState(null);
+  const instant = useRef(true);
+
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!group) return undefined;
+    const place = () => {
+      const el = group.querySelector('[aria-checked="true"]');
+      if (!el) return;
+      setPill((prev) => {
+        const next = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+        instant.current = !prev;
+        return prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next;
+      });
+    };
+    place();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    ro?.observe(group);
+    return () => ro?.disconnect();
+  }, [current]);
+
+  const index = Math.max(0, FONT_SCALES.findIndex((x) => x.key === current));
+  const choose = (key) => { if (key !== current) setCurrent(key); };
+  const onKeyDown = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = FONT_SCALES[Math.min(FONT_SCALES.length - 1, Math.max(0, index + step))];
+    choose(next.key);
+    window.requestAnimationFrame(() => groupRef.current?.querySelector(`[data-key="${next.key}"]`)?.focus());
+  };
+
+  return (
+    <>
+      <div className="mb-4 flex items-start gap-3">
+        <span aria-hidden className="rv-icon-tile w-9 h-9" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}><Type size={16} /></span>
+        <div className="min-w-0">
+          <h3 id="rv-font-size-title" className="label-tech" style={{ color: "var(--text-primary)" }}>TAILLE DE L'AFFICHAGE</h3>
+          <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
+            Taille de toute l'interface : texte, icônes, boutons et espacements s'agrandissent ensemble, dans les mêmes proportions, partout dans REVONE. Le réglage s'applique immédiatement et reste mémorisé sur cet appareil.
+          </p>
+        </div>
+      </div>
+
+      <div ref={groupRef} role="radiogroup" aria-labelledby="rv-font-size-title" onKeyDown={onKeyDown} className="rv-fontscale relative grid grid-cols-2 sm:grid-cols-5 gap-2 p-2">
+        <span aria-hidden className="rv-fontscale__pill" data-instant={instant.current || undefined}
+          style={pill ? { transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h, opacity: 1 } : undefined} />
+        {FONT_SCALES.map((opt) => {
+          const active = opt.key === current;
+          return (
+            <button key={opt.key} type="button" role="radio" aria-checked={active} data-key={opt.key} tabIndex={active ? 0 : -1}
+              onClick={() => choose(opt.key)} className="rv-fontscale__opt relative z-[1] flex flex-col items-center justify-center gap-2 px-3 py-5 text-center">
+              <span aria-hidden className="rv-fontscale__sample font-display leading-none" style={{ fontSize: opt.sample }}>Aa</span>
+              <span className="label-tech" style={{ color: active ? "var(--on-gold)" : "var(--text-primary)" }}>{opt.label}</span>
+              <span className="font-body text-[11px] tabular-nums" style={{ color: active ? "var(--on-gold)" : "var(--text-muted)", opacity: active ? 0.75 : 1 }}>{Math.round(opt.scale * 100)} %</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 rv-inset p-5 md:p-6" aria-label="Aperçu de la taille choisie">
+        <div className="flex items-center justify-between gap-3">
+          <span className="label-tech">APERÇU</span>
+          {current !== DEFAULT_FONT_SCALE && (
+            <button type="button" onClick={() => choose(DEFAULT_FONT_SCALE)} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "7px 12px", fontSize: 11 }}>
+              <RotateCcw size={12} aria-hidden /> TAILLE NORMALE
+            </button>
+          )}
+        </div>
+        <h3 className="mt-3 font-display text-[18px] md:text-[20px]" style={{ color: "var(--text-primary)" }}>VOTRE FICHIER A VOYAGÉ. NOUS L'AVONS SUIVI.</h3>
+        <p className="mt-2 font-body text-[14px] leading-relaxed max-w-2xl" style={{ color: "var(--text-secondary)" }}>
+          Chaque ouverture de vos documents est inscrite dans un journal infalsifiable : qui, quand, où et sur quel appareil.
+        </p>
+        <div className="mt-4 flex items-start gap-3 p-3 max-w-md" style={{ background: "var(--bg-card)", borderRadius: "var(--r-md)", boxShadow: "var(--shadow-card)" }}>
+          <span aria-hidden className="rv-icon-tile w-8 h-8" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}><Eye size={14} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)" }}>CONSULTATION</span>
+              <span className="ml-auto font-body text-[11px]" style={{ color: "var(--text-muted)" }}>à l'instant</span>
+            </div>
+            <div className="mt-0.5 flex items-center gap-1.5 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
+              <MapPin size={11} aria-hidden /> Abidjan, Côte d'Ivoire
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );
@@ -267,23 +371,23 @@ function DataSection({ user }) {
   const pct = storage?.quota_bytes ? Math.min(100, Math.round((storage.used_bytes / storage.quota_bytes) * 100)) : null;
   return (
     <>
-      <SectionTitle eyebrow="◈ ESPACE ET DROITS RGPD" title="MES DONNÉES" />
-      <div className="p-4 mb-5" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+      <SectionTitle eyebrow="ESPACE ET DROITS RGPD" title="MES DONNÉES" />
+      <div className="rv-inset p-4 mb-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="font-display text-[12px] uppercase tracking-[0.08em]" style={{ color: "var(--text-primary)" }}>ESPACE DE STOCKAGE</div>
           <div className="font-body text-[13px] tabular-nums" style={{ color: "var(--text-secondary)" }}>
-            {storage ? `${formatBytes(storage.used_bytes)}${storage.quota_bytes ? ` sur ${formatBytes(storage.quota_bytes)}` : " utilisés (illimité)"}` : "…"}
+            {storage ? `${formatBytes(storage.used_bytes)}${storage.quota_bytes ? ` sur ${formatBytes(storage.quota_bytes)}` : " utilisés (illimité)"}` : "Calcul en cours"}
           </div>
         </div>
         {pct !== null && (
-          <div className="mt-3 h-2 overflow-hidden" style={{ background: "var(--bg-elevated)", borderRadius: 1 }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Espace utilisé">
-            <div className="h-full transition-all" style={{ width: `${pct}%`, background: pct > 90 ? "var(--crimson)" : pct > 75 ? "var(--amber)" : "var(--gold)" }} />
+          <div className="mt-3 h-2 overflow-hidden" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-pill)" }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Espace utilisé">
+            <div className="h-full transition-all" style={{ width: `${pct}%`, borderRadius: "var(--r-pill)", background: pct > 90 ? "var(--crimson)" : pct > 75 ? "var(--amber)" : "var(--gold)" }} />
           </div>
         )}
         {storage && <p className="font-body text-[12px] mt-2" style={{ color: "var(--text-muted)" }}>Taille maximale par fichier : {formatBytes(storage.max_upload_bytes)}. Tous les fichiers sont chiffrés sur nos serveurs.</p>}
       </div>
 
-      <div className="p-4 mb-5 flex items-start justify-between gap-4 flex-wrap" style={{ background: "var(--bg-input)", border: "1px solid var(--rv-border)", borderRadius: 3 }}>
+      <div className="rv-inset p-4 mb-5 flex items-start justify-between gap-4 flex-wrap">
         <div className="max-w-xl">
           <div className="font-display text-[12px] uppercase tracking-[0.08em]" style={{ color: "var(--text-primary)" }}>EXPORTER MES DONNÉES</div>
           <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>Un fichier JSON avec votre compte, vos fichiers suivis, liens, journaux de traçabilité, alertes et demandes (droit d'accès et de portabilité).</p>
@@ -293,7 +397,7 @@ function DataSection({ user }) {
         </button>
       </div>
 
-      <div className="p-4" style={{ border: "1px solid var(--crimson)", borderRadius: 3, background: "var(--crimson-bg)" }}>
+      <div className="p-4" style={{ background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
         <div className="font-display text-[12px] uppercase tracking-[0.08em]" style={{ color: "var(--crimson)" }}>SUPPRIMER MON COMPTE</div>
         <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>Effacement définitif du compte et de toutes les données associées (droit à l'effacement).</p>
         {!deleting ? (
@@ -315,7 +419,7 @@ function DataSection({ user }) {
               <input id="del-confirm" className="rv-input" required value={form.confirm} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} autoComplete="off" />
             </div>
             <div className="flex gap-2 flex-wrap">
-              <button className="btn-danger" disabled={busy || form.confirm.trim().toUpperCase() !== "SUPPRIMER" || !form.password}>{busy ? "SUPPRESSION…" : "SUPPRIMER DÉFINITIVEMENT"}</button>
+              <button className="btn-danger" disabled={busy || form.confirm.trim().toUpperCase() !== "SUPPRIMER" || !form.password}>{busy ? "SUPPRESSION EN COURS" : "SUPPRIMER DÉFINITIVEMENT"}</button>
               <button type="button" className="btn-secondary" onClick={() => { setDeleting(false); setForm({ password: "", code: "", confirm: "" }); }}>ANNULER</button>
             </div>
           </form>

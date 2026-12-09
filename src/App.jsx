@@ -1,4 +1,6 @@
-import { lazy } from "react";
+import { useEffect } from "react";
+import { lazyPage } from "@/lib/lazyPage";
+import ToTop from "@/components/revone/ToTop";
 import RouteSlide from "@/components/revone/RouteSlide";
 import BrandToaster from "@/components/revone/BrandToaster";
 import { ConfirmHost } from "@/lib/confirmDialog";
@@ -11,31 +13,65 @@ import { AuthProvider } from '@/lib/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from "@/components/revone/ErrorBoundary";
-import PageNotFound from './lib/PageNotFound';
+import PageNotFound from '@/initial/PageNotFound';
+import "@/initial/initial.css";
 
 // Chargement à la demande : chaque écran est un fichier séparé, téléchargé au premier affichage.
 // Le lecteur sécurisé et l'accueil ne chargent ainsi jamais le code de l'espace connecté (et inversement).
-const Landing = lazy(() => import('@/pages/Landing'));
-const Login = lazy(() => import('@/pages/Login'));
-const Register = lazy(() => import('@/pages/Register'));
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
-const SecureViewer = lazy(() => import('@/pages/SecureViewer'));
-const AcceptInvitation = lazy(() => import('@/pages/AcceptInvitation'));
-const CGU = lazy(() => import('@/pages/CGU'));
-const Privacy = lazy(() => import('@/pages/Privacy'));
-const AuthenticatedLayout = lazy(() => import('@/components/revone/AuthenticatedLayout'));
-const Dashboard = lazy(() => import('@/pages/Dashboard'));
-const Files = lazy(() => import('@/pages/Files'));
-const Alerts = lazy(() => import('@/pages/Alerts'));
-const Notifications = lazy(() => import('@/pages/Notifications'));
-const Requests = lazy(() => import('@/pages/Requests'));
-const Reports = lazy(() => import('@/pages/Reports'));
-const Forensic = lazy(() => import('@/pages/Forensic'));
-const ProtectionHistory = lazy(() => import('@/pages/ProtectionHistory'));
-const NetworkPage = lazy(() => import('@/pages/NetworkPage'));
-const Settings = lazy(() => import('@/pages/Settings'));
-const Admin = lazy(() => import('@/pages/Admin'));
+const Landing = lazyPage(() => import('@/initial/Landing'));
+const Login = lazyPage(() => import('@/initial/Login'));
+const Register = lazyPage(() => import('@/initial/Register'));
+const ForgotPassword = lazyPage(() => import('@/initial/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('@/initial/ResetPassword'));
+const SecureViewer = lazyPage(() => import('@/pages/SecureViewer'));
+const AcceptInvitation = lazyPage(() => import('@/pages/AcceptInvitation'));
+const CGU = lazyPage(() => import('@/pages/CGU'));
+const Privacy = lazyPage(() => import('@/pages/Privacy'));
+const AuthenticatedLayout = lazyPage(() => import('@/components/revone/AuthenticatedLayout'));
+const Dashboard = lazyPage(() => import('@/pages/Dashboard'));
+const Files = lazyPage(() => import('@/pages/Files'));
+const Alerts = lazyPage(() => import('@/pages/Alerts'));
+const Notifications = lazyPage(() => import('@/pages/Notifications'));
+const Requests = lazyPage(() => import('@/pages/Requests'));
+const Reports = lazyPage(() => import('@/pages/Reports'));
+const Forensic = lazyPage(() => import('@/pages/Forensic'));
+const ProtectionHistory = lazyPage(() => import('@/pages/ProtectionHistory'));
+const NetworkPage = lazyPage(() => import('@/pages/NetworkPage'));
+const Settings = lazyPage(() => import('@/pages/Settings'));
+const Admin = lazyPage(() => import('@/pages/Admin'));
+
+// Pages hors de l'espace connecté : apparence de la version 1.0.0
+const initial = (page) => <div className="rv-initial">{page}</div>;
+
+// Préchargement : au survol d'un lien, puis le reste pendant les temps morts du navigateur
+const BY_PATH = {
+  "/": [Landing], "/login": [Login], "/register": [Register], "/forgot-password": [ForgotPassword], "/cgu": [CGU], "/privacy": [Privacy],
+};
+const APP_PAGES = [AuthenticatedLayout, Dashboard, Files, Alerts, Notifications, Requests, Reports, Forensic, ProtectionHistory, NetworkPage, Settings];
+
+function Preloader() {
+  const { pathname } = useLocation();
+  const inApp = APP_AREA.test(pathname);
+  useEffect(() => {
+    const onIntent = (e) => {
+      const href = e.target.closest?.("a[href^='/']")?.getAttribute("href")?.split(/[?#]/)[0];
+      BY_PATH[href]?.forEach((p) => p.preload());
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    return () => { document.removeEventListener("pointerover", onIntent); document.removeEventListener("focusin", onIntent); };
+  }, []);
+  useEffect(() => {
+    if (pathname.startsWith("/v/")) return undefined; // le lecteur sécurisé ne charge rien d'autre
+    const queue = [...(inApp ? APP_PAGES : [Landing, Login, Register, ForgotPassword])];
+    const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 300));
+    let stopped = false;
+    const next = () => { if (!stopped && queue.length) queue.shift().preload().then(() => idle(next)); };
+    const t = window.setTimeout(() => idle(next), 900);
+    return () => { stopped = true; window.clearTimeout(t); };
+  }, [inApp, pathname]);
+  return null;
+}
 
 function ScreenFallback() {
   return (
@@ -58,20 +94,20 @@ function AppRoutes() {
     <ErrorBoundary fullScreen resetKey={location.pathname}>
       <RouteSlide routeKey={transitionKey(location.pathname)} order={PUBLIC_ORDER} fallback={<ScreenFallback />} content={
         <Routes location={location}>
-          {/* ─── Routes publiques ─────────────────────── */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          {/* Routes publiques */}
+          <Route path="/" element={initial(<Landing />)} />
+          <Route path="/login" element={initial(<Login />)} />
+          <Route path="/register" element={initial(<Register />)} />
+          <Route path="/forgot-password" element={initial(<ForgotPassword />)} />
+          <Route path="/reset-password" element={initial(<ResetPassword />)} />
 
-          {/* ─── Lecteur sécurisé (public) ────────────── */}
+          {/* Lecteur sécurisé (public) */}
           <Route path="/v/:token" element={<SecureViewer />} />
-          <Route path="/invite/:token" element={<AcceptInvitation />} />
-          <Route path="/cgu" element={<CGU />} />
-          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/invite/:token" element={initial(<AcceptInvitation />)} />
+          <Route path="/cgu" element={initial(<CGU />)} />
+          <Route path="/privacy" element={initial(<Privacy />)} />
 
-          {/* ─── Routes authentifiées ─────────────────── */}
+          {/* Routes authentifiées */}
           <Route element={<ProtectedRoute />}>
             <Route path="/admin" element={<Admin />} />
             <Route element={<AuthenticatedLayout />}>
@@ -88,7 +124,7 @@ function AppRoutes() {
             </Route>
           </Route>
 
-          <Route path="*" element={<PageNotFound />} />
+          <Route path="*" element={initial(<PageNotFound />)} />
         </Routes>
       } />
     </ErrorBoundary>
@@ -103,6 +139,8 @@ function App() {
           <AuthProvider>
             <Router>
               <ScrollToTop />
+            <Preloader />
+            <ToTop />
               <AppRoutes />
             </Router>
             <BrandToaster />

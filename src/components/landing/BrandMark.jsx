@@ -20,7 +20,7 @@ export function BrandOutline({ className = "", style }) {
   );
 }
 
-// Petit losange plein, utilisé comme puce graphique
+// Petite pastille ronde, utilisée comme puce graphique
 export function Diamond({ size = 6, color = "var(--gold)", className = "" }) {
-  return <span aria-hidden="true" className={`inline-block flex-shrink-0 rotate-45 ${className}`} style={{ width: size, height: size, background: color }} />;
+  return <span aria-hidden="true" className={`inline-block flex-shrink-0 rounded-full ${className}`} style={{ width: size, height: size, background: color }} />;
 }

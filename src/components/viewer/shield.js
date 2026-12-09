@@ -52,8 +52,8 @@ export function instantCover(on, { reason = "focus", count = 0, force = false } 
       <div class="rv-c-in" style="margin-top:26px;font-family:var(--font-display);font-size:18px;text-transform:uppercase;letter-spacing:.3em">CONTENU MASQUÉ</div>
       <div class="rv-c-line"></div>
       <div class="rv-c-in" style="margin-top:18px;font-family:var(--font-body);font-size:14px;max-width:26rem;color:#B9B5AD;animation-delay:.06s">${message}</div>
-      ${strong ? `<div class="rv-c-in" style="margin-top:10px;font-family:var(--font-display);font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#C9A84C;animation-delay:.12s">PROPRIÉTAIRE NOTIFIÉ · ${count} TENTATIVE${count > 1 ? "S" : ""}</div>
-      <button type="button" id="rv-cover-back" class="rv-c-in" style="margin-top:40px;padding:12px 32px;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.2em;color:#C9A84C;border:1px solid #C9A84C;border-radius:3px;background:transparent;cursor:pointer;animation-delay:.18s">RETOURNER AU DOCUMENT</button>` : ""}`;
+      ${strong ? `<div class="rv-c-in" style="margin-top:10px;font-family:var(--font-display);font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#C9A84C;animation-delay:.12s">PROPRIÉTAIRE NOTIFIÉ, ${count} TENTATIVE${count > 1 ? "S" : ""}</div>
+      <button type="button" id="rv-cover-back" class="rv-c-in" style="margin-top:40px;padding:12px 32px;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.2em;color:#C9A84C;border:0;border-radius:10px;background:rgba(201,168,76,0.14);cursor:pointer;animation-delay:.18s">RETOURNER AU DOCUMENT</button>` : ""}`;
     el.querySelector("#rv-cover-back")?.addEventListener("click", () => { coverRelease?.(); instantCover(false, { force: true }); });
   }
   el.style.pointerEvents = strong ? "auto" : "none";

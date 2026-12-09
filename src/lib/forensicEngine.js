@@ -1,35 +1,35 @@
 /**
- * MOTEUR DE MARQUAGE FORENSIQUE — Architecture modulaire
+ * MOTEUR DE MARQUAGE FORENSIQUE : architecture modulaire
  * ======================================================
  *
  * PARADIGME (honnête):
  * Revone ne prétend PAS empêcher les captures d'écran, les photos
- * ou les enregistrements. Revone rend chaque copie — y compris une
- * capture ou une photo — IDENTIFIABLE à son destinataire d'origine.
+ * ou les enregistrements. Revone rend chaque copie (y compris une
+ * capture ou une photo) IDENTIFIABLE à son destinataire d'origine.
  *
- * ÉTAT ACTUEL DU MOTEUR (v1.0 — couche métadonnées):
+ * ÉTAT ACTUEL DU MOTEUR (v1.0, couche métadonnées):
  * Le marquage actuel combine:
  *   1. Watermark visible fusionné dans le contenu (canvas pour images,
- *      pdf-lib pour PDF, JSZip pour Office) — visible mais suppressible
+ *      pdf-lib pour PDF, JSZip pour Office), visible mais suppressible
  *   2. Marqueur de métadonnées (PDF keywords, Office core.xml, RVN marker
- *      en fin de fichier) — extractible mais supprimable par éditeur
+ *      en fin de fichier), extractible mais supprimable par éditeur
  *
  * LIMITES ASSUMÉES (à figurer dans la documentation client):
- *   — Le marqueur ne survit PAS à une recompression JPEG agressive (< 70%)
- *   — Le marqueur ne survit PAS à une photo d'écran avec un smartphone
- *   — Le marqueur est trouvable par recherche de chaîne (supprimable)
- *   — Le marqueur ne survit PAS à un réenregistrement via un éditeur
- *   — Le watermark visible survit à la capture mais peut être effacé par recadrage
+ *   - Le marqueur ne survit PAS à une recompression JPEG agressive (< 70%)
+ *   - Le marqueur ne survit PAS à une photo d'écran avec un smartphone
+ *   - Le marqueur est trouvable par recherche de chaîne (supprimable)
+ *   - Le marqueur ne survit PAS à un réenregistrement via un éditeur
+ *   - Le watermark visible survit à la capture mais peut être effacé par recadrage
  *
  * POUR UNE ROBUSTESSE FORENSIQUE NIVEAU PREUVE:
  * Un moteur de watermarking fréquentiel (DCT/DWT) externe est nécessaire.
  * Ce module est conçu pour être remplacé sans modifier le reste de la
- * plateforme — l'interface (embed/extract) reste identique.
+ * plateforme : l'interface (embed/extract) reste identique.
  *
  * MOTEURS SPÉCIALISÉS RECOMMANDÉS (intégration API):
- *   — Steg.AI    : watermarking forensique IA (survit capture/photo/recompression)
- *   — EchoMark   : watermarking robuste pour documents entreprise
- *   — Digimarc   : watermarking image industriel (imprimé/numérique)
+ *   - Steg.AI    : watermarking forensique IA (survit capture/photo/recompression)
+ *   - EchoMark   : watermarking robuste pour documents entreprise
+ *   - Digimarc   : watermarking image industriel (imprimé/numérique)
  *
  * ARCHITECTURE D'INTÉGRATION:
  *   1. Remplacer les fonctions embedMarker/extractMarker ci-dessous par des

@@ -77,7 +77,7 @@ export default function HeroDemo() {
 
       <div className="mt-3 flex items-center justify-between gap-3 px-1">
         <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
-          ◈ Démonstration, données fictives
+          Démonstration, données fictives
         </span>
         {!reduce && (
           <button
@@ -85,7 +85,7 @@ export default function HeroDemo() {
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? "Mettre la démonstration en pause" : "Reprendre la démonstration"}
             className="rv-press inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-[10px] uppercase tracking-[0.12em]"
-            style={{ color: "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 999, background: "var(--bg-elevated)" }}
+            style={{ color: "var(--text-secondary)", borderRadius: "var(--r-pill)", background: "var(--bg-elevated)" }}
           >
             {playing ? <Pause size={12} aria-hidden /> : <Play size={12} aria-hidden />}
             {playing ? "Pause" : "Reprendre"}
@@ -96,11 +96,11 @@ export default function HeroDemo() {
   );
 }
 
-// ─── Fenêtre du lecteur ──────────────────────────────────────────────────────
+// Fenêtre du lecteur
 function ReaderFrame({ view }) {
   return (
-    <div className="relative overflow-hidden" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 14, boxShadow: "var(--shadow-lg)" }}>
-      <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-3" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+    <div className="relative overflow-hidden" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xl)", boxShadow: "var(--shadow-lg)" }}>
+      <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-2 min-w-0">
           <Lock size={13} style={{ color: "var(--gold-dark)" }} />
           <span className="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.1em] truncate" style={{ color: "var(--text-primary)" }}>
@@ -108,14 +108,14 @@ function ReaderFrame({ view }) {
           </span>
         </div>
         <span className="inline-flex items-center gap-1.5 flex-shrink-0 px-2 py-1 font-display text-[9px] sm:text-[10px] uppercase tracking-[0.12em]"
-          style={{ color: "var(--emerald)", background: "var(--emerald-bg)", borderRadius: 999 }}>
+          style={{ color: "var(--emerald)", background: "var(--emerald-bg)", borderRadius: "var(--r-pill)" }}>
           <span className="w-1.5 h-1.5 rounded-full animate-dot-pulse" style={{ background: "var(--emerald)" }} />
           Protection active
         </span>
       </div>
 
       <div className="p-3 sm:p-4 pb-4 lg:pb-10" style={{ background: "var(--bg-surface)" }}>
-        <div className="relative overflow-hidden h-[236px] sm:h-[290px]" style={{ background: "var(--viewer-paper)", borderRadius: 6, boxShadow: "var(--shadow-sm)" }}>
+        <div className="relative overflow-hidden h-[236px] sm:h-[290px]" style={{ background: "var(--viewer-paper)", borderRadius: "var(--r-sm)", boxShadow: "var(--shadow-sm)" }}>
           <DocumentMock />
           <Watermark />
           <KeysChip visible={view.keys} />
@@ -124,7 +124,7 @@ function ReaderFrame({ view }) {
         <div className="mt-3 flex flex-wrap gap-1.5">
           {["Filigrane nominatif", "Capture surveillée", "Impression restreinte"].map((t) => (
             <span key={t} className="px-2 py-1 font-display text-[9px] uppercase tracking-[0.1em]"
-              style={{ color: "var(--text-secondary)", border: "1px solid var(--rv-border)", borderRadius: 3, background: "var(--bg-elevated)" }}>
+              style={{ color: "var(--text-secondary)", borderRadius: "var(--r-xs)", background: "var(--bg-elevated)" }}>
               {t}
             </span>
           ))}
@@ -147,7 +147,7 @@ function DocumentMock() {
           <div className="mt-1 font-display text-[13px] sm:text-[15px] uppercase" style={{ color: ink, letterSpacing: "0.04em" }}>Protocole d'accord</div>
         </div>
         <span className="flex-shrink-0 px-1.5 py-0.5 font-display text-[8px] sm:text-[9px] uppercase tracking-[0.16em]"
-          style={{ color: "#B03224", border: "1px solid #B03224", borderRadius: 2 }}>
+          style={{ color: "#B03224", background: "rgba(176,50,36,0.08)", borderRadius: "var(--r-xs)" }}>
           Confidentiel
         </span>
       </div>
@@ -202,12 +202,12 @@ function KeysChip({ visible }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5, ease: EASE_IOS }}
           className="absolute right-3 top-3 z-10 flex items-center gap-1 px-2 py-1.5"
-          style={{ background: "rgba(20,20,20,0.86)", borderRadius: 6, boxShadow: "0 6px 18px rgba(0,0,0,0.25)" }}
+          style={{ background: "rgba(20,20,20,0.86)", borderRadius: "var(--r-sm)", boxShadow: "0 6px 18px rgba(0,0,0,0.25)" }}
         >
           {["Win", "Maj", "S"].map((k, i) => (
             <span key={k} className="flex items-center gap-1">
               {i > 0 && <span className="font-display text-[10px]" style={{ color: "#B9B5AD" }}>+</span>}
-              <span className="px-1.5 py-0.5 font-display text-[10px]" style={{ color: "#EDEBE6", border: "1px solid rgba(237,235,230,0.35)", borderBottomWidth: 2, borderRadius: 3 }}>{k}</span>
+              <span className="px-1.5 py-0.5 font-display text-[10px]" style={{ color: "#EDEBE6", background: "rgba(237,235,230,0.14)", borderRadius: "var(--r-xs)" }}>{k}</span>
             </span>
           ))}
         </motion.div>
@@ -246,12 +246,12 @@ function CaptureCover({ visible }) {
   );
 }
 
-// ─── Journal ─────────────────────────────────────────────────────────────────
+// Journal
 function JournalCard({ lines }) {
   return (
     <div className="relative z-10 mt-3 lg:-mt-7 lg:ml-14 lg:mr-0"
-      style={{ background: "var(--bg-card)", border: "1px solid var(--rv-border)", borderRadius: 12, boxShadow: "var(--shadow-lg)" }}>
-      <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+      style={{ background: "var(--bg-card)", borderRadius: "var(--r-lg)", boxShadow: "var(--shadow-lg)" }}>
+      <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5" style={{ borderBottom: "1px solid var(--separator)" }}>
         <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-secondary)" }}>Journal de consultation</span>
         <span className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.12em]" style={{ color: "var(--gold-dark)" }}>
           <Link2 size={11} /> Chaîné SHA-256
@@ -282,9 +282,9 @@ function LogLine({ entry }) {
       exit={{ opacity: 0, transition: { duration: 0.3 } }}
       transition={{ duration: 0.65, ease: EASE_IOS }}
       className="flex items-start gap-3 py-2.5"
-      style={{ borderBottom: "1px dashed var(--rv-border)" }}
+      style={{ borderBottom: "1px solid var(--separator)" }}
     >
-      <span className="mt-0.5 inline-flex items-center justify-center flex-shrink-0 w-7 h-7" style={{ background: toneBg(entry.tone), color, borderRadius: 7 }}>
+      <span className="rv-icon-tile rounded-rv-xs mt-0.5 w-7 h-7" style={{ background: toneBg(entry.tone), color }}>
         <Icon size={14} />
       </span>
       <div className="min-w-0 flex-1">

@@ -54,10 +54,10 @@ export default function Admin() {
     setVerifying(true);
     setError("");
     try {
-      // Le code est vérifié par le serveur (haché, limité à 5 essais / 15 min) — jamais côté navigateur
+      // Le code est vérifié par le serveur (haché, limité à 5 essais / 15 min), jamais côté navigateur
       await db.admin.unlock(code.trim());
       setUnlocked(true);
-      toast.success("◈ Accès administrateur autorisé");
+      toast.success("Accès administrateur autorisé");
     } catch (err) {
       setError(err?.message || "Code d'accès incorrect. Accès refusé.");
     }
@@ -85,17 +85,17 @@ export default function Admin() {
         <div className="w-full max-w-md">
           <div className="flex justify-center mb-10"><Logo size={26} to="/" /></div>
 
-          <div className="p-8" style={{ background: "var(--bg-elevated)", border: "2px solid var(--border-strong)", borderRadius: 4 }}>
+          <div className="rv-card p-8">
             <div className="flex justify-center mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 font-display text-[10px] uppercase tracking-[0.2em]"
-                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", border: "1px solid var(--border-strong)", borderRadius: 2 }}>
-                ◈ ZONE ADMINISTRATIVE
+                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
+                ZONE ADMINISTRATIVE
               </span>
             </div>
 
             <div className="flex justify-center mb-6">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full"
-                style={{ background: "var(--gold-subtle)", border: "2px solid var(--gold)" }}>
+                style={{ background: "var(--gold-subtle)" }}>
                 <Lock size={28} style={{ color: "var(--gold-dark)" }} />
               </div>
             </div>
@@ -118,7 +118,6 @@ export default function Admin() {
                     onChange={(e) => { setCode(e.target.value); setError(""); }}
                     className="rv-input text-center w-full"
                     style={{ letterSpacing: "0.4em", fontSize: 20, fontWeight: 700, paddingRight: 44 }}
-                    placeholder="• • • • • •"
                     maxLength={64}
                     aria-label="Code d'accès administrateur"
                     autoComplete="off"
@@ -137,19 +136,20 @@ export default function Admin() {
               </div>
 
               {error && (
-                <div className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: 3 }}>
-                  ✕ {error}
+                <div role="alert" className="rv-callout rv-callout--crimson p-3 font-body text-[12px] flex items-start gap-2">
+                  <AlertTriangle size={13} aria-hidden className="mt-[2px] flex-shrink-0" />
+                  <span>{error}</span>
                 </div>
               )}
 
               <button type="submit" disabled={verifying || code.length < 4}
                 className="btn-primary w-full inline-flex items-center justify-center gap-2">
-                <span>{verifying ? "VÉRIFICATION…" : "ACCÉDER AU CENTRE DE CONTRÔLE ◈"}</span>
+                <span>{verifying ? "VÉRIFICATION EN COURS" : "ACCÉDER AU CENTRE DE CONTRÔLE"}</span>
               </button>
             </form>
 
-            <div className="mt-6 p-4" style={{ background: "var(--bg-base)", border: "1px dashed var(--rv-border)", borderRadius: 3 }}>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>◈ ACCÈS RÉSERVÉ</p>
+            <div className="rv-inset mt-6 p-4">
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>ACCÈS RÉSERVÉ</p>
               <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 Cet espace est strictement réservé aux administrateurs de REVONE. Toute action effectuée depuis ce panneau est journalisée et soumise aux lois ivoiriennes de protection des données.
               </p>
@@ -163,7 +163,7 @@ export default function Admin() {
   return <AdminDashboard onLock={() => { db.admin.lock(); setUnlocked(false); }} onExpired={() => setUnlocked(false)} />;
 }
 
-// ─── Tableau de bord administrateur ──────────────────────────────────────────
+// Tableau de bord administrateur
 function AdminDashboard({ onLock, onExpired }) {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
@@ -239,8 +239,8 @@ function AdminDashboard({ onLock, onExpired }) {
         <div className="flex items-center gap-3">
           <Logo size={20} to="/" />
           <span className="font-display text-[10px] uppercase tracking-[0.2em] px-3 py-1"
-            style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", border: "1px solid var(--border-strong)", borderRadius: 2 }}>
-            ◈ CENTRE DE CONTRÔLE
+            style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
+            CENTRE DE CONTRÔLE
           </span>
         </div>
         <button onClick={onLock} className="btn-secondary" style={{ padding: "8px 14px" }}>
@@ -252,7 +252,7 @@ function AdminDashboard({ onLock, onExpired }) {
       <div className="rv-shell py-8 space-y-6">
         {/* Titre */}
         <div>
-          <p className="label-tech mb-2">◈ ADMINISTRATION PLATEFORME</p>
+          <p className="label-tech mb-2">ADMINISTRATION PLATEFORME</p>
           <h1 className="font-display text-[28px]" style={{ color: "var(--text-primary)" }}>CENTRE DE CONTRÔLE REVONE</h1>
         </div>
 
@@ -283,17 +283,17 @@ function AdminDashboard({ onLock, onExpired }) {
 
         {/* Gestion des utilisateurs */}
         <div className="rv-card">
-          <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--rv-border)" }}>
+          <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--separator)" }}>
             <div className="flex items-center gap-2">
               <UserCog size={14} style={{ color: "var(--gold-dark)" }} />
-              <div className="label-tech">◈ GESTION DES UTILISATEURS : {users.length} INSCRIT{users.length > 1 ? "S" : ""}</div>
+              <div className="label-tech">GESTION DES UTILISATEURS : {users.length} INSCRIT{users.length > 1 ? "S" : ""}</div>
             </div>
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher..."
+                placeholder="Rechercher un utilisateur"
                 className="rv-input"
                 style={{ paddingLeft: 36, width: 220, padding: "8px 12px 8px 36px" }}
               />
@@ -303,18 +303,18 @@ function AdminDashboard({ onLock, onExpired }) {
           {loading ? (
             <div className="p-10 text-center">
               <Loader2 size={24} className="animate-spin mx-auto" style={{ color: "var(--gold)" }} />
-              <div className="mt-3 font-display text-[12px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--text-muted)" }}>◈ CHARGEMENT…</div>
+              <div className="mt-3 font-display text-[12px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--text-muted)" }}>CHARGEMENT</div>
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="p-10 text-center">
               <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>AUCUN UTILISATEUR</div>
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: "var(--rv-border)" }}>
+            <div className="divide-y divide-[var(--separator)]">
               {filteredUsers.map((u) => (
                 <div key={u.id} className="px-5 py-4 flex items-center gap-4">
                   <div className="flex items-center justify-center flex-shrink-0"
-                    style={{ width: 36, height: 36, background: u.role === "admin" ? "var(--gold-subtle)" : "var(--bg-surface)", border: "1px solid var(--rv-border)", borderRadius: 18, color: u.role === "admin" ? "var(--gold-dark)" : "var(--text-muted)" }}>
+                    style={{ width: 36, height: 36, background: u.role === "admin" ? "var(--gold-subtle)" : "var(--bg-surface)", borderRadius: "50%", color: u.role === "admin" ? "var(--gold-dark)" : "var(--text-muted)" }}>
                     <span className="font-display text-[12px]">{(u.full_name || u.email || "?")[0]?.toUpperCase()}</span>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -327,7 +327,7 @@ function AdminDashboard({ onLock, onExpired }) {
                   </div>
                   {u.role === "admin" && (
                     <span className="font-display text-[9px] uppercase tracking-[0.12em] px-2 py-1"
-                      style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", border: "1px solid var(--border-strong)", borderRadius: 2 }}>
+                      style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
                       ADMIN
                     </span>
                   )}
@@ -335,8 +335,8 @@ function AdminDashboard({ onLock, onExpired }) {
                     options={[{ value: "user", label: "Utilisateur" }, { value: "admin", label: "Administrateur" }]} />
                   <QuotaEditor user={u} onSaved={load} />
                   <button onClick={() => deleteUser(u.id)} disabled={u.id === me?.id}
-                    className="p-2 transition-colors hover:bg-[var(--crimson-bg)]"
-                    style={{ color: u.id === me?.id ? "var(--text-muted)" : "var(--crimson)", borderRadius: 3, cursor: u.id === me?.id ? "not-allowed" : "pointer" }}
+                    className="p-2 rounded-rv-sm transition-colors hover:bg-[var(--crimson-bg)]"
+                    style={{ color: u.id === me?.id ? "var(--text-muted)" : "var(--crimson)", cursor: u.id === me?.id ? "not-allowed" : "pointer" }}
                     aria-label={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : `Supprimer ${u.email}`}
                     title={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : "Supprimer"}>
                     <Trash2 size={14} aria-hidden />
@@ -348,11 +348,11 @@ function AdminDashboard({ onLock, onExpired }) {
         </div>
 
         {/* Note de conformité */}
-        <div className="p-4" style={{ background: "var(--bg-elevated)", border: "1px solid var(--rv-border)", borderRadius: 4 }}>
+        <div className="rv-callout rv-callout--gold p-4">
           <div className="flex items-start gap-3">
             <Shield size={16} style={{ color: "var(--gold-dark)", flexShrink: 0, marginTop: 1 }} />
             <div>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>◈ CONFORMITÉ : LOI IVOIRIENNE</p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>CONFORMITÉ : LOI IVOIRIENNE</p>
               <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 Toutes les actions effectuées depuis ce centre de contrôle sont soumises à la loi ivoirienne de protection des données personnelles (Loi n° 2013-450 du 19 juin 2013). Les données personnelles des utilisateurs ne doivent être consultées que dans le cadre strict de la gestion technique de la plateforme et de l'assistance aux utilisateurs.
               </p>
@@ -396,7 +396,7 @@ function QuotaEditor({ user, onSaved }) {
       <input type="number" min={0} inputMode="numeric" placeholder="Défaut" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Quota de ${user.email} en Mo`}
         className="rv-input" style={{ width: 96, padding: "6px 8px", fontSize: 12 }} title="Quota en Mo (vide : défaut, 0 : illimité)" />
       <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>Mo</span>
-      {dirty && <button onClick={save} disabled={saving} className="btn-secondary" style={{ padding: "5px 10px", fontSize: 11 }}>{saving ? "..." : "OK"}</button>}
+      {dirty && <button onClick={save} disabled={saving} className="btn-secondary" style={{ padding: "5px 10px", fontSize: 11 }}>{saving ? <Loader2 size={12} className="animate-spin" aria-label="Enregistrement en cours" /> : "OK"}</button>}
     </div>
   );
 }
