@@ -41,13 +41,13 @@ export function PublicNav({ links = NAV_LINKS }) {
         <NavLinks active={active} links={links} />
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <LanguageSwitcher className="rv-lang--nav" id="language-nav" />
           <Link to="/login" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 site-nav-link">{tr("Connexion")}{" "}<Lock size={14} aria-hidden />
           </Link>
           <Link to="/register" className="site-btn site-btn--ink site-btn--sm" style={{ gap: 6 }}>
             <span className="sm:hidden">{tr("S'inscrire")}</span><span className="hidden sm:inline">{tr("Créer un compte")}</span>
             <Plus size={15} aria-hidden />
           </Link>
+          <LanguageSwitcher className="rv-lang--nav" id="language-nav" />
           <button
             type="button"
             className="lg:hidden rv-iconbtn"

@@ -56,7 +56,6 @@ export default function Topbar({ initials = "?", incidents = 0, requests = 0, no
           <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} className="rv-iconbtn rv-press hidden sm:inline-flex" aria-label={dark ? tr("Passer au thème clair") : tr("Passer au thème sombre")} title={dark ? tr("Thème clair") : tr("Thème sombre")}>
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <LanguageSwitcher className="rv-lang--bar hidden lg:block" id="language-bar" />
           <NotificationBell unread={notifications} />
 
           <button ref={accountRef} onClick={() => setOpen((v) => !v)} className="rv-press flex items-center gap-2" aria-label={tr("Menu du compte")} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "rv-account-menu" : undefined}>
@@ -88,6 +87,7 @@ export default function Topbar({ initials = "?", incidents = 0, requests = 0, no
               </button>
             </GlideList>
           </HeaderPopover>
+          <LanguageSwitcher className="rv-lang--bar hidden lg:block" id="language-bar" />
         </div>
       </div>
     </header>
