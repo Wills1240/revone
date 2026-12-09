@@ -43,7 +43,7 @@ export default function FileExplorer({
   openingId, onOpen, onInvite, onProtect, onDelete, onShowCollaborators, onImportFiles, onBrowse, importBusy,
 }) {
   const reduce = useReducedMotion();
-  const [view, setView] = useState(() => (lsGet("revone_ex_view", "list") === "grid" ? "grid" : "list"));
+  const [view, setView] = useState(() => (lsGet("revone_ex_view", "grid") === "list" ? "list" : "grid"));
   const [sort, setSort] = useState(() => ({ by: lsGet("revone_ex_sort", "name"), dir: lsGet("revone_ex_dir", "asc") }));
   const [selected, setSelected] = useState(() => new Set());
   const [anchor, setAnchor] = useState(null);
