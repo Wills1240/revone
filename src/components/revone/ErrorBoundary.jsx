@@ -2,6 +2,7 @@
 // Une ressource introuvable après une mise à jour du site (ancien fichier JavaScript) déclenche un rechargement unique.
 import { Component } from "react";
 import { AlertTriangle, RefreshCw, ArrowLeft } from "lucide-react";
+import { tr } from "@/i18n";
 
 const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i;
 const RELOAD_KEY = "revone_chunk_reload";
@@ -32,17 +33,14 @@ export default class ErrorBoundary extends Component {
       <div role="alert" className={full ? "min-h-screen flex items-center justify-center p-6" : "py-16 flex items-center justify-center"} style={{ background: full ? "var(--bg-base)" : undefined }}>
         <div className="rv-card p-8 md:p-10 max-w-lg w-full text-center">
           <AlertTriangle size={30} className="mx-auto" style={{ color: "var(--crimson)" }} aria-hidden />
-          <h1 className="mt-4 font-display text-[16px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>CET ÉCRAN A RENCONTRÉ UN PROBLÈME</h1>
-          <p className="mt-3 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-            Vos données ne sont pas affectées. Rechargez la page ; si le problème persiste, contactez le support en précisant l'heure de l'incident.
-          </p>
+          <h1 className="mt-4 font-display text-[16px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>{tr("CET ÉCRAN A RENCONTRÉ UN PROBLÈME")}</h1>
+          <p className="mt-3 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Vos données ne sont pas affectées. Rechargez la page ; si le problème persiste, contactez le support en précisant l'heure de l'incident.")}</p>
           <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
             <button className="btn-primary inline-flex items-center justify-center gap-2" onClick={() => window.location.reload()}>
-              <span className="inline-flex items-center gap-2"><RefreshCw size={14} aria-hidden /> RECHARGER</span>
+              <span className="inline-flex items-center gap-2"><RefreshCw size={14} aria-hidden />{" "}{tr("RECHARGER")}</span>
             </button>
             <button className="btn-secondary inline-flex items-center justify-center gap-2" onClick={() => { this.setState({ error: null }); window.history.length > 1 ? window.history.back() : (window.location.href = "/"); }}>
-              <ArrowLeft size={14} aria-hidden /> RETOUR
-            </button>
+              <ArrowLeft size={14} aria-hidden />{" "}{tr("RETOUR")}</button>
           </div>
         </div>
       </div>

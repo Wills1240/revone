@@ -1,4 +1,7 @@
-// French country name mapping for geolocation display
+// Nom de pays pour l'affichage de la géolocalisation (les services de localisation répondent en anglais) : en français
+// par la table ci-dessous, dans les autres langues par les noms de région du navigateur.
+import { COUNTRY_DIAL } from "@/data/countries";
+import { LANG, tr } from "@/i18n";
 const COUNTRY_FR = {
   "France": "France", "United States": "États-Unis", "United Kingdom": "Royaume-Uni",
   "Germany": "Allemagne", "Spain": "Espagne", "Italy": "Italie", "Belgium": "Belgique",
@@ -23,6 +26,20 @@ const COUNTRY_FR = {
   "French Guiana": "Guyane française", "Monaco": "Monaco", "Andorra": "Andorre",
 };
 
+let byEnglish = null;
+function localName(name) {
+  try {
+    if (!byEnglish) {
+      const en = new Intl.DisplayNames(["en"], { type: "region" });
+      byEnglish = new Map(COUNTRY_DIAL.map(([code]) => [en.of(code), code]));
+    }
+    const code = byEnglish.get(name);
+    return code ? new Intl.DisplayNames([LANG], { type: "region" }).of(code) : null;
+  } catch { return null; }
+}
+
 export function frenchCountry(name) {
-  return COUNTRY_FR[name] || name || "Inconnu";
+  if (!name) return tr("Inconnu");
+  if (LANG !== "fr") return localName(name) || name;
+  return COUNTRY_FR[name] || name;
 }

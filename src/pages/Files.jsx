@@ -15,6 +15,7 @@ import ProtectionWindow from "@/components/files/ProtectionWindow";
 import ProtectFilePicker from "@/components/files/ProtectFilePicker";
 import { useFileUpload } from "@/components/files/useFileUpload";
 import { matchesFileSearch } from "@/components/files/fileUtils";
+import { tr } from "@/i18n";
 
 // Fichiers tracés : import (limites réelles, progression), inventaire, partage et nouvelles protections.
 // Paramètres d'URL : ?action=upload ouvre l'import, ?action=protect le choix du document à protéger, ?q= la recherche.
@@ -58,7 +59,7 @@ export default function Files() {
   useLiveRefresh(load, ["TrackedFile", "ProtectedLink", "DocumentCollaborator"]);
 
   function openImport() {
-    if (uploader.busy) { toast.info("Un import est déjà en cours : attendez la fin ou annulez-le."); return; }
+    if (uploader.busy) { toast.info(tr("Un import est déjà en cours : attendez la fin ou annulez-le.")); return; }
     uploader.clearError();
     inputRef.current?.click();
   }
@@ -87,7 +88,7 @@ export default function Files() {
       else window.location.assign(path);
     } catch (err) {
       if (tab && !tab.closed) tab.close();
-      toast.error(err?.message || "Ouverture impossible. Réessayez.");
+      toast.error(err?.message || tr("Ouverture impossible. Réessayez."));
     } finally {
       setOpeningId(null);
     }
@@ -139,7 +140,7 @@ export default function Files() {
   async function importFiles(list, { thenProtect = false } = {}) {
     const files = Array.from(list || []);
     if (!files.length) return;
-    if (files.length > 1) toast.info(`Un seul fichier à la fois : seul « ${files[0].name} » est importé.`);
+    if (files.length > 1) toast.info(tr("Un seul fichier à la fois : seul « {p0} » est importé.", { p0: files[0].name }));
     const created = await uploader.start(files[0]);
     if (!created) return;
     await load(true);
@@ -152,18 +153,18 @@ export default function Files() {
 
   async function onDelete(row) {
     const ok = await confirmAction({
-      title: "SUPPRIMER LE FICHIER",
-      message: `Supprimer définitivement « ${row.display_name} » ?`,
-      detail: "Le fichier et son suivi seront retirés de votre espace.",
-      confirmLabel: "SUPPRIMER",
+      title: tr("SUPPRIMER LE FICHIER"),
+      message: tr("Supprimer définitivement « {p0} » ?", { p0: row.display_name }),
+      detail: tr("Le fichier et son suivi seront retirés de votre espace."),
+      confirmLabel: tr("SUPPRIMER"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await db.entities.TrackedFile.delete(row.id);
-      toast.success("Fichier supprimé");
+      toast.success(tr("Fichier supprimé"));
     } catch (err) {
-      toast.error(err?.message || "Suppression impossible.");
+      toast.error(err?.message || tr("Suppression impossible."));
     }
     load(true);
   }
@@ -172,7 +173,7 @@ export default function Files() {
   const showSkeleton = (loading && !loaded) || collabLoading;
   const importButton = (
     <button type="button" className="btn-primary inline-flex items-center gap-2" onClick={openImport} disabled={busy}>
-      <Upload size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden /><span>IMPORTER UN FICHIER</span>
+      <Upload size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden /><span>{tr("IMPORTER UN FICHIER")}</span>
     </button>
   );
 
@@ -180,16 +181,16 @@ export default function Files() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <p className="label-tech mb-2">DOSSIERS ACTIFS</p>
-          <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>FICHIERS TRACÉS</h1>
+          <p className="label-tech mb-2">{tr("DOSSIERS ACTIFS")}</p>
+          <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("FICHIERS TRACÉS")}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={openImport} disabled={busy}>
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Upload size={14} aria-hidden />}
-            {busy ? "IMPORT EN COURS" : "IMPORTER UN FICHIER"}
+            {busy ? tr("IMPORT EN COURS") : tr("IMPORTER UN FICHIER")}
           </button>
           <button type="button" className="btn-primary inline-flex items-center gap-2" onClick={openPicker}>
-            <Plus size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden /><span>NOUVELLE PROTECTION</span>
+            <Plus size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden /><span>{tr("NOUVELLE PROTECTION")}</span>
           </button>
         </div>
         <input ref={inputRef} type="file" className="hidden" tabIndex={-1} aria-hidden
@@ -202,13 +203,13 @@ export default function Files() {
       {showSkeleton ? (
         <ListSkeleton rows={5} />
       ) : error && !loaded ? (
-        <ErrorState error={error} onRetry={() => load()} title="INVENTAIRE INDISPONIBLE" />
+        <ErrorState error={error} onRetry={() => load()} title={tr("INVENTAIRE INDISPONIBLE")} />
       ) : (
         <>
-          {error && <ErrorState compact error={error} onRetry={() => load()} title="ACTUALISATION IMPOSSIBLE" />}
-          {collabError && <ErrorState compact error={collabError} onRetry={() => reloadCollab()} title="FICHIERS PARTAGÉS INDISPONIBLES" />}
+          {error && <ErrorState compact error={error} onRetry={() => load()} title={tr("ACTUALISATION IMPOSSIBLE")} />}
+          {collabError && <ErrorState compact error={collabError} onRetry={() => reloadCollab()} title={tr("FICHIERS PARTAGÉS INDISPONIBLES")} />}
           {visibleRows.length === 0 ? (
-            <EmptyState icon={FileText} title="AUCUN FICHIER" text="Importez votre premier document pour le protéger et suivre chaque consultation." action={importButton} />
+            <EmptyState icon={FileText} title={tr("AUCUN FICHIER")} text={tr("Importez votre premier document pour le protéger et suivre chaque consultation.")} action={importButton} />
           ) : (
             <FileList rows={filteredRows} total={visibleRows.length} search={search} onSearch={setSearch}
               expandedId={expandedId} onToggle={(id) => setExpandedId((cur) => (cur === id ? null : id))}

@@ -9,6 +9,7 @@ import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ALL_ITEMS } from "@/lib/navigation";
 import { GlideList } from "./HeaderPopover";
+import { tr } from "@/i18n";
 
 const CLOSE_MS = 520;
 const CASCADE_STEP = 0.045; // s entre deux rubriques
@@ -94,20 +95,20 @@ export default function CommandPalette() {
   const catalog = useMemo(() => {
     const dark = resolvedTheme === "dark";
     const actions = [
-      { id: "a-protect", icon: Plus, label: "Nouvelle protection", hint: "Protéger un document et créer un lien", run: go(() => navigate("/files?action=protect")) },
-      { id: "a-upload", icon: Upload, label: "Importer un fichier", run: go(() => navigate("/files?action=upload")) },
-      { id: "a-report", icon: ShieldCheck, label: "Émettre un rapport de preuve", keywords: "pdf integrite journal verifier", run: go(() => navigate("/reports")) },
-      { id: "a-theme", icon: dark ? Sun : Moon, label: dark ? "Thème clair" : "Thème sombre", keywords: "theme apparence mode", run: go(() => setTheme(dark ? "light" : "dark")) },
-      { id: "a-export", icon: Download, label: "Exporter mes données", keywords: "rgpd export", run: go(() => navigate("/settings?section=data")) },
-      { id: "a-logout", icon: LogOut, label: "Se déconnecter", run: go(() => logout(true)) },
+      { id: "a-protect", icon: Plus, label: tr("Nouvelle protection"), hint: tr("Protéger un document et créer un lien"), run: go(() => navigate("/files?action=protect")) },
+      { id: "a-upload", icon: Upload, label: tr("Importer un fichier"), run: go(() => navigate("/files?action=upload")) },
+      { id: "a-report", icon: ShieldCheck, label: tr("Émettre un rapport de preuve"), keywords: "pdf integrite journal verifier", run: go(() => navigate("/reports")) },
+      { id: "a-theme", icon: dark ? Sun : Moon, label: dark ? tr("Thème clair") : tr("Thème sombre"), keywords: "theme apparence mode", run: go(() => setTheme(dark ? "light" : "dark")) },
+      { id: "a-export", icon: Download, label: tr("Exporter mes données"), keywords: "rgpd export", run: go(() => navigate("/settings?section=data")) },
+      { id: "a-logout", icon: LogOut, label: tr("Se déconnecter"), run: go(() => logout(true)) },
     ];
     const pages = ALL_ITEMS.map((i) => ({ id: `p-${i.to}`, icon: i.icon, label: i.title || i.short, keywords: `${i.label} ${i.keywords || ""}`, shortcut: `G ${i.key.toUpperCase()}`, run: go(() => navigate(i.to)) }));
-    if (user?.role === "admin") pages.push({ id: "p-admin", icon: ShieldCheck, label: "Administration", keywords: "admin plateforme", run: go(() => navigate("/admin")) });
+    if (user?.role === "admin") pages.push({ id: "p-admin", icon: ShieldCheck, label: tr("Administration"), keywords: "admin plateforme", run: go(() => navigate("/admin")) });
     const docs = files.map((f) => ({ id: `f-${f.id}`, icon: FileText, label: f.display_name, hint: f.original_name !== f.display_name ? f.original_name : "", keywords: `fichier document ${(f.tags || []).join(" ")}`, run: go(() => navigate(`/files?q=${encodeURIComponent(f.display_name)}`)) }));
     const help = [
-      { id: "h-k", icon: Keyboard, label: "Ouvrir la recherche", keywords: "raccourci clavier", shortcut: "CTRL K", run: () => {} },
-      { id: "h-g", icon: Keyboard, label: "Aller à une page : G puis la lettre indiquée", keywords: "raccourci clavier navigation", shortcut: "G", run: () => {} },
-      { id: "h-q", icon: Keyboard, label: "Afficher les raccourcis", keywords: "raccourci clavier aide", shortcut: "?", run: () => {} },
+      { id: "h-k", icon: Keyboard, label: tr("Ouvrir la recherche"), keywords: "raccourci clavier", shortcut: "CTRL K", run: () => {} },
+      { id: "h-g", icon: Keyboard, label: tr("Aller à une page : G puis la lettre indiquée"), keywords: "raccourci clavier navigation", shortcut: "G", run: () => {} },
+      { id: "h-q", icon: Keyboard, label: tr("Afficher les raccourcis"), keywords: "raccourci clavier aide", shortcut: "?", run: () => {} },
     ];
     return { actions, pages, docs, help };
   }, [files, resolvedTheme, user, go, navigate, setTheme, logout]);
@@ -116,16 +117,16 @@ export default function CommandPalette() {
   const terms = useMemo(() => norm(liveQuery).split(/\s+/).filter(Boolean), [liveQuery]);
   const sections = useMemo(() => {
     if (!terms.length) return [
-      { title: "ACTIONS RAPIDES", items: catalog.actions.slice(0, 4) },
-      { title: "PAGES", items: catalog.pages.slice(0, 6) },
+      { title: tr("ACTIONS RAPIDES"), items: catalog.actions.slice(0, 4) },
+      { title: tr("PAGES"), items: catalog.pages.slice(0, 6) },
     ];
     const match = (it) => { const hay = norm(`${it.label} ${it.hint || ""} ${it.keywords || ""}`); return terms.every((t) => hay.includes(t)); };
     const rank = (a, b) => (norm(b.label).startsWith(terms[0]) - norm(a.label).startsWith(terms[0]));
     return [
-      { title: "ACTIONS", items: catalog.actions.filter(match).sort(rank) },
-      { title: "PAGES", items: catalog.pages.filter(match).sort(rank) },
-      { title: "DOCUMENTS", items: catalog.docs.filter(match).sort(rank).slice(0, 8) },
-      { title: "RACCOURCIS CLAVIER", items: catalog.help.filter(match) },
+      { title: tr("ACTIONS"), items: catalog.actions.filter(match).sort(rank) },
+      { title: tr("PAGES"), items: catalog.pages.filter(match).sort(rank) },
+      { title: tr("DOCUMENTS"), items: catalog.docs.filter(match).sort(rank).slice(0, 8) },
+      { title: tr("RACCOURCIS CLAVIER"), items: catalog.help.filter(match) },
     ].filter((s) => s.items.length);
   }, [terms, catalog]);
   const flat = useMemo(() => sections.flatMap((s) => s.items), [sections]);
@@ -144,20 +145,20 @@ export default function CommandPalette() {
   let cascade = -1;
   const pending = query.trim() !== liveQuery;
   return (
-    <div className={`rv-search ${open ? "is-open" : "is-closing"}`} role="dialog" aria-modal="true" aria-label="Recherche et commandes" onKeyDown={onKeyDown}>
-      <button type="button" className="rv-search__backdrop" aria-label="Fermer la recherche" tabIndex={-1} onClick={close} />
+    <div className={`rv-search ${open ? "is-open" : "is-closing"}`} role="dialog" aria-modal="true" aria-label={tr("Recherche et commandes")} onKeyDown={onKeyDown}>
+      <button type="button" className="rv-search__backdrop" aria-label={tr("Fermer la recherche")} tabIndex={-1} onClick={close} />
       <form className="rv-search__box" onSubmit={(e) => { e.preventDefault(); flat[active]?.run(); }} role="search">
         <Search size={21} aria-hidden />
-        <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un document, une page, une action"
+        <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Rechercher un document, une page, une action")}
           role="combobox" aria-expanded="true" aria-controls="rv-search-list" aria-activedescendant={flat[active] ? `rv-opt-${flat[active].id}` : undefined}
-          aria-autocomplete="list" aria-label="Votre recherche" autoComplete="off" spellCheck={false} />
-        <kbd className="rv-kbd hidden sm:inline">ÉCHAP</kbd>
-        <button type="button" className="rv-iconbtn" onClick={close} aria-label="Fermer la recherche"><X size={20} /></button>
+          aria-autocomplete="list" aria-label={tr("Votre recherche")} autoComplete="off" spellCheck={false} />
+        <kbd className="rv-kbd hidden sm:inline">{tr("ÉCHAP")}</kbd>
+        <button type="button" className="rv-iconbtn" onClick={close} aria-label={tr("Fermer la recherche")}><X size={20} /></button>
       </form>
 
-      <div className="rv-search__panel" id="rv-search-list" role="listbox" aria-label="Rubriques" ref={listRef} key={liveQuery || "suggestions"}>
+      <div className="rv-search__panel" id="rv-search-list" role="listbox" aria-label={tr("Rubriques")} ref={listRef} key={liveQuery || "suggestions"}>
         {sections.length === 0 ? (
-          <p className="rv-search__empty">{pending ? "Recherche en cours" : <>Aucun résultat pour « {liveQuery} ». Essayez un mot plus simple.</>}</p>
+          <p className="rv-search__empty">{pending ? tr("Recherche en cours") : <>{tr("Aucun résultat pour «")}{" "}{liveQuery}{" "}{tr("». Essayez un mot plus simple.")}</>}</p>
         ) : (
           // Même pastille que le menu du compte : elle glisse d'une ligne à l'autre, à la souris comme au clavier
           <GlideList activeKey={`${flat[active]?.id}-${flat.length}`}>

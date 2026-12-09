@@ -8,6 +8,7 @@ import AuthLayout from "@/components/AuthLayout";
 import { authErrorMessage, authErrorTitle } from "@/components/auth/authErrors";
 import { FormAlert, PasswordField, SubmitButton, goldLink } from "@/components/auth/fields";
 import PasswordStrength, { passwordError } from "@/components/auth/PasswordStrength";
+import { tr } from "@/i18n";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -31,8 +32,8 @@ export default function ResetPassword() {
 
   const pwError = submitted ? passwordError(password) : null;
   const confirmError = (submitted || confirm.length >= password.length) && confirm && confirm !== password
-    ? "Les deux mots de passe ne correspondent pas."
-    : submitted && !confirm ? "Confirmez le nouveau mot de passe." : null;
+    ? tr("Les deux mots de passe ne correspondent pas.")
+    : submitted && !confirm ? tr("Confirmez le nouveau mot de passe.") : null;
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -44,7 +45,7 @@ export default function ResetPassword() {
       await db.auth.resetPassword({ resetToken, newPassword: password });
       setSuccess(true);
     } catch (err) {
-      if (err?.code === "invalid_token") setError({ invalidLink: true, message: "Ce lien est invalide ou a expiré. Les liens de réinitialisation sont valables une heure et ne servent qu'une fois." });
+      if (err?.code === "invalid_token") setError({ invalidLink: true, message: tr("Ce lien est invalide ou a expiré. Les liens de réinitialisation sont valables une heure et ne servent qu'une fois.") });
       else setError({ title: authErrorTitle(err), message: authErrorMessage(err) });
     } finally {
       setLoading(false);
@@ -53,16 +54,15 @@ export default function ResetPassword() {
 
   const footer = (
     <Link to="/login" className={`${goldLink} inline-flex items-center gap-1.5`} style={{ color: "var(--gold-dark)" }}>
-      <ArrowLeft size={14} aria-hidden /> Retour à la connexion
-    </Link>
+      <ArrowLeft size={14} aria-hidden />{" "}{tr("Retour à la connexion")}</Link>
   );
 
   if (!resetToken) {
     return (
-      <AuthLayout contentKey="missing" icon={KeyRound} title="Ce lien est incomplet"
-        subtitle="Ouvrez le lien complet reçu par e-mail, ou demandez-en un nouveau." footer={footer}>
+      <AuthLayout contentKey="missing" icon={KeyRound} title={tr("Ce lien est incomplet")}
+        subtitle={tr("Ouvrez le lien complet reçu par e-mail, ou demandez-en un nouveau.")} footer={footer}>
         <Link to="/forgot-password" className="site-btn site-btn--ink site-btn--block">
-          <span>Demander un nouveau lien</span><ArrowRight size={16} aria-hidden />
+          <span>{tr("Demander un nouveau lien")}</span><ArrowRight size={16} aria-hidden />
         </Link>
       </AuthLayout>
     );
@@ -70,10 +70,10 @@ export default function ResetPassword() {
 
   if (success) {
     return (
-      <AuthLayout contentKey="done" icon={CheckCircle2} title="Mot de passe mis à jour"
-        subtitle="Par sécurité, toutes les sessions ouvertes sur vos appareils ont été fermées. Vous allez être redirigé vers la connexion.">
+      <AuthLayout contentKey="done" icon={CheckCircle2} title={tr("Mot de passe mis à jour")}
+        subtitle={tr("Par sécurité, toutes les sessions ouvertes sur vos appareils ont été fermées. Vous allez être redirigé vers la connexion.")}>
         <Link to={loginUrl} className="site-btn site-btn--ink site-btn--block">
-          <span>Se connecter</span><ArrowRight size={16} aria-hidden />
+          <span>{tr("Se connecter")}</span><ArrowRight size={16} aria-hidden />
         </Link>
       </AuthLayout>
     );
@@ -82,28 +82,28 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       contentKey="form"
-      title="Nouveau mot de passe"
-      subtitle={accountEmail ? <>Pour le compte <strong style={{ color: "var(--text-primary)" }}>{accountEmail}</strong>.</> : "Choisissez un mot de passe que vous n'utilisez sur aucun autre service."}
+      title={tr("Nouveau mot de passe")}
+      subtitle={accountEmail ? <>{tr("Pour le compte")}{" "}<strong style={{ color: "var(--text-primary)" }}>{accountEmail}</strong>.</> : tr("Choisissez un mot de passe que vous n'utilisez sur aucun autre service.")}
       footer={footer}
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
-        <PasswordField id="reset-password" label="Nouveau mot de passe" autoComplete="new-password" required autoFocus
+        <PasswordField id="reset-password" label={tr("Nouveau mot de passe")} autoComplete="new-password" required autoFocus
           value={password} onChange={(e) => setPassword(e.target.value)} error={pwError} describedBy="reset-password-regles">
           <PasswordStrength id="reset-password-regles" password={password} />
         </PasswordField>
-        <PasswordField id="reset-confirm" label="Confirmer le mot de passe" autoComplete="new-password" required
+        <PasswordField id="reset-confirm" label={tr("Confirmer le mot de passe")} autoComplete="new-password" required
           value={confirm} onChange={(e) => setConfirm(e.target.value)} error={confirmError} />
         {error && (
           <FormAlert title={error.title}>
             {error.message}
             {error.invalidLink && (
               <span className="block mt-2">
-                <Link to="/forgot-password" className="font-medium underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>Demander un nouveau lien</Link>
+                <Link to="/forgot-password" className="font-medium underline underline-offset-4" style={{ color: "var(--gold-dark)" }}>{tr("Demander un nouveau lien")}</Link>
               </span>
             )}
           </FormAlert>
         )}
-        <SubmitButton loading={loading} loadingLabel="Mise à jour" icon={ArrowRight}>Mettre à jour le mot de passe</SubmitButton>
+        <SubmitButton loading={loading} loadingLabel={tr("Mise à jour")} icon={ArrowRight}>{tr("Mettre à jour le mot de passe")}</SubmitButton>
       </form>
     </AuthLayout>
   );

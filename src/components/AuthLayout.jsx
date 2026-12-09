@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import Logo from "@/components/revone/Logo";
 import { EASE_IOS } from "@/lib/motion";
+import { tr } from "@/i18n";
 
 // Gabarit des écrans d'accès : sobre, une seule colonne centrée, aucun décor.
 // `contentKey` : changer sa valeur (ex. formulaire puis code OTP) remplace le contenu par un fondu.
@@ -17,8 +18,7 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
       <header className="site-wrap flex items-center justify-between gap-4 h-16 md:h-20">
         <Logo size={18} />
         <Link to="/" className="site-nav-link inline-flex items-center gap-1.5 py-2">
-          <ArrowLeft size={15} aria-hidden /> Retour au site
-        </Link>
+          <ArrowLeft size={15} aria-hidden />{" "}{tr("Retour au site")}</Link>
       </header>
 
       <main className="flex-1 flex items-start md:items-center justify-center px-5 pt-10 pb-14 md:pt-10 md:pb-20">
@@ -46,9 +46,9 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
       </main>
 
       <footer className="site-wrap pb-6 md:pb-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px]" style={{ color: "var(--text-muted)" }}>
-        <span>REVONE {new Date().getFullYear()}</span>
-        <Link to="/cgu" className="transition-colors hover:text-[var(--text-primary)]">Conditions d'utilisation</Link>
-        <Link to="/privacy" className="transition-colors hover:text-[var(--text-primary)]">Confidentialité</Link>
+        <span>{tr("REVONE")}{" "}{new Date().getFullYear()}</span>
+        <Link to="/cgu" className="transition-colors hover:text-[var(--text-primary)]">{tr("Conditions d'utilisation")}</Link>
+        <Link to="/privacy" className="transition-colors hover:text-[var(--text-primary)]">{tr("Confidentialité")}</Link>
       </footer>
     </div>
   );

@@ -7,6 +7,7 @@ import { confirmAction } from "@/lib/confirmDialog";
 import { useAuth } from "@/lib/AuthContext";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import Collapse from "@/components/revone/Collapse";
+import { tr } from "@/i18n";
 
 // Sécurité du compte : double authentification (TOTP), mot de passe, déconnexion de tous les appareils.
 export default function SecurityPanel() {
@@ -111,7 +112,7 @@ function MfaSection() {
     try {
       const r = await db.auth.mfa.enable(code.trim());
       setBackup(r.backup_codes); setSetup(null); setCode(""); refresh();
-      toast.success("Double authentification activée");
+      toast.success(tr("Double authentification activée"));
     } catch (err) { toast.error(err.message); }
     setBusy(false);
   }
@@ -120,11 +121,11 @@ function MfaSection() {
     try {
       await db.auth.mfa.disable(password, code.trim());
       setDisabling(false); setPassword(""); setCode(""); refresh();
-      toast.success("Double authentification désactivée");
+      toast.success(tr("Double authentification désactivée"));
     } catch (err) { toast.error(err.message); }
     setBusy(false);
   }
-  const copy = (t) => { navigator.clipboard?.writeText(t); toast.success("Copié"); };
+  const copy = (t) => { navigator.clipboard?.writeText(t); toast.success(tr("Copié")); };
   const cancel = () => { setSetup(null); setDisabling(false); setCode(""); setPassword(""); };
   const enabled = !!status?.enabled;
 
@@ -132,32 +133,30 @@ function MfaSection() {
   if (status && !enabled && !setup) {
     action = (
       <button className="btn-primary" onClick={start} disabled={busy}>
-        <span className="inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ShieldCheck size={14} aria-hidden />} ACTIVER</span>
+        <span className="inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ShieldCheck size={14} aria-hidden />}{" "}{tr("ACTIVER")}</span>
       </button>
     );
   } else if (enabled && !disabling) {
-    action = <button className="btn-danger" onClick={() => setDisabling(true)}>DÉSACTIVER</button>;
+    action = <button className="btn-danger" onClick={() => setDisabling(true)}>{tr("DÉSACTIVER")}</button>;
   }
 
   return (
-    <Block icon={Smartphone} tone={enabled ? "emerald" : "gold"} title="DOUBLE AUTHENTIFICATION"
-      badge={status && <Badge tone={enabled ? "emerald" : "amber"}>{enabled ? "Active" : "Inactive"}</Badge>}
-      text={<>
-        Un code à 6 chiffres est demandé à chaque connexion, depuis Google Authenticator, Microsoft Authenticator, Authy ou une application équivalente.
-        {enabled && <> Codes de secours restants : <strong style={{ color: "var(--text-primary)" }}>{status.backup_codes_left}</strong>.</>}
+    <Block icon={Smartphone} tone={enabled ? "emerald" : "gold"} title={tr("DOUBLE AUTHENTIFICATION")}
+      badge={status && <Badge tone={enabled ? "emerald" : "amber"}>{enabled ? tr("Active") : tr("Inactive")}</Badge>}
+      text={<>{tr("Un code à 6 chiffres est demandé à chaque connexion, depuis Google Authenticator, Microsoft Authenticator, Authy ou une application équivalente.")}{enabled && <>{" "}{tr("Codes de secours restants :")}{" "}<strong style={{ color: "var(--text-primary)" }}>{status.backup_codes_left}</strong>.</>}
       </>}
       action={action}>
 
       {backup && (
         <div className="mt-5 p-3.5 md:p-6 animate-fade-in" style={sheet}>
-          <div className="font-body text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>Conservez vos codes de secours</div>
-          <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Ils remplacent le code si vous perdez votre téléphone. Ils ne seront plus jamais affichés.</p>
+          <div className="font-body text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>{tr("Conservez vos codes de secours")}</div>
+          <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Ils remplacent le code si vous perdez votre téléphone. Ils ne seront plus jamais affichés.")}</p>
           <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
             {backup.map((c) => <span key={c} className="rv-inset py-2.5 text-center font-mono text-[13px]" style={{ color: "var(--text-primary)" }}>{c}</span>)}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={() => copy(backup.join("\n"))}><Copy size={13} aria-hidden /> COPIER LES CODES</button>
-            <button type="button" className="btn-primary" onClick={() => setBackup(null)}><span>JE LES AI NOTÉS</span></button>
+            <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={() => copy(backup.join("\n"))}><Copy size={13} aria-hidden />{" "}{tr("COPIER LES CODES")}</button>
+            <button type="button" className="btn-primary" onClick={() => setBackup(null)}><span>{tr("JE LES AI NOTÉS")}</span></button>
           </div>
         </div>
       )}
@@ -168,30 +167,30 @@ function MfaSection() {
             {setup.qr && (
               <figure className="flex flex-col items-center gap-3 flex-shrink-0 self-center md:self-start">
                 <div className="p-3" style={{ background: "#fff", borderRadius: "var(--r-lg)", boxShadow: "var(--shadow-card)" }}>
-                  <img src={setup.qr} alt="QR code d'enrôlement" width={180} height={180} />
+                  <img src={setup.qr} alt={tr("QR code d'enrôlement")} width={180} height={180} />
                 </div>
-                <figcaption className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>À scanner avec votre téléphone</figcaption>
+                <figcaption className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("À scanner avec votre téléphone")}</figcaption>
               </figure>
             )}
             <ol className="flex-1 min-w-0 space-y-5">
-              <Step number={1} title="Ouvrez votre application d'authentification">
-                <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Ajoutez un compte, puis scannez le QR code.</p>
+              <Step number={1} title={tr("Ouvrez votre application d'authentification")}>
+                <p className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Ajoutez un compte, puis scannez le QR code.")}</p>
               </Step>
-              <Step number={2} title="Ou saisissez la clé à la main">
-                <div className="mt-2 flex items-center gap-3 pl-3.5 pr-2 py-2 rv-inset max-w-lg">
+              <Step number={2} title={tr("Ou saisissez la clé à la main")}>
+                <div className="mt-2 flex items-center gap-3 ps-3.5 pe-2 py-2 rv-inset max-w-lg">
                   <KeyRound size={14} aria-hidden className="flex-shrink-0" style={{ color: "var(--gold-dark)" }} />
                   <span className="flex-1 min-w-0 font-mono text-[13px] leading-relaxed" style={{ color: "var(--text-primary)", wordSpacing: "0.2em" }}>{(setup.secret.match(/.{1,4}/g) || []).join(" ")}</span>
-                  <button type="button" className="rv-iconbtn flex-shrink-0 w-9 h-9 inline-flex items-center justify-center" onClick={() => copy(setup.secret)} aria-label="Copier la clé" title="Copier la clé"><Copy size={14} aria-hidden /></button>
+                  <button type="button" className="rv-iconbtn flex-shrink-0 w-9 h-9 inline-flex items-center justify-center" onClick={() => copy(setup.secret)} aria-label={tr("Copier la clé")} title={tr("Copier la clé")}><Copy size={14} aria-hidden /></button>
                 </div>
               </Step>
-              <Step number={3} title="Entrez le code affiché par l'application">
-                <div className="mt-2"><CodeSlots value={code} onChange={setCode} label="Code à 6 chiffres" /></div>
+              <Step number={3} title={tr("Entrez le code affiché par l'application")}>
+                <div className="mt-2"><CodeSlots value={code} onChange={setCode} label={tr("Code à 6 chiffres")} /></div>
               </Step>
             </ol>
           </div>
           <div className="mt-6 pt-4 flex justify-end gap-2" style={{ borderTop: "1px solid var(--separator)" }}>
-            <button type="button" className="btn-secondary" onClick={cancel}>ANNULER</button>
-            <button className="btn-primary" disabled={busy || code.length !== 6}><span>CONFIRMER</span></button>
+            <button type="button" className="btn-secondary" onClick={cancel}>{tr("ANNULER")}</button>
+            <button className="btn-primary" disabled={busy || code.length !== 6}><span>{tr("CONFIRMER")}</span></button>
           </div>
         </form>
       )}
@@ -199,16 +198,16 @@ function MfaSection() {
       {disabling && (
         <form onSubmit={disable} className="mt-5 p-3.5 md:p-6 space-y-4 animate-fade-in" style={sheet}>
           <div className="max-w-md">
-            <label htmlFor="mfa-off-password" className="label-tech block mb-2">MOT DE PASSE ACTUEL</label>
+            <label htmlFor="mfa-off-password" className="label-tech block mb-2">{tr("MOT DE PASSE ACTUEL")}</label>
             <input id="mfa-off-password" type="password" className="rv-input" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </div>
           <div>
-            <div className="label-tech mb-2">CODE À 6 CHIFFRES</div>
-            <CodeSlots value={code} onChange={setCode} label="Code à 6 chiffres" />
+            <div className="label-tech mb-2">{tr("CODE À 6 CHIFFRES")}</div>
+            <CodeSlots value={code} onChange={setCode} label={tr("Code à 6 chiffres")} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-danger" disabled={busy || !password || code.length !== 6}>CONFIRMER LA DÉSACTIVATION</button>
-            <button type="button" className="btn-secondary" onClick={cancel}>ANNULER</button>
+            <button className="btn-danger" disabled={busy || !password || code.length !== 6}>{tr("CONFIRMER LA DÉSACTIVATION")}</button>
+            <button type="button" className="btn-secondary" onClick={cancel}>{tr("ANNULER")}</button>
           </div>
         </form>
       )}
@@ -217,9 +216,9 @@ function MfaSection() {
 }
 
 const PASSWORD_FIELDS = [
-  { key: "current", label: "MOT DE PASSE ACTUEL", autoComplete: "current-password" },
-  { key: "next", label: "NOUVEAU MOT DE PASSE", autoComplete: "new-password" },
-  { key: "confirm", label: "CONFIRMATION", autoComplete: "new-password" },
+  { key: "current", label: tr("MOT DE PASSE ACTUEL"), autoComplete: "current-password" },
+  { key: "next", label: tr("NOUVEAU MOT DE PASSE"), autoComplete: "new-password" },
+  { key: "confirm", label: tr("CONFIRMATION"), autoComplete: "new-password" },
 ];
 const NO_PASSWORD = { current: "", next: "", confirm: "" };
 
@@ -233,9 +232,9 @@ function PasswordSection() {
 
   async function submit(e) {
     e.preventDefault();
-    if (form.next !== form.confirm) { toast.error("Les mots de passe ne correspondent pas."); return; }
+    if (form.next !== form.confirm) { toast.error(tr("Les mots de passe ne correspondent pas.")); return; }
     setBusy(true);
-    try { await db.auth.changePassword(form.current, form.next); close(); toast.success("Mot de passe modifié. Vos autres appareils ont été déconnectés."); }
+    try { await db.auth.changePassword(form.current, form.next); close(); toast.success(tr("Mot de passe modifié. Vos autres appareils ont été déconnectés.")); }
     catch (err) { toast.error(err.message); }
     setBusy(false);
   }
@@ -243,14 +242,14 @@ function PasswordSection() {
   // Compte créé avec Google : le premier mot de passe passe par le lien envoyé par e-mail
   if (user && user.has_password === false) {
     return (
-      <Block icon={Shield} title="MOT DE PASSE" badge={<Badge tone="gold">Connexion avec Google</Badge>}
-        text="Vous pouvez aussi définir un mot de passe. Il est nécessaire pour désactiver la double authentification ou supprimer le compte."
-        action={<a href="/forgot-password" className="btn-secondary inline-block">DÉFINIR UN MOT DE PASSE</a>} />
+      <Block icon={Shield} title={tr("MOT DE PASSE")} badge={<Badge tone="gold">{tr("Connexion avec Google")}</Badge>}
+        text={tr("Vous pouvez aussi définir un mot de passe. Il est nécessaire pour désactiver la double authentification ou supprimer le compte.")}
+        action={<a href="/forgot-password" className="btn-secondary inline-block">{tr("DÉFINIR UN MOT DE PASSE")}</a>} />
     );
   }
   return (
-    <Block icon={Shield} title="MOT DE PASSE" text="Le modifier déconnecte vos autres appareils."
-      action={!open && <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>MODIFIER</button>}>
+    <Block icon={Shield} title={tr("MOT DE PASSE")} text={tr("Le modifier déconnecte vos autres appareils.")}
+      action={!open && <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>{tr("MODIFIER")}</button>}>
       <Collapse open={open}>
         <form onSubmit={submit} className="mt-5 p-3.5 md:p-6" style={sheet}>
           <div className="grid md:grid-cols-3 gap-4">
@@ -262,12 +261,10 @@ function PasswordSection() {
               </div>
             ))}
           </div>
-          <p className="mt-3 font-body text-[12px]" style={{ color: form.next && strong ? "var(--emerald)" : "var(--text-muted)" }}>
-            8 caractères au minimum, avec 3 types parmi : minuscules, majuscules, chiffres et symboles.
-          </p>
+          <p className="mt-3 font-body text-[12px]" style={{ color: form.next && strong ? "var(--emerald)" : "var(--text-muted)" }}>{tr("8 caractères au minimum, avec 3 types parmi : minuscules, majuscules, chiffres et symboles.")}</p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={close}>ANNULER</button>
-            <button className="btn-primary" disabled={busy || !strong || !form.current || !form.confirm}><span>ENREGISTRER</span></button>
+            <button type="button" className="btn-secondary" onClick={close}>{tr("ANNULER")}</button>
+            <button className="btn-primary" disabled={busy || !strong || !form.current || !form.confirm}><span>{tr("ENREGISTRER")}</span></button>
           </div>
         </form>
       </Collapse>
@@ -277,12 +274,12 @@ function PasswordSection() {
 
 function SessionsSection() {
   async function all() {
-    const ok = await confirmAction({ title: "DÉCONNECTER TOUS LES APPAREILS", message: "Toutes les sessions ouvertes seront fermées, y compris celle-ci.", confirmLabel: "TOUT DÉCONNECTER", variant: "danger" });
+    const ok = await confirmAction({ title: tr("DÉCONNECTER TOUS LES APPAREILS"), message: tr("Toutes les sessions ouvertes seront fermées, y compris celle-ci."), confirmLabel: tr("TOUT DÉCONNECTER"), variant: "danger" });
     if (!ok) return;
     await db.auth.logoutAll(); window.location.href = "/login";
   }
   return (
-    <Block icon={MonitorSmartphone} tone="crimson" title="SESSIONS OUVERTES" text="En cas de doute sur un appareil, fermez toutes les sessions, y compris celle-ci."
-      action={<button type="button" className="btn-danger inline-flex items-center gap-2" onClick={all}><LogOut size={14} aria-hidden /> TOUT DÉCONNECTER</button>} />
+    <Block icon={MonitorSmartphone} tone="crimson" title={tr("SESSIONS OUVERTES")} text={tr("En cas de doute sur un appareil, fermez toutes les sessions, y compris celle-ci.")}
+      action={<button type="button" className="btn-danger inline-flex items-center gap-2" onClick={all}><LogOut size={14} aria-hidden />{" "}{tr("TOUT DÉCONNECTER")}</button>} />
   );
 }

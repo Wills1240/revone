@@ -15,24 +15,25 @@ import RefreshNotice from "@/components/lists/RefreshNotice";
 import { useLoader } from "@/components/lists/useLoader";
 import { usePresence } from "@/components/lists/usePresence";
 import { runBatch, plural } from "@/components/lists/batch";
+import { tr } from "@/i18n";
 
 const FILTERS = [
-  { value: "pending", label: "EN ATTENTE", icon: Clock },
-  { value: "approved", label: "APPROUVÉES", icon: CheckCircle2 },
-  { value: "rejected", label: "REJETÉES", icon: XCircle },
-  { value: "all", label: "TOUTES", icon: Inbox },
+  { value: "pending", label: tr("EN ATTENTE"), icon: Clock },
+  { value: "approved", label: tr("APPROUVÉES"), icon: CheckCircle2 },
+  { value: "rejected", label: tr("REJETÉES"), icon: XCircle },
+  { value: "all", label: tr("TOUTES"), icon: Inbox },
 ];
 const ORDER = FILTERS.map((f) => f.value);
 const STATUS = {
-  pending: { tone: "gold", label: "EN ATTENTE", color: "var(--gold)" },
-  approved: { tone: "emerald", label: "APPROUVÉE", color: "var(--emerald)" },
-  rejected: { tone: "crimson", label: "REJETÉE", color: "var(--crimson)" },
+  pending: { tone: "gold", label: tr("EN ATTENTE"), color: "var(--gold)" },
+  approved: { tone: "emerald", label: tr("APPROUVÉE"), color: "var(--emerald)" },
+  rejected: { tone: "crimson", label: tr("REJETÉE"), color: "var(--crimson)" },
 };
 const TYPES = {
-  access: { label: "ACCÈS AU DOCUMENT", icon: KeyRound },
-  download: { label: "TÉLÉCHARGEMENT", icon: Download },
-  print: { label: "IMPRESSION", icon: Printer },
-  screenshot: { label: "CAPTURE D'ÉCRAN", icon: Camera },
+  access: { label: tr("ACCÈS AU DOCUMENT"), icon: KeyRound },
+  download: { label: tr("TÉLÉCHARGEMENT"), icon: Download },
+  print: { label: tr("IMPRESSION"), icon: Printer },
+  screenshot: { label: tr("CAPTURE D'ÉCRAN"), icon: Camera },
 };
 const typeOf = (r) => TYPES[r.request_type] || TYPES.access;
 const who = (r) => r?.requester_name || r?.requester_email || "Demandeur";
@@ -50,28 +51,27 @@ async function fetchRequests() {
 // Code généré à l'approbation : affiché une seule fois, puis jamais plus (il est haché côté serveur)
 function ApproveDialog({ open, request, code, emailed, onClose }) {
   return (
-    <Dialog open={open} onClose={onClose} eyebrow="DEMANDE APPROUVÉE" title="CODE D'AUTORISATION" size="sm"
-      footer={<button type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>TERMINER</span></button>}>
+    <Dialog open={open} onClose={onClose} eyebrow={tr("DEMANDE APPROUVÉE")} title={tr("CODE D'AUTORISATION")} size="sm"
+      footer={<button type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>{tr("TERMINER")}</span></button>}>
       <div className="p-4 text-center" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
-        <div className="label-tech mb-2">Code généré, affiché une seule fois</div>
+        <div className="label-tech mb-2">{tr("Code généré, affiché une seule fois")}</div>
         <div className="font-display text-[24px] break-all" style={{ color: "var(--text-primary)", letterSpacing: "0.32em" }}>{code}</div>
         <div className="mt-3 flex justify-center">
-          <CopyButton value={code} showLabel label="COPIER LE CODE" successMessage="Code copié" />
+          <CopyButton value={code} showLabel label={tr("COPIER LE CODE")} successMessage={tr("Code copié")} />
         </div>
       </div>
 
       <dl className="rv-inset mt-4 p-3 space-y-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>Pour : </dt><dd className="inline">{who(request)}</dd></div>
-        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>E-mail : </dt><dd className="inline break-all">{request?.requester_email}</dd></div>
-        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>Objet : </dt><dd className="inline">{typeOf(request || {}).label.toLowerCase()}</dd></div>
-        {request?.message && <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>Motif : </dt><dd className="inline">{request.message}</dd></div>}
+        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>{tr("Pour :")}{" "}</dt><dd className="inline">{who(request)}</dd></div>
+        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>{tr("E-mail :")}{" "}</dt><dd className="inline break-all">{request?.requester_email}</dd></div>
+        <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>{tr("Objet :")}{" "}</dt><dd className="inline">{typeOf(request || {}).label.toLowerCase()}</dd></div>
+        {request?.message && <div><dt className="inline font-semibold" style={{ color: "var(--text-primary)" }}>{tr("Motif :")}{" "}</dt><dd className="inline">{request.message}</dd></div>}
       </dl>
 
       <p className="font-body text-[13px] mt-4" style={{ color: "var(--text-secondary)" }}>
         {emailed
-          ? <>Le code a été <strong>envoyé par e-mail</strong> au demandeur. </>
-          : <>L'e-mail automatique n'a pas pu être livré : <strong>transmettez ce code au demandeur</strong>. </>}
-        Il le saisira dans le lecteur sécurisé. Ce code est lié à cette demande et limité dans le temps ; il ne s'affiche qu'<strong>une seule fois</strong>.
+          ? <>{tr("Le code a été")}{" "}<strong>{tr("envoyé par e-mail")}</strong>{" "}{tr("au demandeur.")}{" "}</>
+          : <>{tr("L'e-mail automatique n'a pas pu être livré :")}{" "}<strong>{tr("transmettez ce code au demandeur")}</strong>. </>}{tr("Il le saisira dans le lecteur sécurisé. Ce code est lié à cette demande et limité dans le temps ; il ne s'affiche qu'")}<strong>{tr("une seule fois")}</strong>.
       </p>
     </Dialog>
   );
@@ -112,7 +112,7 @@ export default function Requests() {
       setApproved({ request: r, code, emailed });
       load(true);
     } catch (err) {
-      toast.error(err?.message || "Approbation impossible.");
+      toast.error(err?.message || tr("Approbation impossible."));
       load(true);
     } finally {
       setActing(null);
@@ -121,10 +121,10 @@ export default function Requests() {
 
   async function reject(r) {
     const ok = await confirmAction({
-      title: "REJETER LA DEMANDE",
-      message: `La demande de ${who(r)} (${typeOf(r).label.toLowerCase()}) sera rejetée.`,
-      detail: "Aucun code ne sera émis. Le demandeur pourra formuler une nouvelle demande depuis le lecteur sécurisé.",
-      confirmLabel: "REJETER",
+      title: tr("REJETER LA DEMANDE"),
+      message: tr("La demande de {p0} ({p1}) sera rejetée.", { p0: who(r), p1: typeOf(r).label.toLowerCase() }),
+      detail: tr("Aucun code ne sera émis. Le demandeur pourra formuler une nouvelle demande depuis le lecteur sécurisé."),
+      confirmLabel: tr("REJETER"),
       variant: "danger",
     });
     if (!ok) return;
@@ -132,9 +132,9 @@ export default function Requests() {
     try {
       await db.requests.reject(r.id);
       setItems((p) => p.map((x) => (x.id === r.id ? { ...x, status: "rejected", responded_at: new Date().toISOString() } : x)));
-      toast.success("Demande rejetée.");
+      toast.success(tr("Demande rejetée."));
     } catch (err) {
-      toast.error(err?.message || "Rejet impossible.");
+      toast.error(err?.message || tr("Rejet impossible."));
     } finally {
       setActing(null);
       load(true);
@@ -145,12 +145,12 @@ export default function Requests() {
     if (!list.length) return;
     const pending = list.filter((r) => r.status === "pending").length;
     const ok = await confirmAction({
-      title: single ? "SUPPRIMER LA DEMANDE" : "SUPPRIMER TOUTES LES DEMANDES",
+      title: single ? tr("SUPPRIMER LA DEMANDE") : tr("SUPPRIMER TOUTES LES DEMANDES"),
       message: single
-        ? `La demande de ${who(list[0])} sera supprimée de la liste.`
-        : `${plural(list.length, "demande sera supprimée", "demandes seront supprimées")}, tous statuts confondus.`,
-      detail: `Action irréversible.${pending ? ` ${plural(pending, "demande encore en attente ne pourra", "demandes encore en attente ne pourront")} plus être traitée${pending > 1 ? "s" : ""}.` : ""}`,
-      confirmLabel: "SUPPRIMER",
+        ? tr("La demande de {p0} sera supprimée de la liste.", { p0: who(list[0]) })
+        : tr("{p0}, tous statuts confondus.", { p0: plural(list.length, tr("demande sera supprimée"), tr("demandes seront supprimées")) }),
+      detail: tr("Action irréversible.{p0}", { p0: pending ? tr(" {p0} plus être traitée{p1}.", { p0: plural(pending, "demande encore en attente ne pourra", "demandes encore en attente ne pourront"), p1: pending > 1 ? "s" : "" }) : "" }),
+      confirmLabel: tr("SUPPRIMER"),
       variant: "danger",
     });
     if (!ok) return;
@@ -159,11 +159,11 @@ export default function Requests() {
     const ids = new Set(done.map((r) => r.id));
     setItems((p) => p.filter((r) => !ids.has(r.id)));
     setActing(null);
-    if (failed) toast.error(`${plural(failed, "suppression a échoué", "suppressions ont échoué")}.`, { description: err?.message });
-    else toast.success(single ? "Demande supprimée" : plural(done.length, "demande supprimée", "demandes supprimées"));
+    if (failed) toast.error(`${plural(failed, tr("suppression a échoué"), tr("suppressions ont échoué"))}.`, { description: err?.message });
+    else toast.success(single ? tr("Demande supprimée") : plural(done.length, tr("demande supprimée"), tr("demandes supprimées")));
   }
 
-  if (loading) return <PageSkeleton stats={0} rows={6} label="Chargement des demandes d'accès" />;
+  if (loading) return <PageSkeleton stats={0} rows={6} label={tr("Chargement des demandes d'accès")} />;
 
   const tabs = FILTERS.map((f) => ({ ...f, label: `${f.label} (${countFor(f.value)})` }));
 
@@ -171,14 +171,14 @@ export default function Requests() {
     const list = visible.filter((r) => (f === "all" ? true : r.status === f));
     if (!list.length) {
       const text = {
-        pending: "Aucune demande en attente. Les demandes d'accès, de téléchargement ou d'impression envoyées depuis le lecteur sécurisé apparaîtront ici en temps réel.",
-        approved: "Aucune demande approuvée pour le moment.",
-        rejected: "Aucune demande rejetée.",
-        all: "Personne n'a encore sollicité d'accès ou d'autorisation sur vos documents protégés.",
+        pending: tr("Aucune demande en attente. Les demandes d'accès, de téléchargement ou d'impression envoyées depuis le lecteur sécurisé apparaîtront ici en temps réel."),
+        approved: tr("Aucune demande approuvée pour le moment."),
+        rejected: tr("Aucune demande rejetée."),
+        all: tr("Personne n'a encore sollicité d'accès ou d'autorisation sur vos documents protégés."),
       }[f];
       return (
-        <EmptyState icon={f === "pending" ? CheckCircle2 : Inbox} title={f === "pending" ? "RIEN À TRAITER" : "AUCUNE DEMANDE"} text={text}
-          action={f !== "all" && visible.length > 0 ? <button type="button" onClick={() => setFilter("all")} className="btn-secondary">VOIR TOUTES LES DEMANDES</button> : null} />
+        <EmptyState icon={f === "pending" ? CheckCircle2 : Inbox} title={f === "pending" ? tr("RIEN À TRAITER") : tr("AUCUNE DEMANDE")} text={text}
+          action={f !== "all" && visible.length > 0 ? <button type="button" onClick={() => setFilter("all")} className="btn-secondary">{tr("VOIR TOUTES LES DEMANDES")}</button> : null} />
       );
     }
     return (
@@ -197,29 +197,26 @@ export default function Requests() {
     <div className="space-y-6">
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
-          <p className="label-tech mb-2">FLUX DE DEMANDES D'ACCÈS</p>
-          <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>DEMANDES D'ACCÈS</h1>
-          <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
-            Approuvez une demande pour émettre un code à usage limité, envoyé au demandeur ; rejetez-la pour refuser l'accès.
-          </p>
+          <p className="label-tech mb-2">{tr("FLUX DE DEMANDES D'ACCÈS")}</p>
+          <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("DEMANDES D'ACCÈS")}</h1>
+          <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>{tr("Approuvez une demande pour émettre un code à usage limité, envoyé au demandeur ; rejetez-la pour refuser l'accès.")}</p>
         </div>
         {!error && (
           <div className="flex items-center gap-3 flex-wrap">
-            <StatusChip tone={pendingCount ? "gold" : "muted"} icon={Clock}>{pendingCount} EN ATTENTE</StatusChip>
+            <StatusChip tone={pendingCount ? "gold" : "muted"} icon={Clock}>{pendingCount}{" "}{tr("EN ATTENTE")}</StatusChip>
             {visible.length > 0 && (
               <button type="button" onClick={() => remove(visible, false)} disabled={acting !== null} className="btn-danger inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
-                <Trash2 size={13} aria-hidden /> TOUT SUPPRIMER
-              </button>
+                <Trash2 size={13} aria-hidden />{" "}{tr("TOUT SUPPRIMER")}</button>
             )}
           </div>
         )}
       </div>
 
-      {error ? <ErrorState error={error} onRetry={() => load()} title="DEMANDES INDISPONIBLES" /> : (
+      {error ? <ErrorState error={error} onRetry={() => load()} title={tr("DEMANDES INDISPONIBLES")} /> : (
         <>
           <RefreshNotice error={staleError} onRetry={() => load(true)} />
           <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
-            <TabBar label="Filtrer les demandes" items={tabs} value={filter} onChange={setFilter} />
+            <TabBar label={tr("Filtrer les demandes")} items={tabs} value={filter} onChange={setFilter} />
           </div>
           <SlideSwitch value={filter} order={ORDER} render={renderList} />
         </>
@@ -255,9 +252,9 @@ function RequestRow({ r, doc, canApprove, acting, onApprove, onReject, onDelete 
           </div>
           {r.message && <p className="font-body text-[13px] mb-2 italic break-words" style={{ color: "var(--text-secondary)" }}>« {r.message} »</p>}
           <div className="flex items-center gap-x-4 gap-y-1 flex-wrap label-tech">
-            <span className="inline-flex items-center gap-1"><Clock size={11} aria-hidden /> Reçue le {formatDateTime(r.created_date)}</span>
-            {r.status === "approved" && <span className="inline-flex items-center gap-1" style={{ color: "var(--emerald)" }}><KeyRound size={11} aria-hidden /> Code émis{r.responded_at ? ` le ${formatDateTime(r.responded_at)}` : ""}</span>}
-            {r.status === "rejected" && r.responded_at && <span className="inline-flex items-center gap-1"><X size={11} aria-hidden /> Rejetée le {formatDateTime(r.responded_at)}</span>}
+            <span className="inline-flex items-center gap-1"><Clock size={11} aria-hidden />{" "}{tr("Reçue le")}{" "}{formatDateTime(r.created_date)}</span>
+            {r.status === "approved" && <span className="inline-flex items-center gap-1" style={{ color: "var(--emerald)" }}><KeyRound size={11} aria-hidden />{" "}{tr("Code émis")}{r.responded_at ? tr(" le {p0}", { p0: formatDateTime(r.responded_at) }) : ""}</span>}
+            {r.status === "rejected" && r.responded_at && <span className="inline-flex items-center gap-1"><X size={11} aria-hidden />{" "}{tr("Rejetée le")}{" "}{formatDateTime(r.responded_at)}</span>}
           </div>
         </div>
 
@@ -265,15 +262,15 @@ function RequestRow({ r, doc, canApprove, acting, onApprove, onReject, onDelete 
           {canApprove && (
             <>
               <button type="button" onClick={() => onApprove(r)} disabled={busy} className="btn-primary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
-                <Check size={13} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>{mine && acting.kind === "approve" ? "APPROBATION EN COURS" : "APPROUVER"}</span>
+                <Check size={13} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>{mine && acting.kind === "approve" ? tr("APPROBATION EN COURS") : tr("APPROUVER")}</span>
               </button>
               <button type="button" onClick={() => onReject(r)} disabled={busy} className="btn-danger inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 11 }}>
-                <X size={13} aria-hidden /> {mine && acting.kind === "reject" ? "REJET EN COURS" : "REJETER"}
+                <X size={13} aria-hidden /> {mine && acting.kind === "reject" ? tr("REJET EN COURS") : tr("REJETER")}
               </button>
             </>
           )}
           <button type="button" onClick={() => onDelete(r)} disabled={busy} className="rv-iconbtn rv-press" style={{ color: "var(--crimson)" }}
-            aria-label={`Supprimer la demande de ${who(r)}`} title="Supprimer la demande">
+            aria-label={tr("Supprimer la demande de {p0}", { p0: who(r) })} title={tr("Supprimer la demande")}>
             <Trash2 size={15} aria-hidden />
           </button>
         </div>

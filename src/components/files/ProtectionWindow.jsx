@@ -11,6 +11,7 @@ import { DurationStep, ProtectionsStep, RecipientStep } from "./ProtectionSteps"
 import ProtectionSuccess from "./ProtectionSuccess";
 import { TemplateBar } from "./ProtectionTemplates";
 import { DEFAULT_PROTECTION_CONFIG, applyTemplateSettings, generateFingerprint } from "./fileUtils";
+import { tr } from "@/i18n";
 
 const STEP_ORDER = [1, 2, 3];
 const FIELDS = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
@@ -97,44 +98,44 @@ export default function ProtectionWindow({ open, file, sharedFileMap, onClose })
       // Si un associé a créé la protection, le propriétaire en est informé
       if (isCollaborator) {
         await db.entities.Alert.create({
-          title: "Protection par un associé",
+          title: tr("Protection par un associé"),
           type: "collaborator_protection",
           severity: "info",
-          message: `${me.full_name || me.email} a protégé "${file.display_name}" et l'a envoyé à ${recipientName || normalizedEmail || "un destinataire"}.`,
+          message: tr("{p0} a protégé \"{p1}\" et l'a envoyé à {p2}.", { p0: me.full_name || me.email, p1: file.display_name, p2: recipientName || normalizedEmail || tr("un destinataire") }),
           owner_id: originalOwnerId,
           file_id: file.id,
           link_id: link.id,
         });
       }
 
-      toast.success("Lien de protection généré");
+      toast.success(tr("Lien de protection généré"));
     } catch (err) {
-      toast.error(err?.message || "Impossible de générer la protection.");
+      toast.error(err?.message || tr("Impossible de générer la protection."));
     }
     setGenerating(false);
   }
 
   const canContinue = step !== 1 || (cfg.recipient_first_name.trim() && cfg.recipient_last_name.trim());
   const footer = generated ? (
-    <button type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>TERMINER</span></button>
+    <button type="button" onClick={onClose} className="btn-primary w-full sm:w-auto"><span>{tr("TERMINER")}</span></button>
   ) : (
     <>
       {step > 1
-        ? <button type="button" onClick={() => setStep(step - 1)} className="btn-secondary" disabled={generating}>RETOUR</button>
-        : <button type="button" onClick={onClose} className="btn-secondary">ANNULER</button>}
+        ? <button type="button" onClick={() => setStep(step - 1)} className="btn-secondary" disabled={generating}>{tr("RETOUR")}</button>
+        : <button type="button" onClick={onClose} className="btn-secondary">{tr("ANNULER")}</button>}
       {step < 3 ? (
-        <button type="button" className="btn-primary" disabled={!canContinue} onClick={() => setStep(step + 1)}><span>CONTINUER</span></button>
+        <button type="button" className="btn-primary" disabled={!canContinue} onClick={() => setStep(step + 1)}><span>{tr("CONTINUER")}</span></button>
       ) : (
         <button type="button" className="btn-primary inline-flex items-center justify-center gap-2" disabled={generating} onClick={generate}>
           {generating ? <Loader2 size={14} className="animate-spin" style={{ position: "relative", zIndex: 1 }} aria-hidden /> : <Shield size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden />}
-          <span>{generating ? "GÉNÉRATION EN COURS" : "GÉNÉRER LE LIEN"}</span>
+          <span>{generating ? tr("GÉNÉRATION EN COURS") : tr("GÉNÉRER LE LIEN")}</span>
         </button>
       )}
     </>
   );
 
   return (
-    <Modal open={open} onClose={onClose} eyebrow="NOUVELLE PROTECTION" title={file.display_name} size="lg" busy={generating} footer={footer}>
+    <Modal open={open} onClose={onClose} eyebrow={tr("NOUVELLE PROTECTION")} title={file.display_name} size="lg" busy={generating} footer={footer}>
       <div ref={contentRef}>
         {generated ? (
           <ProtectionSuccess linkId={generated.linkId} url={generated.url} code={generated.code} fingerprint={fingerprint}

@@ -22,6 +22,7 @@ import IncidentsPanel from "@/components/dashboard/IncidentsPanel";
 import Onboarding from "@/components/dashboard/Onboarding";
 import { useClock } from "@/components/dashboard/hooks";
 import { eventMeta, placeLabel, readerOf, formatInt } from "@/components/dashboard/eventMeta";
+import { tr } from "@/i18n";
 
 const LIVE_ENTITIES = ["TrackingEvent", "Alert", "TrackedFile", "ProtectedLink", "AccessRequest"];
 const JOURNAL_SIZE = 12;
@@ -37,24 +38,24 @@ function weekStartIso() {
 
 function announceFor(fresh, linksById) {
   if (!fresh.length) return "";
-  if (fresh.length > 1) return `${fresh.length} nouveaux événements dans le journal.`;
+  if (fresh.length > 1) return tr("{p0} nouveaux événements dans le journal.", { p0: fresh.length });
   const e = fresh[0];
   const who = readerOf(linksById.get(e.link_id)).label;
   const where = placeLabel(e);
-  return `Nouvel événement : ${eventMeta(e).label}${who ? `, ${who}` : ""}${where ? `, ${where}` : ""}.`;
+  return tr("Nouvel événement : {p0}{p1}{p2}.", { p0: eventMeta(e).label, p1: who ? `, ${who}` : "", p2: where ? `, ${where}` : "" });
 }
 
 function Header({ updatedAt }) {
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <p className="label-tech mb-2">SALLE DE CONTRÔLE EN TEMPS RÉEL</p>
-        <h1 className="font-display text-[20px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>VUE D'ENSEMBLE</h1>
+        <p className="label-tech mb-2">{tr("SALLE DE CONTRÔLE EN TEMPS RÉEL")}</p>
+        <h1 className="font-display text-[20px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("VUE D'ENSEMBLE")}</h1>
       </div>
       <div className="flex items-center gap-3 flex-wrap">
         <LiveBadge updatedAt={updatedAt} />
         <Link to="/files?action=protect" className="btn-primary inline-flex items-center flex-shrink-0" style={{ padding: "10px 14px" }}>
-          <span className="inline-flex items-center gap-2"><Plus size={14} aria-hidden /> PROTÉGER<span className="hidden sm:inline"> UN DOCUMENT</span></span>
+          <span className="inline-flex items-center gap-2"><Plus size={14} aria-hidden />{" "}{tr("PROTÉGER")}<span className="hidden sm:inline">{" "}{tr("UN DOCUMENT")}</span></span>
         </Link>
       </div>
     </header>
@@ -161,10 +162,10 @@ export default function Dashboard() {
   async function dismissOnboarding(allDone) {
     if (!allDone) {
       const ok = await confirmAction({
-        title: "MASQUER LES PREMIERS PAS",
-        message: "Le guide de démarrage ne s'affichera plus dans la salle de contrôle.",
-        detail: "Vous pourrez toujours importer, protéger et sécuriser votre compte depuis les pages Fichiers et Configuration.",
-        confirmLabel: "MASQUER",
+        title: tr("MASQUER LES PREMIERS PAS"),
+        message: tr("Le guide de démarrage ne s'affichera plus dans la salle de contrôle."),
+        detail: tr("Vous pourrez toujours importer, protéger et sécuriser votre compte depuis les pages Fichiers et Configuration."),
+        confirmLabel: tr("MASQUER"),
       });
       if (!ok) return;
     }
@@ -177,9 +178,9 @@ export default function Dashboard() {
       dismissedRef.current = true;
       setOnboarding((s) => ({ ...s, profile: { ...(s.profile || {}), ...(saved || {}), onboarding_done: true } }));
       queryClient.invalidateQueries({ queryKey: ["my-profile"] });
-      toast.success(allDone ? "Mise en service terminée. Bonne protection." : "Premiers pas masqués.");
+      toast.success(allDone ? tr("Mise en service terminée. Bonne protection.") : tr("Premiers pas masqués."));
     } catch (err) {
-      toast.error(err?.message || "Impossible d'enregistrer ce choix. Réessayez.");
+      toast.error(err?.message || tr("Impossible d'enregistrer ce choix. Réessayez."));
     } finally {
       if (mountedRef.current) setDismissing(false);
     }
@@ -194,7 +195,7 @@ export default function Dashboard() {
         </div>
       );
     }
-    return <PageSkeleton stats={4} rows={6} label="Chargement de la salle de contrôle" />;
+    return <PageSkeleton stats={4} rows={6} label={tr("Chargement de la salle de contrôle")} />;
   }
 
   const c = data.counts;
@@ -215,10 +216,10 @@ export default function Dashboard() {
       </AnimatePresence>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <KpiTile icon={FileText} label="FICHIERS TRACÉS" value={c.files} sub={c.files ? "sous protection" : "aucun pour l'instant"} to="/files" />
-        <KpiTile icon={Link2} label="LIENS ACTIFS" value={c.activeLinks} sub={`${formatInt(c.links)} créé${c.links > 1 ? "s" : ""} au total`} to="/history" />
-        <KpiTile icon={Eye} label="CONSULTATIONS" value={c.views} sub={`dont ${formatInt(weekViews)} sur 7 jours`} to="/history" />
-        <KpiTile icon={AlertTriangle} label="INCIDENTS" value={c.incidents} sub={c.incidents ? "non lus, à examiner" : "aucun en attente"} tone={c.incidents ? "crimson" : "gold"} to="/alerts" />
+        <KpiTile icon={FileText} label={tr("FICHIERS TRACÉS")} value={c.files} sub={c.files ? tr("sous protection") : tr("aucun pour l'instant")} to="/files" />
+        <KpiTile icon={Link2} label={tr("LIENS ACTIFS")} value={c.activeLinks} sub={tr("{p0} créé{p1} au total", { p0: formatInt(c.links), p1: c.links > 1 ? "s" : "" })} to="/history" />
+        <KpiTile icon={Eye} label={tr("CONSULTATIONS")} value={c.views} sub={tr("dont {p0} sur 7 jours", { p0: formatInt(weekViews) })} to="/history" />
+        <KpiTile icon={AlertTriangle} label={tr("INCIDENTS")} value={c.incidents} sub={c.incidents ? tr("non lus, à examiner") : tr("aucun en attente")} tone={c.incidents ? "crimson" : "gold"} to="/alerts" />
       </div>
 
       <IncidentsPanel incidents={data.incidents} total={c.incidents} now={now} />
@@ -233,12 +234,11 @@ export default function Dashboard() {
             <LiveJournal className="flex-1" events={data.recent} linksById={data.linksById} freshIds={freshIds} now={now} />
           ) : (
             <div className="flex-1 flex flex-col [&>*]:flex-1">
-              <EmptyState icon={Activity} title="JOURNAL VIDE"
-                text="Les consultations et tentatives bloquées sur vos documents protégés s'afficheront ici, à la seconde."
+              <EmptyState icon={Activity} title={tr("JOURNAL VIDE")}
+                text={tr("Les consultations et tentatives bloquées sur vos documents protégés s'afficheront ici, à la seconde.")}
                 action={(
                   <Link to="/files?action=protect" className="btn-secondary inline-flex items-center gap-2" style={{ padding: "9px 14px", fontSize: 12 }}>
-                    <Link2 size={13} aria-hidden /> CRÉER UN LIEN PROTÉGÉ
-                  </Link>
+                    <Link2 size={13} aria-hidden />{" "}{tr("CRÉER UN LIEN PROTÉGÉ")}</Link>
                 )} />
             </div>
           )}

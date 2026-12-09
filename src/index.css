@@ -835,3 +835,18 @@ html { animation: rv-lang-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { html { animation: none; } .rv-lang-veil { transition: none; } }
 .rv-lang { width: 168px; }
 .rv-lang .rv-select-trigger, .rv-lang button { min-height: 38px; }
+
+/* Langues non latines : polices système adaptées, pas d'espacement entre les lettres (il casserait la liaison de l'arabe) */
+html[lang="ar"], html[lang="ar"] .rv-initial { --font-heading: "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, Arial, sans-serif; --font-body: var(--font-heading); --font-display: var(--font-heading); --font-mono: var(--font-heading); }
+html[lang="zh"], html[lang="zh"] .rv-initial { --font-heading: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif; --font-body: var(--font-heading); --font-display: var(--font-heading); --font-mono: var(--font-heading); }
+html[lang="ar"] *, html[lang="zh"] * { letter-spacing: normal !important; }
+html[lang="ar"] * { text-transform: none !important; }
+
+/* Lecture de droite à gauche : flèches et chevrons directionnels retournés */
+html[dir="rtl"] .lucide-arrow-right, html[dir="rtl"] .lucide-arrow-left,
+html[dir="rtl"] .lucide-chevron-right, html[dir="rtl"] .lucide-chevron-left,
+html[dir="rtl"] .lucide-arrow-up-right, html[dir="rtl"] .lucide-corner-down-right { transform: scaleX(-1); }
+.rv-lang--corner { width: 150px; }
+.rv-lang--bar { width: 156px; }
+.rv-lang--nav { width: 140px; }
+@media (max-width: 640px) { .rv-lang--nav { width: 112px; } .rv-lang--corner { width: 128px; } }

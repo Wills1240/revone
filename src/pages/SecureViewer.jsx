@@ -18,20 +18,21 @@ import TextViewer from "@/components/viewer/TextViewer";
 import {
   Centered, FormCard, ToolBtn, ConsentCard, EntrySequence, RequestModal, AuthCodeModal, ApprovedActionModal,
 } from "@/components/viewer/ViewerScreens";
+import { tr } from "@/i18n";
 
 // Visionneuses lourdes chargées seulement si le document en a besoin
 const OfficeViewer = lazy(() => import("@/components/revone/OfficeViewer"));
 const loadWatermark = () => import("@/lib/watermark");
 
-const ACTION_LABELS = { download: "téléchargement", print: "impression", screenshot: "capture d'écran" };
+const ACTION_LABELS = { download: tr("téléchargement"), print: "impression", screenshot: tr("capture d'écran") };
 
 const GATE_ORDER = ["loading", "status", "consent", "email", "code", "request", "requested"];
 
 const SESSION_END = {
-  session_revoked: { title: "SESSION FERMÉE", text: "Le propriétaire du document a fermé votre session de lecture." },
-  session_expired: { title: "SESSION EXPIRÉE", text: "Votre session de lecture a expiré. Rechargez la page pour vous identifier à nouveau." },
-  session_network_mismatch: { title: "SESSION INTERROMPUE", text: "Votre connexion réseau a changé. Pour votre sécurité, rechargez la page et identifiez-vous à nouveau." },
-  session_device_mismatch: { title: "SESSION INTERROMPUE", text: "Cette session de lecture est liée à un autre navigateur." },
+  session_revoked: { title: tr("SESSION FERMÉE"), text: tr("Le propriétaire du document a fermé votre session de lecture.") },
+  session_expired: { title: tr("SESSION EXPIRÉE"), text: tr("Votre session de lecture a expiré. Rechargez la page pour vous identifier à nouveau.") },
+  session_network_mismatch: { title: tr("SESSION INTERROMPUE"), text: tr("Votre connexion réseau a changé. Pour votre sécurité, rechargez la page et identifiez-vous à nouveau.") },
+  session_device_mismatch: { title: tr("SESSION INTERROMPUE"), text: tr("Cette session de lecture est liée à un autre navigateur.") },
 };
 
 export default function SecureViewer() {
@@ -95,13 +96,13 @@ export default function SecureViewer() {
 
   const handleTerminal = useCallback((status, msg = null) => {
     const map = {
-      not_found:     { icon: AlertTriangle, title: "LIEN INVALIDE", text: "Ce lien n'existe pas ou a été supprimé." },
-      revoked:       { icon: Lock, title: "LIEN RÉVOQUÉ", text: msg || "Ce lien a été révoqué par son propriétaire." },
-      expired:       { icon: Clock, title: "LIEN EXPIRÉ", text: "La période de validité est dépassée." },
-      limit_reached: { icon: Lock, title: "LIMITE ATTEINTE", text: "Nombre maximum de consultations atteint." },
-      refused:       { icon: Ban, title: "OUVERTURE ANNULÉE", text: "Ce document ne peut pas être consulté sans journalisation. Vous pouvez fermer cette page." },
+      not_found:     { icon: AlertTriangle, title: tr("LIEN INVALIDE"), text: tr("Ce lien n'existe pas ou a été supprimé.") },
+      revoked:       { icon: Lock, title: tr("LIEN RÉVOQUÉ"), text: msg || tr("Ce lien a été révoqué par son propriétaire.") },
+      expired:       { icon: Clock, title: tr("LIEN EXPIRÉ"), text: tr("La période de validité est dépassée.") },
+      limit_reached: { icon: Lock, title: tr("LIMITE ATTEINTE"), text: tr("Nombre maximum de consultations atteint.") },
+      refused:       { icon: Ban, title: tr("OUVERTURE ANNULÉE"), text: tr("Ce document ne peut pas être consulté sans journalisation. Vous pouvez fermer cette page.") },
     };
-    setStatusMsg(map[status] || { icon: AlertTriangle, title: "ACTION IMPOSSIBLE", text: msg || "Réessayez dans un instant." });
+    setStatusMsg(map[status] || { icon: AlertTriangle, title: tr("ACTION IMPOSSIBLE"), text: msg || tr("Réessayez dans un instant.") });
     setStage("status");
   }, []);
 
@@ -189,13 +190,13 @@ export default function SecureViewer() {
     const st = err?.data?.error?.status;
     if (st) return handleTerminal(st, err.message);
     if (err?.code === "consent_required") { try { sessionStorage.removeItem(consentKey(link?.id)); } catch { /* idem */ } setStage("consent"); return; }
-    if (err?.code === "geo_locked") { setStatusMsg({ icon: Lock, title: "ACCÈS REFUSÉ", text: err.message }); setStage("status"); return; }
+    if (err?.code === "geo_locked") { setStatusMsg({ icon: Lock, title: tr("ACCÈS REFUSÉ"), text: err.message }); setStage("status"); return; }
     if (err?.code === "access_denied") {
       setUnlockError(err.message);
       if (!link?.code_required) setStage("request"); // sans code, seule l'adresse e-mail pouvait être en cause
       return;
     }
-    toast.error(err?.message || "Vérification impossible.");
+    toast.error(err?.message || tr("Vérification impossible."));
   }
 
   // Renouvellement de la session tant que la page est ouverte
@@ -236,7 +237,7 @@ export default function SecureViewer() {
     const cfg = link?.config || {};
     if (type === "copy") {
       logEvent("copy_attempt");
-      toast.error("Copie du contenu restreinte par le propriétaire");
+      toast.error(tr("Copie du contenu restreinte par le propriétaire"));
       return;
     }
     logEvent(`${type}_attempt`); // chaque tentative est signalée, même avec une demande en attente
@@ -246,7 +247,7 @@ export default function SecureViewer() {
       setRequestModal({ type, label: ACTION_LABELS[type] ?? type });
     } else {
       const label = ACTION_LABELS[type] ?? type;
-      toast.error(`${label.charAt(0).toUpperCase()}${label.slice(1)} interdit par le propriétaire`);
+      toast.error(tr("{p0}{p1} interdit par le propriétaire", { p0: label.charAt(0).toUpperCase(), p1: label.slice(1) }));
     }
   }
 
@@ -259,7 +260,7 @@ export default function SecureViewer() {
       setReqSent(true);
     } catch (err) {
       if (String(err?.code || "").startsWith("session_")) { endSession(err); return; }
-      toast.error(err?.message || "Impossible d'envoyer la demande.");
+      toast.error(err?.message || tr("Impossible d'envoyer la demande."));
     }
     setReqBusy(false);
   }
@@ -268,7 +269,7 @@ export default function SecureViewer() {
     e.preventDefault();
     setAuthCodeError("");
     const inputCode = authCodeInput.trim().toUpperCase();
-    if (!inputCode) { setAuthCodeError("Veuillez saisir le code reçu."); return; }
+    if (!inputCode) { setAuthCodeError(tr("Veuillez saisir le code reçu.")); return; }
     setAuthCodeBusy(true);
     try {
       const { type, label } = authCodeModal;
@@ -279,7 +280,7 @@ export default function SecureViewer() {
       setApprovedAction({ type, label }); // le navigateur exige un geste explicite pour télécharger
     } catch (err) {
       if (String(err?.code || "").startsWith("session_")) { setAuthCodeBusy(false); endSession(err); return; }
-      setAuthCodeError(err?.status === 429 ? err.message : "Code invalide, expiré ou déjà utilisé pour cette action. Vérifiez auprès du propriétaire.");
+      setAuthCodeError(err?.status === 429 ? err.message : tr("Code invalide, expiré ou déjà utilisé pour cette action. Vérifiez auprès du propriétaire."));
     }
     setAuthCodeBusy(false);
   }
@@ -315,11 +316,11 @@ export default function SecureViewer() {
     if (!link || !trackedFile) return;
     executingActionRef.current = true; // le bouclier n'intervient pas pendant l'action autorisée
     try {
-      if (actionType === "screenshot") toast.success("Capture autorisée : le bouclier est temporairement désactivé.");
+      if (actionType === "screenshot") toast.success(tr("Capture autorisée : le bouclier est temporairement désactivé."));
       else await runFileAction(actionType);
     } catch (err) {
-      console.error("Action autorisée :", err);
-      toast.error("L'action n'a pas abouti. Réessayez.");
+      console.error(tr("Action autorisée :"), err);
+      toast.error(tr("L'action n'a pas abouti. Réessayez."));
     } finally {
       setTimeout(() => { executingActionRef.current = false; }, 2000);
     }
@@ -349,7 +350,7 @@ export default function SecureViewer() {
       await db.viewer.request(token, { type: "access", email, first_name: readerFirstName, last_name: readerLastName, message: reqMsg, geo: await currentGeo() });
       setStage("requested");
     } catch (err) {
-      toast.error(err?.message || "Impossible d'envoyer la demande.");
+      toast.error(err?.message || tr("Impossible d'envoyer la demande."));
     }
     setBusy(false);
   }
@@ -381,7 +382,7 @@ export default function SecureViewer() {
     if (stage === "loading") return (
       <Centered>
         <div className="rv-loader" aria-hidden><span /><span /><span /></div>
-        <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">AUTHENTIFICATION DU LIEN</div>
+        <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">{tr("AUTHENTIFICATION DU LIEN")}</div>
       </Centered>
     );
 
@@ -406,16 +407,16 @@ export default function SecureViewer() {
 
     if (stage === "email") return (
       <Centered>
-        <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="VÉRIFICATION D'IDENTITÉ" title={link?.code_required ? "ÉTAPE 1 / 2 : VOTRE IDENTITÉ" : "VOTRE IDENTITÉ"} subtitle="Saisissez vos informations pour accéder au document.">
+        <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label={tr("VÉRIFICATION D'IDENTITÉ")} title={link?.code_required ? tr("ÉTAPE 1 / 2 : VOTRE IDENTITÉ") : tr("VOTRE IDENTITÉ")} subtitle={tr("Saisissez vos informations pour accéder au document.")}>
           {unlockError && <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">{unlockError}</div>}
           <form onSubmit={submitEmail} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div><label htmlFor="v-first" className="label-tech block mb-1">PRÉNOM *</label><input id="v-first" required value={readerFirstName} onChange={(e) => setReaderFirstName(e.target.value)} className="rv-input" autoComplete="given-name" maxLength={80} /></div>
-              <div><label htmlFor="v-last" className="label-tech block mb-1">NOM *</label><input id="v-last" required value={readerLastName} onChange={(e) => setReaderLastName(e.target.value)} className="rv-input" autoComplete="family-name" maxLength={80} /></div>
+              <div><label htmlFor="v-first" className="label-tech block mb-1">{tr("PRÉNOM *")}</label><input id="v-first" required value={readerFirstName} onChange={(e) => setReaderFirstName(e.target.value)} className="rv-input" autoComplete="given-name" maxLength={80} /></div>
+              <div><label htmlFor="v-last" className="label-tech block mb-1">{tr("NOM *")}</label><input id="v-last" required value={readerLastName} onChange={(e) => setReaderLastName(e.target.value)} className="rv-input" autoComplete="family-name" maxLength={80} /></div>
             </div>
-            <label htmlFor="v-email" className="label-tech block">E-MAIL *</label>
-            <input id="v-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder="vous@exemple.com" autoComplete="email" maxLength={200} />
-            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "CONTINUER"}</span></button>
+            <label htmlFor="v-email" className="label-tech block">{tr("E-MAIL *")}</label>
+            <input id="v-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder={tr("vous@exemple.com")} autoComplete="email" maxLength={200} />
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? tr("VÉRIFICATION EN COURS") : tr("CONTINUER")}</span></button>
           </form>
         </FormCard>
       </Centered>
@@ -423,18 +424,18 @@ export default function SecureViewer() {
 
     if (stage === "code") return (
       <Centered>
-        <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="DOUBLE AUTHENTIFICATION" title={link?.requires_email ? "ÉTAPE 2 / 2 : CODE D'ACCÈS" : "CODE D'ACCÈS"} subtitle="Saisissez le code à usage unique communiqué par l'expéditeur.">
+        <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label={tr("DOUBLE AUTHENTIFICATION")} title={link?.requires_email ? tr("ÉTAPE 2 / 2 : CODE D'ACCÈS") : tr("CODE D'ACCÈS")} subtitle={tr("Saisissez le code à usage unique communiqué par l'expéditeur.")}>
           {unlockError && (
             <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">
               {unlockError}
-              <button type="button" className="block mt-2 underline font-display text-[11px] uppercase tracking-[0.1em]" onClick={() => { setReqMsg(""); setStage("request"); }}>Demander l'accès au propriétaire</button>
+              <button type="button" className="block mt-2 underline font-display text-[11px] uppercase tracking-[0.1em]" onClick={() => { setReqMsg(""); setStage("request"); }}>{tr("Demander l'accès au propriétaire")}</button>
             </div>
           )}
           <form onSubmit={submitCode} className="space-y-3">
-            <label htmlFor="v-code" className="label-tech block">CODE D'ACCÈS</label>
-            <input id="v-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="rv-input text-center" style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 600, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" autoFocus />
-            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "ACCÉDER AU DOCUMENT"}</span></button>
-            {link?.requires_email && <button type="button" className="btn-secondary w-full" onClick={() => { setUnlockError(null); setStage("email"); }}>MODIFIER MON IDENTITÉ</button>}
+            <label htmlFor="v-code" className="label-tech block">{tr("CODE D'ACCÈS")}</label>
+            <input id="v-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="rv-input text-center" style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 600, userSelect: "text", WebkitUserSelect: "text" }} placeholder={tr("XXXXXXXX")} maxLength={12} autoComplete="one-time-code" autoFocus />
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? tr("VÉRIFICATION EN COURS") : tr("ACCÉDER AU DOCUMENT")}</span></button>
+            {link?.requires_email && <button type="button" className="btn-secondary w-full" onClick={() => { setUnlockError(null); setStage("email"); }}>{tr("MODIFIER MON IDENTITÉ")}</button>}
           </form>
         </FormCard>
       </Centered>
@@ -442,12 +443,12 @@ export default function SecureViewer() {
 
     if (stage === "request") return (
       <Centered>
-        <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="ACCÈS NON AUTORISÉ" title="DEMANDER L'ACCÈS" subtitle="Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.">
+        <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label={tr("ACCÈS NON AUTORISÉ")} title={tr("DEMANDER L'ACCÈS")} subtitle={tr("Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.")}>
           <form onSubmit={submitRequest} className="space-y-3">
-            <div><label htmlFor="r-email" className="label-tech block mb-2">E-MAIL</label><input id="r-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" maxLength={200} /></div>
-            <div><label htmlFor="r-motif" className="label-tech block mb-2">MOTIF</label><textarea id="r-motif" value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} rows={3} className="rv-input" maxLength={1000} /></div>
-            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI EN COURS" : "ENVOYER LA DEMANDE"}</span></button>
-            <button type="button" className="btn-secondary w-full" onClick={() => setStage(link?.code_required ? "code" : "email")}>RETOUR</button>
+            <div><label htmlFor="r-email" className="label-tech block mb-2">{tr("E-MAIL")}</label><input id="r-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" maxLength={200} /></div>
+            <div><label htmlFor="r-motif" className="label-tech block mb-2">{tr("MOTIF")}</label><textarea id="r-motif" value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} rows={3} className="rv-input" maxLength={1000} /></div>
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? tr("ENVOI EN COURS") : tr("ENVOYER LA DEMANDE")}</span></button>
+            <button type="button" className="btn-secondary w-full" onClick={() => setStage(link?.code_required ? "code" : "email")}>{tr("RETOUR")}</button>
           </form>
         </FormCard>
       </Centered>
@@ -455,7 +456,7 @@ export default function SecureViewer() {
 
     if (stage === "requested") return (
       <Centered>
-        <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label="DEMANDE TRANSMISE" title="EN ATTENTE D'APPROBATION" subtitle="Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.">
+        <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label={tr("DEMANDE TRANSMISE")} title={tr("EN ATTENTE D'APPROBATION")} subtitle={tr("Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.")}>
           <div />
         </FormCard>
       </Centered>
@@ -490,22 +491,22 @@ export default function SecureViewer() {
   })() : undefined;
 
   const securePdfUrl = isPdf ? `${fileUrl}#toolbar=0&navpanes=0&scrollbar=1` : null;
-  const restrictions = [cfg.block_download && "TÉLÉCHARGEMENT RESTREINT", cfg.block_copy && "COPIE RESTREINTE", cfg.block_print && "IMPRESSION RESTREINTE", cfg.block_screenshot && "CAPTURE JOURNALISÉE", cfg.watermark && "FILIGRANE"].filter(Boolean);
+  const restrictions = [cfg.block_download && tr("TÉLÉCHARGEMENT RESTREINT"), cfg.block_copy && "COPIE RESTREINTE", cfg.block_print && "IMPRESSION RESTREINTE", cfg.block_screenshot && tr("CAPTURE JOURNALISÉE"), cfg.watermark && "FILIGRANE"].filter(Boolean);
 
   const onDownload = async () => {
     if (cfg.block_download) return triggerActionBlocked("download");
-    try { await runFileAction("download"); } catch { toast.error("Le téléchargement n'a pas abouti. Réessayez."); }
+    try { await runFileAction("download"); } catch { toast.error(tr("Le téléchargement n'a pas abouti. Réessayez.")); }
   };
   const onPrint = async () => {
     if (cfg.block_print) return triggerActionBlocked("print");
-    try { await runFileAction("print"); } catch { toast.error("L'impression n'a pas abouti. Réessayez."); }
+    try { await runFileAction("print"); } catch { toast.error(tr("L'impression n'a pas abouti. Réessayez.")); }
   };
 
   return (
     <div ref={containerRef} className="h-screen flex flex-col"
       style={{ background: "var(--bg-base)", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
       <style>{`
-        ${cfg.block_print && !printUnlocked ? `@media print { html,body,* { display:none!important; visibility:hidden!important; } body::after { content:"IMPRESSION INTERDITE, PROTÉGÉ PAR REVONE"; display:block!important; visibility:visible!important; font-size:24px; text-align:center; padding:100px; } }` : ''}
+        ${cfg.block_print && !printUnlocked ? `@media print { html,body,* { display:none!important; visibility:hidden!important; } body::after { content:${JSON.stringify(tr("IMPRESSION INTERDITE, PROTÉGÉ PAR REVONE"))}; display:block!important; visibility:visible!important; font-size:24px; text-align:center; padding:100px; } }` : ''}
         *{-webkit-touch-callout:none!important;}
         img,video,canvas{-webkit-user-drag:none!important;user-drag:none!important;pointer-events:none!important;}
         ::selection{background:transparent!important;}
@@ -521,24 +522,24 @@ export default function SecureViewer() {
         <div className="flex items-center gap-3 min-w-0">
           <Shield size={16} style={{ color: "var(--gold)" }} aria-hidden />
           <div className="min-w-0">
-            <div className="label-tech">LECTURE SÉCURISÉE</div>
+            <div className="label-tech">{tr("LECTURE SÉCURISÉE")}</div>
             <h1 className="font-display text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{trackedFile.display_name}</h1>
           </div>
         </div>
-        <div className="flex items-center gap-2" role="toolbar" aria-label="Outils de lecture">
+        <div className="flex items-center gap-2" role="toolbar" aria-label={tr("Outils de lecture")}>
           {(isImage || isPdf) && (
             <>
-              <ToolBtn onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))} title="Zoom arrière"><ZoomOut size={14} /></ToolBtn>
+              <ToolBtn onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))} title={tr("Zoom arrière")}><ZoomOut size={14} /></ToolBtn>
               <span className="font-display text-[11px] tabular-nums" style={{ color: "var(--text-muted)", minWidth: 42, textAlign: "center" }} aria-live="polite">{Math.round(zoom * 100)} %</span>
-              <ToolBtn onClick={() => setZoom((z) => Math.min(3, +(z + 0.1).toFixed(2)))} title="Zoom avant"><ZoomIn size={14} /></ToolBtn>
-              {isImage && <ToolBtn onClick={() => setRot((r) => (r + 90) % 360)} title="Rotation"><RotateCw size={14} /></ToolBtn>}
+              <ToolBtn onClick={() => setZoom((z) => Math.min(3, +(z + 0.1).toFixed(2)))} title={tr("Zoom avant")}><ZoomIn size={14} /></ToolBtn>
+              {isImage && <ToolBtn onClick={() => setRot((r) => (r + 90) % 360)} title={tr("Rotation")}><RotateCw size={14} /></ToolBtn>}
             </>
           )}
-          <ToolBtn onClick={toggleFullscreen} title={isFs ? "Quitter le plein écran" : "Plein écran"}>{isFs ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</ToolBtn>
-          <ToolBtn onClick={onDownload} title={cfg.block_download ? "Téléchargement protégé : demander l'autorisation" : "Télécharger"} isBlocked={cfg.block_download}><Download size={14} /></ToolBtn>
-          <ToolBtn onClick={onPrint} title={cfg.block_print ? "Impression protégée : demander l'autorisation" : "Imprimer"} isBlocked={cfg.block_print}><Printer size={14} /></ToolBtn>
-          <div className="hidden sm:flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.15em] ml-2 max-w-[220px] truncate" style={{ color: "var(--text-muted)" }}>
-            <Eye size={12} aria-hidden /> {link?.info?.owner_access ? "VOTRE DOCUMENT" : wmText}
+          <ToolBtn onClick={toggleFullscreen} title={isFs ? tr("Quitter le plein écran") : tr("Plein écran")}>{isFs ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</ToolBtn>
+          <ToolBtn onClick={onDownload} title={cfg.block_download ? tr("Téléchargement protégé : demander l'autorisation") : tr("Télécharger")} isBlocked={cfg.block_download}><Download size={14} /></ToolBtn>
+          <ToolBtn onClick={onPrint} title={cfg.block_print ? tr("Impression protégée : demander l'autorisation") : tr("Imprimer")} isBlocked={cfg.block_print}><Printer size={14} /></ToolBtn>
+          <div className="hidden sm:flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.15em] ms-2 max-w-[220px] truncate" style={{ color: "var(--text-muted)" }}>
+            <Eye size={12} aria-hidden /> {link?.info?.owner_access ? tr("VOTRE DOCUMENT") : wmText}
           </div>
         </div>
       </header>
@@ -558,7 +559,7 @@ export default function SecureViewer() {
           ) : isText ? (
             <TextViewer fileUrl={fileUrl} ext={ext} />
           ) : isOffice ? (
-            <Suspense fallback={<div className="flex items-center justify-center" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: "#fff" }}><Loader2 size={24} className="animate-spin" style={{ color: "var(--gold)" }} aria-label="Chargement" /></div>}>
+            <Suspense fallback={<div className="flex items-center justify-center" style={{ height: "calc(100vh / var(--rv-zoom, 1) - 112px)", background: "#fff" }}><Loader2 size={24} className="animate-spin" style={{ color: "var(--gold)" }} aria-label={tr("Chargement")} /></div>}>
               <OfficeViewer fileUrl={fileUrl} ext={ext} />
             </Suspense>
           ) : isVideo ? (
@@ -574,8 +575,8 @@ export default function SecureViewer() {
             <div className="w-full p-6 flex items-center justify-center" style={{ background: "#fff", minHeight: "calc(100vh / var(--rv-zoom, 1) - 150px)" }}>
               <div className="p-8 max-w-md text-center" style={{ background: "#F7F3EA", borderRadius: "var(--r-lg)" }}>
                 <Shield size={32} style={{ color: "#C9A84C", margin: "0 auto 16px" }} aria-hidden />
-                <div className="font-display text-[16px] mb-2" style={{ color: "#1A1A1A" }}>DOCUMENT SÉCURISÉ</div>
-                <p className="font-body text-[13px]" style={{ color: "#5A5650" }}>Ce fichier ({ext.toUpperCase() || "format inconnu"}) ne peut pas être affiché dans le navigateur.{cfg.block_download ? " Demandez l'autorisation de le télécharger." : " Utilisez le bouton de téléchargement."}</p>
+                <div className="font-display text-[16px] mb-2" style={{ color: "#1A1A1A" }}>{tr("DOCUMENT SÉCURISÉ")}</div>
+                <p className="font-body text-[13px]" style={{ color: "#5A5650" }}>{tr("Ce fichier (")}{ext.toUpperCase() || tr("format inconnu")}{tr(") ne peut pas être affiché dans le navigateur.")}{cfg.block_download ? tr(" Demandez l'autorisation de le télécharger.") : tr(" Utilisez le bouton de téléchargement.")}</p>
               </div>
             </div>
           )}
@@ -602,7 +603,7 @@ export default function SecureViewer() {
 
       <footer className="px-4 md:px-6 py-2 flex items-center justify-between gap-3 font-display text-[10px] uppercase tracking-[0.15em] flex-shrink-0"
         style={{ background: "var(--bg-elevated)", borderTop: "1px solid var(--separator)", color: "var(--text-muted)" }}>
-        <span className="flex items-center gap-2"><span className="animate-dot-pulse inline-block w-1.5 h-1.5 rounded-full" style={{ background: "var(--emerald)" }} aria-hidden />REVONE : PROTECTION ACTIVE</span>
+        <span className="flex items-center gap-2"><span className="animate-dot-pulse inline-block w-1.5 h-1.5 rounded-full" style={{ background: "var(--emerald)" }} aria-hidden />{tr("REVONE : PROTECTION ACTIVE")}</span>
         <span className="hidden sm:block truncate">{restrictions.join(", ")}</span>
       </footer>
     </div>

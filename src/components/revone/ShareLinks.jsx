@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Mail } from "lucide-react";
 import { GmailLogo, OutlookLogo, WhatsAppLogo, TelegramLogo } from "@/components/revone/BrandLogos";
+import { tr } from "@/i18n";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -27,43 +28,43 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
   const noteId = useId();
   const phoneId = useId();
 
-  const subject = `REVONE : document protégé, ${fileName}`;
+  const subject = tr("REVONE : document protégé, {p0}", { p0: fileName });
 
   function buildMessage() {
     const lines = [
-      "REVONE : DOCUMENT PROTÉGÉ",
+      tr("REVONE : DOCUMENT PROTÉGÉ"),
       "",
       `Document : ${fileName}`,
       "",
-      "Vous avez reçu un document sécurisé via REVONE.",
-      "Chaque consultation est tracée et journalisée.",
+      tr("Vous avez reçu un document sécurisé via REVONE."),
+      tr("Chaque consultation est tracée et journalisée."),
     ];
     if (note.trim()) lines.push("", note.trim());
-    lines.push("", "LIEN D'ACCÈS :", url);
+    lines.push("", tr("LIEN D'ACCÈS :"), url);
     if (code) {
-      lines.push("", "CODE D'ACCÈS :", code);
-      lines.push("", "Important : ce code est personnel et limité dans le temps. Ne le partagez pas.");
+      lines.push("", tr("CODE D'ACCÈS :"), code);
+      lines.push("", tr("Important : ce code est personnel et limité dans le temps. Ne le partagez pas."));
     }
     lines.push(
       "",
-      "Comment accéder :",
-      "1. Cliquez sur le lien d'accès",
-      "2. Saisissez votre identité (prénom, nom, e-mail)",
-      "3. Entrez le code d'accès reçu",
+      tr("Comment accéder :"),
+      tr("1. Cliquez sur le lien d'accès"),
+      tr("2. Saisissez votre identité (prénom, nom, e-mail)"),
+      tr("3. Entrez le code d'accès reçu"),
       "",
-      "REVONE : traçabilité et sécurité documentaire"
+      tr("REVONE : traçabilité et sécurité documentaire")
     );
     return lines.join("\n");
   }
 
   async function sendViaRevone() {
-    if (!linkId || !EMAIL_RE.test(email.trim())) { toast.error("Saisissez une adresse e-mail valide."); return; }
+    if (!linkId || !EMAIL_RE.test(email.trim())) { toast.error(tr("Saisissez une adresse e-mail valide.")); return; }
     setSending(true);
     try {
       const r = await db.links.send(linkId, { to: email.trim(), code, ...(note.trim() ? { message: note.trim() } : {}) });
-      toast.success(r.delivered ? "E-mail envoyé" : "E-mail simulé : SMTP non configuré (voir la console du serveur)");
+      toast.success(r.delivered ? tr("E-mail envoyé") : tr("E-mail simulé : SMTP non configuré (voir la console du serveur)"));
     } catch (err) {
-      toast.error(err?.message || "Envoi impossible.");
+      toast.error(err?.message || tr("Envoi impossible."));
     }
     setSending(false);
   }
@@ -85,7 +86,7 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
   function shareWhatsApp() {
     const cleaned = whatsappNumber.replace(/[^0-9]/g, "");
     if (!cleaned || cleaned.length < 8) {
-      toast.error("Veuillez saisir un numéro WhatsApp valide");
+      toast.error(tr("Veuillez saisir un numéro WhatsApp valide"));
       return;
     }
     const text = encodeURIComponent(buildMessage());
@@ -99,21 +100,21 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
 
   return (
     <div className="rv-inset p-4">
-      <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>ENVOYER LE LIEN ET LE CODE</div>
+      <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>{tr("ENVOYER LE LIEN ET LE CODE")}</div>
 
       {/* Adresse e-mail (envoi REVONE, Gmail et Outlook) */}
-      <label htmlFor={emailId} className="label-tech block mb-1.5">EMAIL DESTINATAIRE</label>
+      <label htmlFor={emailId} className="label-tech block mb-1.5">{tr("EMAIL DESTINATAIRE")}</label>
       <input
         id={emailId}
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         className="rv-input mb-3"
-        placeholder="destinataire@email.com"
+        placeholder={tr("destinataire@email.com")}
         autoComplete="off"
       />
 
-      <label htmlFor={noteId} className="label-tech block mb-1.5">MESSAGE PERSONNEL (FACULTATIF)</label>
+      <label htmlFor={noteId} className="label-tech block mb-1.5">{tr("MESSAGE PERSONNEL (FACULTATIF)")}</label>
       <textarea
         id={noteId}
         value={note}
@@ -121,25 +122,25 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
         className="rv-input mb-3 resize-none"
         rows={2}
         maxLength={500}
-        placeholder="Quelques mots pour le destinataire"
+        placeholder={tr("Quelques mots pour le destinataire")}
       />
 
       {linkId && (
         <button type="button" onClick={sendViaRevone} disabled={sending}
           className="btn-primary w-full inline-flex items-center justify-center gap-2 mb-3">
           {sending ? <Loader2 size={14} className="animate-spin" style={{ position: "relative", zIndex: 1 }} aria-hidden /> : <Mail size={14} style={{ position: "relative", zIndex: 1 }} aria-hidden />}
-          <span>{sending ? "ENVOI EN COURS" : "ENVOYER PAR E-MAIL (REVONE)"}</span>
+          <span>{sending ? tr("ENVOI EN COURS") : tr("ENVOYER PAR E-MAIL (REVONE)")}</span>
         </button>
       )}
 
       {/* Messageries */}
       <div className="grid grid-cols-2 gap-2 mb-3">
-        <ChannelButton color="#EA4335" logo={<GmailLogo size={14} />} label="GMAIL" onClick={shareGmail} />
-        <ChannelButton color="#0078D4" logo={<OutlookLogo size={14} />} label="OUTLOOK" onClick={shareOutlook} />
+        <ChannelButton color="#EA4335" logo={<GmailLogo size={14} />} label={tr("GMAIL")} onClick={shareGmail} />
+        <ChannelButton color="#0078D4" logo={<OutlookLogo size={14} />} label={tr("OUTLOOK")} onClick={shareOutlook} />
       </div>
 
       {/* WhatsApp */}
-      <label htmlFor={phoneId} className="label-tech block mb-1.5">WHATSAPP (INDICATIF ET NUMÉRO)</label>
+      <label htmlFor={phoneId} className="label-tech block mb-1.5">{tr("WHATSAPP (INDICATIF ET NUMÉRO)")}</label>
       <div className="flex gap-2 mb-3">
         <input
           id={phoneId}
@@ -150,11 +151,11 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
           placeholder="+225 07 00 00 00 00"
           autoComplete="off"
         />
-        <ChannelButton color="#25D366" logo={<WhatsAppLogo size={14} />} label="WHATSAPP" onClick={shareWhatsApp} className="flex-shrink-0" />
+        <ChannelButton color="#25D366" logo={<WhatsAppLogo size={14} />} label={tr("WHATSAPP")} onClick={shareWhatsApp} className="flex-shrink-0" />
       </div>
 
       {/* Telegram */}
-      <ChannelButton color="#0088cc" logo={<TelegramLogo size={14} />} label="TELEGRAM" onClick={shareTelegram} className="w-full" />
+      <ChannelButton color="#0088cc" logo={<TelegramLogo size={14} />} label={tr("TELEGRAM")} onClick={shareTelegram} className="w-full" />
     </div>
   );
 }

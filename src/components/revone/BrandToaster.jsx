@@ -1,5 +1,6 @@
 import { Toaster } from "sonner";
 import { CheckCircle2, XCircle, AlertTriangle, Info, Loader2 } from "lucide-react";
+import { tr } from "@/i18n";
 
 export default function BrandToaster() {
   return (
@@ -29,8 +30,8 @@ export default function BrandToaster() {
           minWidth: "260px",
         },
         classNames: {
-          title: "!font-display !uppercase !tracking-[0.08em] !text-[12px] !text-[color:var(--text-primary)]",
-          description: "!font-body !text-[12px] !text-[color:var(--text-secondary)]",
+          title: tr("!font-display !uppercase !tracking-[0.08em] !text-[12px] !text-[color:var(--text-primary)]"),
+          description: tr("!font-body !text-[12px] !text-[color:var(--text-secondary)]"),
           closeButton: "!bg-[color:var(--bg-surface)] !border-0 !text-[color:var(--text-muted)]",
         },
       }}

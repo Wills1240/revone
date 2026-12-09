@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import { toast } from "sonner";
 import { Mail, Phone, MapPin, Send, CheckCircle2, Linkedin, Twitter, Instagram, Facebook, Youtube } from "lucide-react";
+import { tr } from "@/i18n";
 
 export default function ContactSection() {
   const [config, setConfig] = useState(null);
@@ -38,19 +39,19 @@ export default function ContactSection() {
       });
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      toast.success("Message envoyé. Nous vous répondrons rapidement.");
+      toast.success(tr("Message envoyé. Nous vous répondrons rapidement."));
     } catch (err) {
-      toast.error(err?.status === 0 ? "Connexion au serveur impossible. Vérifiez votre connexion internet, puis réessayez." : (err?.message || "Le message n'a pas pu être envoyé. Réessayez."));
+      toast.error(err?.status === 0 ? tr("Connexion au serveur impossible. Vérifiez votre connexion internet, puis réessayez.") : (err?.message || tr("Le message n'a pas pu être envoyé. Réessayez.")));
     }
     setSending(false);
   }
 
   const socials = [
-    { url: config?.linkedin, icon: Linkedin, label: "LinkedIn" },
-    { url: config?.twitter, icon: Twitter, label: "X (Twitter)" },
-    { url: config?.instagram, icon: Instagram, label: "Instagram" },
-    { url: config?.facebook, icon: Facebook, label: "Facebook" },
-    { url: config?.youtube, icon: Youtube, label: "YouTube" },
+    { url: config?.linkedin, icon: Linkedin, label: tr("LinkedIn") },
+    { url: config?.twitter, icon: Twitter, label: tr("X (Twitter)") },
+    { url: config?.instagram, icon: Instagram, label: tr("Instagram") },
+    { url: config?.facebook, icon: Facebook, label: tr("Facebook") },
+    { url: config?.youtube, icon: Youtube, label: tr("YouTube") },
   ].filter((s) => s.url);
 
   return (
@@ -58,35 +59,32 @@ export default function ContactSection() {
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-12">
         {/* Coordonnées */}
         <div>
-          <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>Contactez-nous</p>
-          <h2 id="contact-titre" className="font-display leading-[1.12] mb-5 md:mb-6" style={{ fontSize: "clamp(1.55rem, 3.4vw, 2.6rem)", color: "var(--text-primary)" }}>
-            PARLONS DE VOTRE<br /><span style={{ color: "var(--gold-dark)" }}>PROJET.</span>
+          <p className="label-tech mb-4" style={{ color: "var(--gold-dark)", fontSize: 11 }}>{tr("Contactez-nous")}</p>
+          <h2 id="contact-titre" className="font-display leading-[1.12] mb-5 md:mb-6" style={{ fontSize: "clamp(1.55rem, 3.4vw, 2.6rem)", color: "var(--text-primary)" }}>{tr("PARLONS DE VOTRE")}<br /><span style={{ color: "var(--gold-dark)" }}>{tr("PROJET.")}</span>
           </h2>
-          <p className="font-body text-[15px] md:text-[17px] leading-relaxed mb-8" style={{ color: "var(--text-secondary)", maxWidth: 460 }}>
-            Une question, une démonstration, un partenariat ? Notre équipe vous répond sous 24 heures ouvrées.
-          </p>
+          <p className="font-body text-[15px] md:text-[17px] leading-relaxed mb-8" style={{ color: "var(--text-secondary)", maxWidth: 460 }}>{tr("Une question, une démonstration, un partenariat ? Notre équipe vous répond sous 24 heures ouvrées.")}</p>
 
           <div className="space-y-4">
             {config?.email && (
-              <ContactRow icon={<Mail size={16} aria-hidden />} label="E-mail" value={config.email} href={`mailto:${config.email}`} />
+              <ContactRow icon={<Mail size={16} aria-hidden />} label={tr("E-mail")} value={config.email} href={`mailto:${config.email}`} />
             )}
             {config?.phone && (
-              <ContactRow icon={<Phone size={16} aria-hidden />} label="Téléphone" value={config.phone} href={`tel:${config.phone}`} />
+              <ContactRow icon={<Phone size={16} aria-hidden />} label={tr("Téléphone")} value={config.phone} href={`tel:${config.phone}`} />
             )}
             {config?.address && (
-              <ContactRow icon={<MapPin size={16} aria-hidden />} label="Adresse" value={config.address} />
+              <ContactRow icon={<MapPin size={16} aria-hidden />} label={tr("Adresse")} value={config.address} />
             )}
           </div>
 
           {socials.length > 0 && (
             <div className="mt-8">
-              <div className="label-tech mb-3">Suivez-nous</div>
+              <div className="label-tech mb-3">{tr("Suivez-nous")}</div>
               <ul className="flex items-center gap-3">
                 {socials.map((s) => {
                   const Icon = s.icon;
                   return (
                     <li key={s.label}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} (nouvel onglet)`} title={s.label}
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={tr("{p0} (nouvel onglet)", { p0: s.label })} title={s.label}
                         className="rv-press inline-flex items-center justify-center w-10 h-10 rounded-rv-sm transition-colors hover:text-[var(--text-primary)]"
                         style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
                         <Icon size={16} aria-hidden />
@@ -104,39 +102,34 @@ export default function ContactSection() {
           {sent ? (
             <div className="flex flex-col items-center justify-center text-center py-12" role="status">
               <CheckCircle2 size={40} aria-hidden style={{ color: "var(--emerald)", marginBottom: 16 }} />
-              <h3 className="font-display text-[18px]" style={{ color: "var(--text-primary)" }}>MESSAGE ENVOYÉ</h3>
-              <p className="mt-2 font-body text-[14px]" style={{ color: "var(--text-secondary)" }}>
-                Merci de nous avoir écrit. Nous vous répondrons dans les meilleurs délais.
-              </p>
-              <button type="button" onClick={() => setSent(false)} className="btn-secondary mt-6">
-                Envoyer un autre message
-              </button>
+              <h3 className="font-display text-[18px]" style={{ color: "var(--text-primary)" }}>{tr("MESSAGE ENVOYÉ")}</h3>
+              <p className="mt-2 font-body text-[14px]" style={{ color: "var(--text-secondary)" }}>{tr("Merci de nous avoir écrit. Nous vous répondrons dans les meilleurs délais.")}</p>
+              <button type="button" onClick={() => setSent(false)} className="btn-secondary mt-6">{tr("Envoyer un autre message")}</button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="contact-nom" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>Nom *</label>
+                  <label htmlFor="contact-nom" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>{tr("Nom *")}</label>
                   <input id="contact-nom" required autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} className="rv-input" />
                 </div>
                 <div>
-                  <label htmlFor="contact-email" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>E-mail *</label>
+                  <label htmlFor="contact-email" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>{tr("E-mail *")}</label>
                   <input id="contact-email" type="email" required autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} className="rv-input" />
                 </div>
               </div>
               <div>
-                <label htmlFor="contact-sujet" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>Sujet</label>
+                <label htmlFor="contact-sujet" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>{tr("Sujet")}</label>
                 <input id="contact-sujet" value={form.subject} onChange={(e) => set("subject", e.target.value)} className="rv-input" />
               </div>
               <div>
-                <label htmlFor="contact-message" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>Message *</label>
+                <label htmlFor="contact-message" className="label-tech block mb-2" style={{ fontSize: 11, color: "var(--text-secondary)" }}>{tr("Message *")}</label>
                 <textarea id="contact-message" required value={form.message} onChange={(e) => set("message", e.target.value)} rows={5} className="rv-input" />
               </div>
-              <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-                * Champs obligatoires. Vos coordonnées servent uniquement à vous répondre (<Link to="/privacy" className="underline underline-offset-2" style={{ color: "var(--gold-dark)" }}>politique de confidentialité</Link>).
+              <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("* Champs obligatoires. Vos coordonnées servent uniquement à vous répondre (")}<Link to="/privacy" className="underline underline-offset-2" style={{ color: "var(--gold-dark)" }}>{tr("politique de confidentialité")}</Link>).
               </p>
               <button type="submit" disabled={sending} className="btn-primary w-full inline-flex items-center justify-center gap-2">
-                <span>{sending ? "Envoi en cours" : "Envoyer le message"}</span>
+                <span>{sending ? tr("Envoi en cours") : tr("Envoyer le message")}</span>
                 {!sending && <Send size={14} aria-hidden style={{ position: "relative", zIndex: 1 }} />}
               </button>
             </form>

@@ -1,6 +1,7 @@
 // Outils partagés de la page « Fichiers tracés » : risques, empreinte invisible, réglages de protection,
 // modèles et contrôle des tailles d'import.
 import { formatBytes } from "@/lib/format";
+import { tr } from "@/i18n";
 
 export function riskColor(r) {
   if (r === "high") return "var(--crimson)";
@@ -9,7 +10,7 @@ export function riskColor(r) {
 }
 
 export function riskLabel(r) {
-  if (r === "high") return "ÉLEVÉ";
+  if (r === "high") return tr("ÉLEVÉ");
   if (r === "medium") return "MOYEN";
   return "FAIBLE";
 }
@@ -28,40 +29,40 @@ export function generateFingerprint() {
 
 export function riskWarnings(cfg) {
   const risks = [];
-  if (!cfg.block_download) risks.push("Téléchargement autorisé : le fichier peut être conservé, transféré ou repartagé hors plateforme.");
-  if (!cfg.block_copy) risks.push("Copie autorisée : le contenu peut être extrait puis réutilisé dans d'autres documents.");
-  if (!cfg.block_print) risks.push("Impression autorisée : une copie papier ou PDF imprimé peut circuler sans contrôle technique.");
-  if (!cfg.block_screenshot) risks.push("Capture non bloquée : l'utilisateur peut produire des captures ou enregistrements plus facilement.");
-  if (!cfg.block_devtools) risks.push("Inspection autorisée : un utilisateur avancé peut analyser plus facilement le rendu technique du document.");
-  if (!cfg.watermark) risks.push("Watermark désactivé : l'identification visuelle du lecteur est moins dissuasive.");
-  if (!cfg.require_email) risks.push("Email non exigé : l'accès est moins rattaché à une identité vérifiable.");
-  if (!cfg.code_required) risks.push("Code d'accès désactivé : toute personne ayant le lien peut ouvrir le document.");
+  if (!cfg.block_download) risks.push(tr("Téléchargement autorisé : le fichier peut être conservé, transféré ou repartagé hors plateforme."));
+  if (!cfg.block_copy) risks.push(tr("Copie autorisée : le contenu peut être extrait puis réutilisé dans d'autres documents."));
+  if (!cfg.block_print) risks.push(tr("Impression autorisée : une copie papier ou PDF imprimé peut circuler sans contrôle technique."));
+  if (!cfg.block_screenshot) risks.push(tr("Capture non bloquée : l'utilisateur peut produire des captures ou enregistrements plus facilement."));
+  if (!cfg.block_devtools) risks.push(tr("Inspection autorisée : un utilisateur avancé peut analyser plus facilement le rendu technique du document."));
+  if (!cfg.watermark) risks.push(tr("Watermark désactivé : l'identification visuelle du lecteur est moins dissuasive."));
+  if (!cfg.require_email) risks.push(tr("Email non exigé : l'accès est moins rattaché à une identité vérifiable."));
+  if (!cfg.code_required) risks.push(tr("Code d'accès désactivé : toute personne ayant le lien peut ouvrir le document."));
   return risks;
 }
 
 // Durée de vie du code : heures (1 à 24) puis jours
 export const CODE_TTL_OPTIONS = [
-  { label: "1 heure", minutes: 60 },
-  { label: "2 heures", minutes: 120 },
-  { label: "3 heures", minutes: 180 },
-  { label: "6 heures", minutes: 360 },
-  { label: "12 heures", minutes: 720 },
-  { label: "24 heures", minutes: 1440 },
-  { label: "2 jours", minutes: 2880 },
-  { label: "3 jours", minutes: 4320 },
-  { label: "7 jours", minutes: 10080 },
-  { label: "Sans expiration", minutes: 0 },
+  { label: tr("1 heure"), minutes: 60 },
+  { label: tr("2 heures"), minutes: 120 },
+  { label: tr("3 heures"), minutes: 180 },
+  { label: tr("6 heures"), minutes: 360 },
+  { label: tr("12 heures"), minutes: 720 },
+  { label: tr("24 heures"), minutes: 1440 },
+  { label: tr("2 jours"), minutes: 2880 },
+  { label: tr("3 jours"), minutes: 4320 },
+  { label: tr("7 jours"), minutes: 10080 },
+  { label: tr("Sans expiration"), minutes: 0 },
 ];
 
 export const EXPIRY_OPTIONS = [
-  { value: "1", label: "1 jour" }, { value: "3", label: "3 jours" }, { value: "7", label: "7 jours" },
-  { value: "14", label: "14 jours" }, { value: "30", label: "30 jours" }, { value: "90", label: "90 jours" },
-  { value: "0", label: "Aucune expiration" },
+  { value: "1", label: tr("1 jour") }, { value: "3", label: tr("3 jours") }, { value: "7", label: tr("7 jours") },
+  { value: "14", label: tr("14 jours") }, { value: "30", label: tr("30 jours") }, { value: "90", label: tr("90 jours") },
+  { value: "0", label: tr("Aucune expiration") },
 ];
 
 export const MAX_VIEWS_OPTIONS = [
-  { value: "0", label: "Illimité" }, { value: "1", label: "1 consultation" }, { value: "3", label: "3 consultations" },
-  { value: "5", label: "5 consultations" }, { value: "10", label: "10 consultations" }, { value: "25", label: "25 consultations" },
+  { value: "0", label: tr("Illimité") }, { value: "1", label: tr("1 consultation") }, { value: "3", label: tr("3 consultations") },
+  { value: "5", label: tr("5 consultations") }, { value: "10", label: tr("10 consultations") }, { value: "25", label: tr("25 consultations") },
 ];
 
 // Une valeur venue d'un modèle peut sortir des choix proposés : elle est ajoutée à la liste pour rester lisible.
@@ -72,7 +73,7 @@ export function withValueOption(options, value, labelFor) {
 
 export function formatMinutes(m) {
   const n = Number(m) || 0;
-  if (!n) return "Sans expiration";
+  if (!n) return tr("Sans expiration");
   if (n % 1440 === 0) return `${n / 1440} jour${n / 1440 > 1 ? "s" : ""}`;
   if (n % 60 === 0) return `${n / 60} heure${n / 60 > 1 ? "s" : ""}`;
   return `${n} minute${n > 1 ? "s" : ""}`;
@@ -152,18 +153,18 @@ export function isAbortError(err) {
 export function checkUploadSize(file, limits) {
   if (!file) return null;
   if (!file.size) {
-    return { title: "FICHIER VIDE", message: `« ${file.name} » ne contient aucune donnée : il ne peut pas être importé.` };
+    return { title: tr("FICHIER VIDE"), message: tr("« {p0} » ne contient aucune donnée : il ne peut pas être importé.", { p0: file.name }) };
   }
   if (limits?.maxUploadBytes && file.size > limits.maxUploadBytes) {
     return {
-      title: "FICHIER TROP VOLUMINEUX",
-      message: `« ${file.name} » pèse ${formatBytes(file.size)}. La taille maximale par fichier est de ${formatBytes(limits.maxUploadBytes)}.`,
+      title: tr("FICHIER TROP VOLUMINEUX"),
+      message: tr("« {p0} » pèse {p1}. La taille maximale par fichier est de {p2}.", { p0: file.name, p1: formatBytes(file.size), p2: formatBytes(limits.maxUploadBytes) }),
     };
   }
   if (limits?.quotaBytes > 0 && limits.remainingBytes != null && file.size > limits.remainingBytes) {
     return {
-      title: "ESPACE DE STOCKAGE INSUFFISANT",
-      message: `« ${file.name} » pèse ${formatBytes(file.size)} et il reste ${formatBytes(limits.remainingBytes)} sur votre espace (${formatBytes(limits.quotaBytes)} au total). Supprimez des fichiers ou contactez votre administrateur.`,
+      title: tr("ESPACE DE STOCKAGE INSUFFISANT"),
+      message: tr("« {p0} » pèse {p1} et il reste {p2} sur votre espace ({p3} au total). Supprimez des fichiers ou contactez votre administrateur.", { p0: file.name, p1: formatBytes(file.size), p2: formatBytes(limits.remainingBytes), p3: formatBytes(limits.quotaBytes) }),
     };
   }
   return null;
@@ -173,27 +174,27 @@ export function checkUploadSize(file, limits) {
 export function describeUploadError(err, limits) {
   const extra = err?.data?.error || {};
   if (err?.status === 0 || err?.code === "network") {
-    return { title: "CONNEXION INTERROMPUE", message: "La connexion au serveur a été perdue pendant l'envoi. Vérifiez votre connexion internet puis réessayez." };
+    return { title: tr("CONNEXION INTERROMPUE"), message: tr("La connexion au serveur a été perdue pendant l'envoi. Vérifiez votre connexion internet puis réessayez.") };
   }
   if (err?.status === 413 && err?.code === "quota_exceeded") {
     const used = extra.used_bytes ?? limits?.usedBytes;
     const quota = extra.quota_bytes ?? limits?.quotaBytes;
     return {
-      title: "ESPACE DE STOCKAGE INSUFFISANT",
+      title: tr("ESPACE DE STOCKAGE INSUFFISANT"),
       message: used != null && quota
-        ? `Votre espace ne peut pas accueillir ce fichier : ${formatBytes(used)} utilisés sur ${formatBytes(quota)}. Supprimez des fichiers ou contactez votre administrateur.`
-        : "Votre espace de stockage est insuffisant pour ce fichier. Supprimez des fichiers ou contactez votre administrateur.",
+        ? tr("Votre espace ne peut pas accueillir ce fichier : {p0} utilisés sur {p1}. Supprimez des fichiers ou contactez votre administrateur.", { p0: formatBytes(used), p1: formatBytes(quota) })
+        : tr("Votre espace de stockage est insuffisant pour ce fichier. Supprimez des fichiers ou contactez votre administrateur."),
     };
   }
   if (err?.status === 413) {
     const max = extra.max_bytes ?? limits?.maxUploadBytes;
     return {
-      title: "FICHIER TROP VOLUMINEUX",
-      message: max ? `Le serveur a refusé ce fichier : la taille maximale par fichier est de ${formatBytes(max)}.` : "Le serveur a refusé ce fichier : il dépasse la taille maximale autorisée.",
+      title: tr("FICHIER TROP VOLUMINEUX"),
+      message: max ? tr("Le serveur a refusé ce fichier : la taille maximale par fichier est de {p0}.", { p0: formatBytes(max) }) : tr("Le serveur a refusé ce fichier : il dépasse la taille maximale autorisée."),
     };
   }
   if (err?.status === 507 || err?.code === "storage_full") {
-    return { title: "STOCKAGE SATURÉ", message: "Le stockage du serveur est momentanément saturé. L'équipe technique a été prévenue ; réessayez plus tard." };
+    return { title: tr("STOCKAGE SATURÉ"), message: tr("Le stockage du serveur est momentanément saturé. L'équipe technique a été prévenue ; réessayez plus tard.") };
   }
-  return { title: "IMPORT IMPOSSIBLE", message: err?.message || "Échec de l'import du fichier." };
+  return { title: tr("IMPORT IMPOSSIBLE"), message: err?.message || tr("Échec de l'import du fichier.") };
 }

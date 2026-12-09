@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import GrowBox from "./GrowBox";
 import { FLIGHT_MS, peekOrigin, forgetOrigin, originIcon, anchorIcon, flyToAnchor, flyBack } from "./originFlight";
+import { tr } from "@/i18n";
 
 export const MODAL_CLOSE_MS = 240;
 const PEEK = 104;      // hauteur visible sous l'en-tête pendant la phase compacte (indicateur de chargement)
@@ -143,7 +144,7 @@ export default function Modal({
                   {description && <p id={descId} className="font-body text-[13px] mt-1.5" style={{ color: "var(--text-secondary)" }}>{description}</p>}
                 </div>
               </div>
-              {onClose && <button type="button" onClick={requestClose} disabled={busy} className="rv-iconbtn flex-shrink-0 -mr-1" aria-label="Fermer la fenêtre"><X size={18} /></button>}
+              {onClose && <button type="button" onClick={requestClose} disabled={busy} className="rv-iconbtn flex-shrink-0 -me-1" aria-label={tr("Fermer la fenêtre")}><X size={18} /></button>}
             </header>
           )}
           <div className="rv-modal__body px-6 py-5">{children}</div>

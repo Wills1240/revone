@@ -1,12 +1,13 @@
+import { tr } from "@/i18n";
 // Écran de protection posé de façon SYNCHRONE dans le DOM (sans attendre le rendu React) : le document est masqué
 // avant même qu'une capture ne soit prise. L'apparition est instantanée ; seul le contenu de l'écran est animé.
 const COVER_MESSAGES = {
-  screenshot: "Tentative de capture d'écran détectée",
-  copy: "Tentative de copie détectée",
-  devtools: "Inspection du code détectée",
-  print: "Impression bloquée par le propriétaire",
-  armed: "Capture d'écran impossible : ce document est protégé",
-  focus: "Capture d'écran impossible : ce document est protégé. Revenez sur cette fenêtre pour poursuivre la lecture.",
+  screenshot: tr("Tentative de capture d'écran détectée"),
+  copy: tr("Tentative de copie détectée"),
+  devtools: tr("Inspection du code détectée"),
+  print: tr("Impression bloquée par le propriétaire"),
+  armed: tr("Capture d'écran impossible : ce document est protégé"),
+  focus: tr("Capture d'écran impossible : ce document est protégé. Revenez sur cette fenêtre pour poursuivre la lecture."),
 };
 const NOTIFIED_REASONS = ["screenshot", "copy", "devtools", "print"];
 const SYMBOL = '<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><path fill="#C9A84C" fill-rule="evenodd" d="M50 7L93 50L50 93L7 50ZM50 19L81 50L50 81L19 50ZM50 31L69 50L50 69L31 50Z"/></svg>';

@@ -9,6 +9,7 @@ import RegisterForm from "@/components/auth/RegisterForm";
 import OtpVerification from "@/components/auth/OtpVerification";
 import { authErrorMessage, authErrorTitle } from "@/components/auth/authErrors";
 import { goldLink } from "@/components/auth/fields";
+import { tr } from "@/i18n";
 
 // Inscription en une étape (identité, e-mail, mot de passe, entreprise facultative, acceptation des conditions),
 // puis vérification de l'adresse par un code à 6 chiffres. La session est posée par cookie HttpOnly à la vérification.
@@ -36,7 +37,7 @@ export default function Register() {
       setPhase("otp");
     } catch (err) {
       if (err?.code === "already_exists" || err?.status === 409) {
-        setServerError({ code: "already_exists", message: "Un compte vérifié existe déjà avec cette adresse. Connectez-vous ou réinitialisez votre mot de passe." });
+        setServerError({ code: "already_exists", message: tr("Un compte vérifié existe déjà avec cette adresse. Connectez-vous ou réinitialisez votre mot de passe.") });
       } else {
         setServerError({ title: authErrorTitle(err), message: authErrorMessage(err) });
       }
@@ -49,8 +50,8 @@ export default function Register() {
     return (
       <AuthLayout
         contentKey="otp"
-        title="Vérifiez votre e-mail"
-        subtitle="Votre compte est presque prêt. Confirmez votre adresse avec le code à 6 chiffres que nous venons de vous envoyer."
+        title={tr("Vérifiez votre e-mail")}
+        subtitle={tr("Votre compte est presque prêt. Confirmez votre adresse avec le code à 6 chiffres que nous venons de vous envoyer.")}
       >
         <OtpVerification
           email={email}
@@ -64,9 +65,9 @@ export default function Register() {
   return (
     <AuthLayout
       contentKey="form"
-      title="Créer votre compte"
-      subtitle="Une seule étape pour protéger et tracer vos documents confidentiels."
-      footer={<>Déjà un compte ? <Link to="/login" className={goldLink} style={{ color: "var(--gold-dark)" }}>Se connecter</Link></>}
+      title={tr("Créer votre compte")}
+      subtitle={tr("Une seule étape pour protéger et tracer vos documents confidentiels.")}
+      footer={<>{tr("Déjà un compte ?")}{" "}<Link to="/login" className={goldLink} style={{ color: "var(--gold-dark)" }}>{tr("Se connecter")}</Link></>}
     >
       <RegisterForm data={data} onChange={onChange} onSubmit={handleRegister} loading={loading} serverError={serverError} />
     </AuthLayout>

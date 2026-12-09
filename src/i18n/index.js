@@ -59,3 +59,6 @@ export function setLanguage(code) {
   requestAnimationFrame(() => veil.classList.add("is-on"));
   window.setTimeout(() => window.location.reload(), 260);
 }
+
+// Alias court utilisé par le balisage automatique des textes (évite toute collision avec une variable « t » locale)
+export const tr = t;

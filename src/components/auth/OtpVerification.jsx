@@ -6,14 +6,15 @@ import { ArrowLeft, MailCheck, RotateCw } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { authErrorMessage, authErrorTitle } from "./authErrors";
 import { FormAlert, SubmitButton } from "./fields";
+import { tr } from "@/i18n";
 
 const RESEND_DELAY = 60;
 
 function otpErrorMessage(err) {
-  if (err?.code === "invalid_otp") return "Code incorrect. Vérifiez le dernier e-mail reçu, puis réessayez.";
-  if (err?.code === "expired_otp") return "Ce code a expiré. Demandez-en un nouveau ci-dessous.";
-  if (err?.status === 429 && err?.code !== "locked") return "Trop d'essais avec ce code. Demandez un nouveau code ci-dessous.";
-  return authErrorMessage(err, "Vérification impossible. Réessayez.");
+  if (err?.code === "invalid_otp") return tr("Code incorrect. Vérifiez le dernier e-mail reçu, puis réessayez.");
+  if (err?.code === "expired_otp") return tr("Ce code a expiré. Demandez-en un nouveau ci-dessous.");
+  if (err?.status === 429 && err?.code !== "locked") return tr("Trop d'essais avec ce code. Demandez un nouveau code ci-dessous.");
+  return authErrorMessage(err, tr("Vérification impossible. Réessayez."));
 }
 
 // Saisie du code à 6 chiffres reçu par e-mail. Succès : la session est posée par cookie HttpOnly, puis onVerified(user).
@@ -36,7 +37,7 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
     setVerifying(true); setError(null); setNotice(null);
     try {
       const result = await db.auth.verifyOtp({ email, otpCode: value });
-      if (!result?.user) throw new Error("Vérification impossible. Réessayez.");
+      if (!result?.user) throw new Error(tr("Vérification impossible. Réessayez."));
       onVerified?.(result.user); // la redirection suit : le bouton reste en attente
     } catch (err) {
       setError({ title: authErrorTitle(err), message: otpErrorMessage(err) });
@@ -53,9 +54,9 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
       await db.auth.resendOtp(email);
       setCode("");
       setCooldown(RESEND_DELAY);
-      setNotice("Un nouveau code vient d'être envoyé. Utilisez le plus récent.");
+      setNotice(tr("Un nouveau code vient d'être envoyé. Utilisez le plus récent."));
     } catch (err) {
-      setError({ title: authErrorTitle(err), message: authErrorMessage(err, "Impossible de renvoyer le code pour le moment.") });
+      setError({ title: authErrorTitle(err), message: authErrorMessage(err, tr("Impossible de renvoyer le code pour le moment.")) });
     }
     setResending(false);
   }
@@ -67,12 +68,12 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
           <MailCheck size={17} aria-hidden />
         </span>
         <div className="min-w-0">
-          <div className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>Code envoyé à</div>
+          <div className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("Code envoyé à")}</div>
           <div className="font-body text-[14px] font-medium truncate" style={{ color: "var(--text-primary)" }}>{email}</div>
         </div>
       </div>
 
-      <label htmlFor="otp-code" className="auth-label block mb-3">Code à 6 chiffres</label>
+      <label htmlFor="otp-code" className="auth-label block mb-3">{tr("Code à 6 chiffres")}</label>
       <InputOTP
         id="otp-code"
         maxLength={6}
@@ -96,18 +97,14 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
           ))}
         </InputOTPGroup>
       </InputOTP>
-      <p id="otp-aide" className="mt-3 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-        Le code est valable 15 minutes. Pensez à vérifier vos courriers indésirables.
-      </p>
+      <p id="otp-aide" className="mt-3 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("Le code est valable 15 minutes. Pensez à vérifier vos courriers indésirables.")}</p>
 
       <div className="mt-5 space-y-3" aria-live="polite">
         {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
         {notice && !error && <FormAlert tone="success">{notice}</FormAlert>}
       </div>
 
-      <SubmitButton className="mt-6" loading={verifying} loadingLabel="Vérification en cours" disabled={verifying || code.length < 6}>
-        Valider le code
-      </SubmitButton>
+      <SubmitButton className="mt-6" loading={verifying} loadingLabel={tr("Vérification en cours")} disabled={verifying || code.length < 6}>{tr("Valider le code")}</SubmitButton>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         {onChangeEmail ? (
@@ -116,11 +113,10 @@ export default function OtpVerification({ email, onVerified, onChangeEmail, chan
           </button>
         ) : <span />}
         {cooldown > 0 ? (
-          <span className="font-body text-[13px]" style={{ color: "var(--text-muted)" }}>Nouveau code dans {cooldown} s</span>
+          <span className="font-body text-[13px]" style={{ color: "var(--text-muted)" }}>{tr("Nouveau code dans")}{" "}{cooldown}{" "}{tr("s")}</span>
         ) : (
           <button type="button" onClick={resend} disabled={resending} className="auth-action" style={{ color: "var(--gold-dark)" }}>
-            <RotateCw size={14} aria-hidden className={resending ? "animate-spin" : ""} /> Renvoyer le code
-          </button>
+            <RotateCw size={14} aria-hidden className={resending ? "animate-spin" : ""} />{" "}{tr("Renvoyer le code")}</button>
         )}
       </div>
     </form>

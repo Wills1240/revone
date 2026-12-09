@@ -3,20 +3,22 @@
 // nouvel événement au même endroit s'y ajoute en temps réel. Elle propose l'itinéraire jusqu'au point exact de l'action
 // dans Google Maps ou l'application de navigation de l'appareil.
 import { useMemo, useState } from "react";
+import { LOCALE } from "@/i18n";
 import { Link } from "react-router-dom";
 import { MapPin, Search, ChevronLeft, ChevronRight, ArrowRight, User, FileText, Monitor, Navigation } from "lucide-react";
 import Modal from "@/components/revone/Modal";
 import { relativeTime, formatDateTime } from "@/lib/format";
 import { eventMeta, readerOf, TONES, formatInt, plural } from "./eventMeta";
 import { normalize } from "./useEventLinks";
+import { tr } from "@/i18n";
 
 const PAGE_SIZE = 6;
 
 function precisionOf(e) {
   if (!e) return "";
-  if (e.geo_source === "gps") return e.geo_accuracy_m ? `position GPS, à ${formatInt(Math.round(e.geo_accuracy_m))} m près` : "position GPS";
-  if (e.geo_source === "edge") return "position estimée par le réseau";
-  return "position approximative, d'après l'adresse IP";
+  if (e.geo_source === "gps") return e.geo_accuracy_m ? tr("position GPS, à {p0} m près", { p0: formatInt(Math.round(e.geo_accuracy_m)) }) : "position GPS";
+  if (e.geo_source === "edge") return tr("position estimée par le réseau");
+  return tr("position approximative, d'après l'adresse IP");
 }
 
 function deviceOf(e) {
@@ -55,18 +57,17 @@ function Itinerary({ point }) {
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <span aria-hidden className="rv-icon-tile w-9 h-9" style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}><Navigation size={16} /></span>
           <div className="min-w-0">
-            <h3 id="rv-route-title" className="label-tech" style={{ color: "var(--text-primary)" }}>ITINÉRAIRE VERS CE POINT</h3>
+            <h3 id="rv-route-title" className="label-tech" style={{ color: "var(--text-primary)" }}>{tr("ITINÉRAIRE VERS CE POINT")}</h3>
             <p className="mt-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
               {approximate
-                ? "Position approximative : l'itinéraire mène au centre de la zone estimée."
-                : "Itinéraire jusqu'à la position exacte de l'action, dans Google Maps ou l'application de navigation de l'appareil."}
+                ? tr("Position approximative : l'itinéraire mène au centre de la zone estimée.")
+                : tr("Itinéraire jusqu'à la position exacte de l'action, dans Google Maps ou l'application de navigation de l'appareil.")}
             </p>
           </div>
         </div>
         <a href={routeUrl(lat, lng)} target="_blank" rel="noopener noreferrer" className="rv-route-btn rv-route-btn--main"
-          aria-label="Tracer l'itinéraire, ouvre l'application de navigation dans un nouvel onglet">
-          <Navigation size={14} aria-hidden /> TRACER L'ITINÉRAIRE
-        </a>
+          aria-label={tr("Tracer l'itinéraire, ouvre l'application de navigation dans un nouvel onglet")}>
+          <Navigation size={14} aria-hidden />{" "}{tr("TRACER L'ITINÉRAIRE")}</a>
       </div>
     </section>
   );
@@ -109,24 +110,24 @@ function Body({ loc, now, linksById }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="ÉVÉNEMENTS" value={loc.count} />
-        <Stat label="CONSULTATIONS" value={views} />
-        <Stat label="BLOQUÉS" value={loc.blocked} tone={loc.blocked ? "var(--crimson)" : undefined} />
-        <Stat label="DOCUMENTS" value={linkIds.length} />
+        <Stat label={tr("ÉVÉNEMENTS")} value={loc.count} />
+        <Stat label={tr("CONSULTATIONS")} value={views} />
+        <Stat label={tr("BLOQUÉS")} value={loc.blocked} tone={loc.blocked ? "var(--crimson)" : undefined} />
+        <Stat label={tr("DOCUMENTS")} value={linkIds.length} />
       </div>
 
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-2 font-body text-[13px]">
         <div>
-          <dt className="label-tech">PREMIÈRE ACTIVITÉ</dt>
-          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{first ? formatDateTime(first.created_date, { dateStyle: "medium", timeStyle: "short" }) : "Aucune"}</dd>
+          <dt className="label-tech">{tr("PREMIÈRE ACTIVITÉ")}</dt>
+          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{first ? formatDateTime(first.created_date, { dateStyle: "medium", timeStyle: "short" }) : tr("Aucune")}</dd>
         </div>
         <div>
-          <dt className="label-tech">DERNIÈRE ACTIVITÉ</dt>
-          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{last ? relativeTime(last.created_date, now) : "Aucune"}</dd>
+          <dt className="label-tech">{tr("DERNIÈRE ACTIVITÉ")}</dt>
+          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{last ? relativeTime(last.created_date, now) : tr("Aucune")}</dd>
         </div>
         <div>
-          <dt className="label-tech">LECTEURS IDENTIFIÉS</dt>
-          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{readers ? plural(readers, "personne", "personnes") : "Aucun pour l'instant"}</dd>
+          <dt className="label-tech">{tr("LECTEURS IDENTIFIÉS")}</dt>
+          <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{readers ? plural(readers, "personne", "personnes") : tr("Aucun pour l'instant")}</dd>
         </div>
       </dl>
 
@@ -134,20 +135,20 @@ function Body({ loc, now, linksById }) {
 
       <div>
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-          <h3 className="label-tech">JOURNAL DE CETTE PROVENANCE</h3>
+          <h3 className="label-tech">{tr("JOURNAL DE CETTE PROVENANCE")}</h3>
           <label className="relative w-full sm:w-64">
-            <span className="sr-only">Filtrer les événements</span>
-            <Search size={14} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
-            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Filtrer"
+            <span className="sr-only">{tr("Filtrer les événements")}</span>
+            <Search size={14} aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={tr("Filtrer")}
               className="rv-input rv-select-search" style={{ paddingLeft: 34, paddingTop: 8, paddingBottom: 8, fontSize: 13 }} />
           </label>
         </div>
 
         <div className="rv-inset overflow-hidden">
           {shown.length === 0 ? (
-            <p className="px-4 py-6 text-center font-body text-[13px]" style={{ color: "var(--text-muted)" }}>Aucun événement ne correspond à ce filtre.</p>
+            <p className="px-4 py-6 text-center font-body text-[13px]" style={{ color: "var(--text-muted)" }}>{tr("Aucun événement ne correspond à ce filtre.")}</p>
           ) : (
-            <ul key={`${current}-${q}`} aria-label="Événements de cette provenance, du plus récent au plus ancien">
+            <ul key={`${current}-${q}`} aria-label={tr("Événements de cette provenance, du plus récent au plus ancien")}>
               {shown.map(({ e, meta, reader, device }, i) => {
                 const tone = TONES[meta.tone] || TONES.muted;
                 const Icon = meta.icon;
@@ -158,14 +159,14 @@ function Body({ loc, now, linksById }) {
                       <div className="flex items-baseline gap-3">
                         <span className="font-display text-[11px] uppercase tracking-[0.1em] truncate" style={{ color: meta.tone === "crimson" ? "var(--crimson)" : "var(--text-primary)" }}>{meta.label}</span>
                         <time dateTime={e.created_date} title={formatDateTime(e.created_date, { dateStyle: "medium", timeStyle: "medium" })}
-                          className="ml-auto flex-shrink-0 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
+                          className="ms-auto flex-shrink-0 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
                           {relativeTime(e.created_date, now)}
                         </time>
                       </div>
                       <div className="mt-1 flex items-center gap-x-4 gap-y-1 flex-wrap font-body text-[12px] min-w-0" style={{ color: "var(--text-secondary)" }}>
                         <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                           <User size={12} aria-hidden className="flex-shrink-0" style={{ color: "var(--gold-dark)" }} />
-                          <span className="truncate" style={{ color: reader.label ? "var(--text-primary)" : "var(--text-muted)" }}>{reader.label || "Lecteur non identifié"}</span>
+                          <span className="truncate" style={{ color: reader.label ? "var(--text-primary)" : "var(--text-muted)" }}>{reader.label || tr("Lecteur non identifié")}</span>
                         </span>
                         {reader.document && (
                           <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
@@ -191,12 +192,12 @@ function Body({ loc, now, linksById }) {
         {filtered.length > PAGE_SIZE && (
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {plural(filtered.length, "résultat", "résultats")}, page {current} sur {pages}
+              {plural(filtered.length, tr("résultat"), tr("résultats"))}{tr(", page")}{" "}{current}{" "}{tr("sur")}{" "}{pages}
             </span>
             <div className="flex items-center gap-2">
-              <button type="button" className="rv-iconbtn" disabled={current <= 1} onClick={() => setPage(current - 1)} aria-label="Page précédente"
+              <button type="button" className="rv-iconbtn" disabled={current <= 1} onClick={() => setPage(current - 1)} aria-label={tr("Page précédente")}
                 style={{ background: "var(--bg-surface)", opacity: current <= 1 ? 0.4 : 1 }}><ChevronLeft size={16} /></button>
-              <button type="button" className="rv-iconbtn" disabled={current >= pages} onClick={() => setPage(current + 1)} aria-label="Page suivante"
+              <button type="button" className="rv-iconbtn" disabled={current >= pages} onClick={() => setPage(current + 1)} aria-label={tr("Page suivante")}
                 style={{ background: "var(--bg-surface)", opacity: current >= pages ? 0.4 : 1 }}><ChevronRight size={16} /></button>
             </div>
           </div>
@@ -212,14 +213,13 @@ export default function LocationDetails({ loc, open, onClose, now, linksById, sc
   const coords = `${loc.lat.toFixed(4)}°, ${loc.lng.toFixed(4)}°`;
   return (
     <Modal open={open} onClose={onClose} size="xl" icon={MapPin} tone={loc.latestBlocked ? "danger" : "default"}
-      eyebrow={scope ? `PROVENANCE, ${scope}` : "PROVENANCE"} title={loc.place.toLocaleUpperCase("fr-FR")}
+      eyebrow={scope ? tr("PROVENANCE, {p0}", { p0: scope }) : tr("PROVENANCE")} title={loc.place.toLocaleUpperCase(LOCALE)}
       description={`${coords}, ${precisionOf(point)}.`}
       footer={(
         <>
-          <Link to="/history" onClick={onClose} className="btn-secondary inline-flex items-center justify-center gap-2" style={{ padding: "10px 16px" }}>
-            HISTORIQUE COMPLET <ArrowRight size={14} aria-hidden />
+          <Link to="/history" onClick={onClose} className="btn-secondary inline-flex items-center justify-center gap-2" style={{ padding: "10px 16px" }}>{tr("HISTORIQUE COMPLET")}{" "}<ArrowRight size={14} aria-hidden />
           </Link>
-          <button type="button" data-autofocus onClick={onClose} className="btn-primary" style={{ padding: "10px 16px" }}><span>FERMER</span></button>
+          <button type="button" data-autofocus onClick={onClose} className="btn-primary" style={{ padding: "10px 16px" }}><span>{tr("FERMER")}</span></button>
         </>
       )}>
       <Body key={loc.key} loc={loc} now={now} linksById={linksById} />

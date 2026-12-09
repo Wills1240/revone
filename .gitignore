@@ -16,3 +16,10 @@ secret.key
 coverage
 # Compilations de vérification locales
 .build-check-*
+.i18n-keys.json
+.i18n-server-keys.json
+.i18n-all.json
+.i18n-missing.json
+.i18n-left.json
+.i18n-pass2.json
+.i18n-fresh.json

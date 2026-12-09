@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Eye, EyeOff, Check, Circle } from "lucide-react";
 import CustomSelect from "@/components/revone/CustomSelect";
 import GoogleButton from "@/initial/GoogleButton";
+import { tr } from "@/i18n";
 
 // Étapes et champs de l'inscription (extraits de Register.jsx pour garder la page lisible)
 
@@ -28,8 +29,7 @@ export function StepIndicator({ step, total, labels, onStepClick }) {
   return (
     <div>
       {/* Mobile : libellé de l'étape en cours */}
-      <div className="md:hidden text-center mb-3 font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--gold-dark)" }}>
-        ÉTAPE {step}/{total} : {labels[step - 1]}
+      <div className="md:hidden text-center mb-3 font-display text-[11px] uppercase tracking-[0.15em]" style={{ color: "var(--gold-dark)" }}>{tr("ÉTAPE")}{" "}{step}/{total} : {tr(labels[step - 1])}
       </div>
       <div className="relative flex items-center justify-between">
         {halo && (
@@ -48,8 +48,8 @@ export function StepIndicator({ step, total, labels, onStepClick }) {
                   type="button"
                   ref={(el) => { dots.current[i] = el; }}
                   onClick={() => clickable && onStepClick(n)}
-                  title={clickable ? `Retour à l'étape ${n}` : undefined}
-                  aria-label={label}
+                  title={clickable ? tr("Retour à l'étape {p0}", { p0: n }) : undefined}
+                  aria-label={tr(label)}
                   aria-current={active ? "step" : undefined}
                   className="relative"
                   style={{
@@ -65,7 +65,7 @@ export function StepIndicator({ step, total, labels, onStepClick }) {
                 </button>
                 <span className="hidden md:block mt-2 font-display text-[9px] uppercase tracking-[0.12em] text-center"
                   style={{ color: active || done ? "var(--text-primary)" : "var(--text-muted)", transition: `color 420ms ${EASE}` }}>
-                  {label}
+                  {tr(label)}
                 </span>
               </div>
               {i < labels.length - 1 && (
@@ -86,16 +86,16 @@ export function StepCompte({ data, set, emailValid, google, googleExpired }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>CRÉER VOTRE ACCÈS</h2>
-        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{google ? "Votre identité Google est confirmée. Complétez votre profil pour ouvrir votre espace." : "Rejoignez les entrepreneurs qui protègent leurs projets."}</p>
+        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{tr("CRÉER VOTRE ACCÈS")}</h2>
+        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{google ? tr("Votre identité Google est confirmée. Complétez votre profil pour ouvrir votre espace.") : tr("Rejoignez les entrepreneurs qui protègent leurs projets.")}</p>
       </div>
-      {googleExpired && <p role="alert" className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>La session Google a expiré. Recommencez avec le bouton ci-dessous.</p>}
+      {googleExpired && <p role="alert" className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>{tr("La session Google a expiré. Recommencez avec le bouton ci-dessous.")}</p>}
       <div className="grid grid-cols-2 gap-4">
-        <Field label="PRÉNOM *" value={data.first_name} onChange={(v) => set("first_name", v)} />
-        <Field label="NOM *" value={data.last_name} onChange={(v) => set("last_name", v)} />
+        <Field label={tr("PRÉNOM *")} value={data.first_name} onChange={(v) => set("first_name", v)} />
+        <Field label={tr("NOM *")} value={data.last_name} onChange={(v) => set("last_name", v)} />
       </div>
       <Field
-        label="ADRESSE E-MAIL PROFESSIONNELLE *"
+        label={tr("ADRESSE E-MAIL PROFESSIONNELLE *")}
         type="email"
         value={data.email}
         onChange={(v) => set("email", v)}
@@ -103,7 +103,7 @@ export function StepCompte({ data, set, emailValid, google, googleExpired }) {
         valid={emailValid}
         invalid={data.email.length > 5 && !emailValid}
       />
-      <Field label="ENTREPRISE / ORGANISATION (optionnel)" value={data.company} onChange={(v) => set("company", v)} />
+      <Field label={tr("ENTREPRISE / ORGANISATION (optionnel)")} value={data.company} onChange={(v) => set("company", v)} />
       {!google && <GoogleButton className="pt-2" />}
     </div>
   );
@@ -114,10 +114,10 @@ export function StepSecurite({ data, set, s, pwMatch }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>SÉCURISER VOTRE ACCÈS</h2>
-        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Choisissez un mot de passe fort pour protéger votre espace.</p>
+        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{tr("SÉCURISER VOTRE ACCÈS")}</h2>
+        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Choisissez un mot de passe fort pour protéger votre espace.")}</p>
       </div>
-      <PasswordField label="MOT DE PASSE *" value={data.password} onChange={(v) => set("password", v)} />
+      <PasswordField label={tr("MOT DE PASSE *")} value={data.password} onChange={(v) => set("password", v)} />
       {data.password && (
         <div>
           <div className="flex items-center gap-3">
@@ -125,26 +125,26 @@ export function StepSecurite({ data, set, s, pwMatch }) {
               <div style={{ width: `${(s / 4) * 100}%`, height: "100%", background: s <= 1 ? "var(--crimson)" : s === 2 ? "var(--amber)" : "var(--emerald)", transition: "width 0.3s" }} />
             </div>
             <span className="font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: s <= 1 ? "var(--crimson)" : s === 2 ? "var(--amber)" : "var(--emerald)" }}>
-              {s <= 1 ? "FAIBLE" : s === 2 ? "MOYEN" : "FORT"}
+              {s <= 1 ? tr("FAIBLE") : s === 2 ? tr("MOYEN") : tr("FORT")}
             </span>
           </div>
           <ul className="mt-3 space-y-1.5">
-            <Criterion ok={data.password.length >= 8} label="Au moins 8 caractères" />
-            <Criterion ok={/[A-Z]/.test(data.password)} label="Une lettre majuscule" />
-            <Criterion ok={/\d/.test(data.password)} label="Un chiffre" />
-            <Criterion ok={/[^A-Za-z0-9]/.test(data.password)} label="Un caractère spécial" />
+            <Criterion ok={data.password.length >= 8} label={tr("Au moins 8 caractères")} />
+            <Criterion ok={/[A-Z]/.test(data.password)} label={tr("Une lettre majuscule")} />
+            <Criterion ok={/\d/.test(data.password)} label={tr("Un chiffre")} />
+            <Criterion ok={/[^A-Za-z0-9]/.test(data.password)} label={tr("Un caractère spécial")} />
           </ul>
         </div>
       )}
       <PasswordField
-        label="CONFIRMER LE MOT DE PASSE *"
+        label={tr("CONFIRMER LE MOT DE PASSE *")}
         value={data.password_confirm}
         onChange={(v) => set("password_confirm", v)}
         valid={!!data.password_confirm && pwMatch}
         invalid={!!data.password_confirm && !pwMatch}
       />
       {data.password_confirm && !pwMatch && (
-        <p className="font-body text-[12px]" style={{ color: "var(--crimson)" }}>✕ Les mots de passe ne correspondent pas.</p>
+        <p className="font-body text-[12px]" style={{ color: "var(--crimson)" }}>{tr("✕ Les mots de passe ne correspondent pas.")}</p>
       )}
     </div>
   );
@@ -155,20 +155,20 @@ export function StepProfil({ data, set }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>VOTRE PROFIL</h2>
-        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Quelques informations pour personnaliser votre espace.</p>
+        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{tr("VOTRE PROFIL")}</h2>
+        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Quelques informations pour personnaliser votre espace.")}</p>
       </div>
-      <CustomSelect label="VOTRE RÔLE *" value={data.role} onChange={(v) => set("role", v)}
+      <CustomSelect label={tr("VOTRE RÔLE *")} value={data.role} onChange={(v) => set("role", v)}
         options={["Fondateur / CEO", "Avocat / Juriste", "Consultant", "Directeur Commercial", "Investisseur", "Designer / Créatif", "Architecte / Ingénieur", "Médecin / Santé", "Autre"]} />
-      {data.role === "Autre" && <Field label="PRÉCISEZ VOTRE RÔLE *" value={data.role_other} onChange={(v) => set("role_other", v)} />}
-      <CustomSelect label="SECTEUR D'ACTIVITÉ *" value={data.sector} onChange={(v) => set("sector", v)}
+      {data.role === "Autre" && <Field label={tr("PRÉCISEZ VOTRE RÔLE *")} value={data.role_other} onChange={(v) => set("role_other", v)} />}
+      <CustomSelect label={tr("SECTEUR D'ACTIVITÉ *")} value={data.sector} onChange={(v) => set("sector", v)}
         options={["Technologie / Startups", "Juridique", "Conseil", "Finance / Investissement", "Architecture / BTP", "Santé", "Éducation", "Industrie", "Autre"]} />
-      {data.sector === "Autre" && <Field label="PRÉCISEZ VOTRE SECTEUR *" value={data.sector_other} onChange={(v) => set("sector_other", v)} />}
-      <CustomSelect label="TAILLE D'ENTREPRISE" value={data.company_size} onChange={(v) => set("company_size", v)}
+      {data.sector === "Autre" && <Field label={tr("PRÉCISEZ VOTRE SECTEUR *")} value={data.sector_other} onChange={(v) => set("sector_other", v)} />}
+      <CustomSelect label={tr("TAILLE D'ENTREPRISE")} value={data.company_size} onChange={(v) => set("company_size", v)}
         options={["Indépendant", "2-10 personnes", "11-50 personnes", "51-200 personnes", "200+"]} />
-      <CustomSelect label="PAYS *" value={data.country} onChange={(v) => set("country", v)}
+      <CustomSelect label={tr("PAYS *")} value={data.country} onChange={(v) => set("country", v)}
         options={["Côte d'Ivoire", "Sénégal", "France", "Belgique", "Canada", "Maroc", "Tunisie", "Suisse", "Cameroun", "Autre"]} />
-      {data.country === "Autre" && <Field label="PRÉCISEZ VOTRE PAYS *" value={data.country_other} onChange={(v) => set("country_other", v)} />}
+      {data.country === "Autre" && <Field label={tr("PRÉCISEZ VOTRE PAYS *")} value={data.country_other} onChange={(v) => set("country_other", v)} />}
     </div>
   );
 }
@@ -184,11 +184,11 @@ export function StepContexte({ data, set }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>CONTEXTE D'USAGE</h2>
-        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Pour adapter Revone à vos besoins réels.</p>
+        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{tr("CONTEXTE D'USAGE")}</h2>
+        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Pour adapter Revone à vos besoins réels.")}</p>
       </div>
       <div>
-        <div className="label-tech mb-2">CAS D'USAGE PRINCIPAUX * (plusieurs choix)</div>
+        <div className="label-tech mb-2">{tr("CAS D'USAGE PRINCIPAUX * (plusieurs choix)")}</div>
         <div className="grid grid-cols-2 gap-2">
           {USE_CASES.map((u) => {
             const checked = data.use_cases.includes(u);
@@ -206,16 +206,16 @@ export function StepContexte({ data, set }) {
           })}
         </div>
       </div>
-      <CustomSelect label="PROBLÈME PRINCIPAL *" value={data.main_problem} onChange={(v) => set("main_problem", v)}
+      <CustomSelect label={tr("PROBLÈME PRINCIPAL *")} value={data.main_problem} onChange={(v) => set("main_problem", v)}
         options={["Mes fichiers fuient après envoi", "Je ne sais pas qui lit mes documents", "Je cherche des preuves légales en cas de fuite", "Je découvre Revone par curiosité"]} />
-      <CustomSelect label="FRÉQUENCE DE PARTAGE *" value={data.sharing_frequency} onChange={(v) => set("sharing_frequency", v)}
+      <CustomSelect label={tr("FRÉQUENCE DE PARTAGE *")} value={data.sharing_frequency} onChange={(v) => set("sharing_frequency", v)}
         options={["Quotidiennement", "Plusieurs fois par semaine", "Plusieurs fois par mois", "Occasionnellement"]} />
-      <CustomSelect label="COMMENT NOUS AVEZ-VOUS CONNU ? *" value={data.acquisition_source} onChange={(v) => set("acquisition_source", v)}
+      <CustomSelect label={tr("COMMENT NOUS AVEZ-VOUS CONNU ? *")} value={data.acquisition_source} onChange={(v) => set("acquisition_source", v)}
         options={["Recommandation d'un ami / collègue", "LinkedIn", "Twitter / X", "Instagram", "Google (recherche)", "YouTube", "Article de blog / presse", "Événement / salon", "Newsletter", "Podcast", "Autre"]} />
       {data.acquisition_source === "Recommandation d'un ami / collègue" && (
-        <Field label="PAR QUI ? (optionnel)" value={data.acquisition_referrer} onChange={(v) => set("acquisition_referrer", v)} />
+        <Field label={tr("PAR QUI ? (optionnel)")} value={data.acquisition_referrer} onChange={(v) => set("acquisition_referrer", v)} />
       )}
-      <Field label="OUTILS DÉJÀ UTILISÉS (optionnel)" value={data.previously_used_tools} onChange={(v) => set("previously_used_tools", v)} />
+      <Field label={tr("OUTILS DÉJÀ UTILISÉS (optionnel)")} value={data.previously_used_tools} onChange={(v) => set("previously_used_tools", v)} />
     </div>
   );
 }
@@ -239,8 +239,8 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>RÉCAPITULATIF</h2>
-        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Vérifiez vos informations avant de créer votre espace.</p>
+        <h2 className="font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{tr("RÉCAPITULATIF")}</h2>
+        <p className="mt-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Vérifiez vos informations avant de créer votre espace.")}</p>
       </div>
 
       {/* Récapitulatif */}
@@ -255,15 +255,11 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
 
       {/* Checkboxes légales */}
       <div className="space-y-3 font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
-        <Check2 checked={data.accepts_terms} onChange={(v) => set("accepts_terms", v)}>
-          J'accepte les <a className="underline" href="/cgu" target="_blank" rel="noreferrer" style={{ color: "var(--gold-dark)" }}>Conditions Générales d'Utilisation</a> *
+        <Check2 checked={data.accepts_terms} onChange={(v) => set("accepts_terms", v)}>{tr("J'accepte les")}{" "}<a className="underline" href="/cgu" target="_blank" rel="noreferrer" style={{ color: "var(--gold-dark)" }}>{tr("Conditions Générales d'Utilisation")}</a> *
         </Check2>
-        <Check2 checked={data.accepts_privacy} onChange={(v) => set("accepts_privacy", v)}>
-          J'accepte la <a className="underline" href="/privacy" target="_blank" rel="noreferrer" style={{ color: "var(--gold-dark)" }}>Politique de Confidentialité</a> *
+        <Check2 checked={data.accepts_privacy} onChange={(v) => set("accepts_privacy", v)}>{tr("J'accepte la")}{" "}<a className="underline" href="/privacy" target="_blank" rel="noreferrer" style={{ color: "var(--gold-dark)" }}>{tr("Politique de Confidentialité")}</a> *
         </Check2>
-        <Check2 checked={data.accepts_marketing} onChange={(v) => set("accepts_marketing", v)}>
-          J'accepte de recevoir des communications Revone (optionnel)
-        </Check2>
+        <Check2 checked={data.accepts_marketing} onChange={(v) => set("accepts_marketing", v)}>{tr("J'accepte de recevoir des communications Revone (optionnel)")}</Check2>
       </div>
 
       {/* Erreur */}
@@ -272,13 +268,9 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
           ✕ {error}
           {error.includes("existe déjà") && (
             <div className="mt-2">
-              <Link to="/login" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>
-                → Se connecter avec cet e-mail
-              </Link>
+              <Link to="/login" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("→ Se connecter avec cet e-mail")}</Link>
               {" · "}
-              <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>
-                → Mot de passe oublié
-              </Link>
+              <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("→ Mot de passe oublié")}</Link>
             </div>
           )}
         </div>
@@ -290,7 +282,7 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
         disabled={!data.accepts_terms || !data.accepts_privacy || loading}
         onClick={onSubmit}
       >
-        <span>{loading ? "CRÉATION EN COURS… ◈" : "CRÉER MON ESPACE DE CONTRÔLE ◈"}</span>
+        <span>{loading ? tr("CRÉATION EN COURS… ◈") : tr("CRÉER MON ESPACE DE CONTRÔLE ◈")}</span>
       </button>
     </div>
   );
@@ -315,8 +307,8 @@ function PasswordField({ label, value, onChange, valid, invalid }) {
       <label className="label-tech block mb-2">{label}</label>
       <div className="relative">
         <input type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)}
-          className={`rv-input pr-11 ${valid ? "is-valid" : ""} ${invalid ? "is-invalid" : ""}`} />
-        <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }}>
+          className={`rv-input pe-11 ${valid ? "is-valid" : ""} ${invalid ? "is-invalid" : ""}`} />
+        <button type="button" onClick={() => setShow(!show)} className="absolute end-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }}>
           {show ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>

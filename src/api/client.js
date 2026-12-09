@@ -4,6 +4,7 @@
 // Chaque requête porte l'en-tête « X-Revone-Client: web », exigé par le serveur pour toute écriture authentifiée
 // par cookie (protection CSRF). Le droit d'administration (grant) est lui aussi un cookie HttpOnly.
 import { trackRequest } from '@/lib/activity';
+import { tr } from '@/i18n';
 
 const CLIENT_HEADER = { 'X-Revone-Client': 'web' };
 const ADMIN_UNTIL_KEY = 'revone_admin_until';
@@ -39,7 +40,7 @@ async function send(method, url, { body, raw, headers = {}, signal, expectSessio
     res = await fetch(url, { method, headers: h, credentials: 'same-origin', signal, body: raw ? body : body !== undefined ? JSON.stringify(body) : undefined });
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
-    throw new ApiError('Connexion au serveur impossible. Vérifiez votre connexion internet puis réessayez.', 0, 'network');
+    throw new ApiError(tr('Connexion au serveur impossible. Vérifiez votre connexion internet puis réessayez.'), 0, 'network');
   }
   return handleResponse(res, url, expectSession);
 }
@@ -56,7 +57,8 @@ async function handleResponse(res, url, expectSession) {
     if (res.status === 403 && (code === 'admin_grant_required' || /administrateur requis/i.test(data?.error?.message || ''))) {
       session.del(ADMIN_UNTIL_KEY); emit('revone:admin-locked');
     }
-    const message = data?.error?.message || data?.detail || (res.status >= 500 ? 'Le serveur a rencontré un problème. Réessayez dans un instant.' : `Erreur ${res.status}`);
+    // Les messages du serveur sont en français : traduits ici quand ils figurent au dictionnaire
+    const message = tr(data?.error?.message || data?.detail || (res.status >= 500 ? 'Le serveur a rencontré un problème. Réessayez dans un instant.' : 'Erreur {status}'), { status: res.status });
     throw new ApiError(message, res.status, code, data);
   }
   return data;
@@ -70,8 +72,8 @@ function uploadWithProgress(method, url, { body, headers, onProgress, signal }) 
     xhr.withCredentials = true;
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
-    xhr.onerror = () => reject(new ApiError('Connexion au serveur impossible pendant l\'envoi.', 0, 'network'));
-    xhr.onabort = () => reject(Object.assign(new Error('Envoi annulé.'), { name: 'AbortError' }));
+    xhr.onerror = () => reject(new ApiError(tr('Connexion au serveur impossible pendant l\'envoi.'), 0, 'network'));
+    xhr.onabort = () => reject(Object.assign(new Error(tr('Envoi annulé.')), { name: 'AbortError' }));
     xhr.onload = () => {
       const res = new Response(xhr.responseText, { status: xhr.status, headers: { 'content-type': xhr.getResponseHeader('content-type') || '' } });
       handleResponse(res, url, true).then(resolve, reject);

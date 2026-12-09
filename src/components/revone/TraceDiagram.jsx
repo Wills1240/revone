@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { LOCALE } from "@/i18n";
 import { MapPin, Clock, Monitor, Smartphone, Tablet, Shield, Activity, Globe, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { frenchCountry } from "@/lib/geoUtils";
+import { tr } from "@/i18n";
 
 const ACTIVE_MS = 5 * 60 * 1000;
 const DASHED = "repeating-linear-gradient(to bottom, var(--gold) 0, var(--gold) 4px, transparent 4px, transparent 8px)";
@@ -53,42 +55,37 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
 
   if (readers.length === 0) {
     return (
-      <section className="rv-card p-6 md:p-8" aria-label="Schéma de traçage">
-        <h3 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>SCHÉMA DE TRAÇAGE</h3>
+      <section className="rv-card p-6 md:p-8" aria-label={tr("Schéma de traçage")}>
+        <h3 className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>{tr("SCHÉMA DE TRAÇAGE")}</h3>
         <div className="flex flex-col items-center py-6 text-center">
           <span className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-3" aria-hidden
             style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)" }}>
             <Shield size={22} />
           </span>
-          <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>AUCUNE LECTURE POUR L'INSTANT</div>
-          <p className="mt-2 font-body text-[13px] max-w-md" style={{ color: "var(--text-secondary)" }}>
-            Le schéma se dessine dès qu'un destinataire ouvre ce document protégé : lieu, appareil et heure de chaque lecture.
-          </p>
+          <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>{tr("AUCUNE LECTURE POUR L'INSTANT")}</div>
+          <p className="mt-2 font-body text-[13px] max-w-md" style={{ color: "var(--text-secondary)" }}>{tr("Le schéma se dessine dès qu'un destinataire ouvre ce document protégé : lieu, appareil et heure de chaque lecture.")}</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="rv-card p-4 md:p-6" aria-label={`Schéma de traçage${fileName ? ` de ${fileName}` : ""}`}>
+    <section className="rv-card p-4 md:p-6" aria-label={tr("Schéma de traçage{p0}", { p0: fileName ? ` de ${fileName}` : "" })}>
       {/* En-tête */}
       <div className="flex items-start justify-between gap-3 mb-5">
         <div className="min-w-0">
-          <h3 className="label-tech" style={{ color: "var(--gold-dark)" }}>SCHÉMA DE TRAÇAGE EN TEMPS RÉEL</h3>
+          <h3 className="label-tech" style={{ color: "var(--gold-dark)" }}>{tr("SCHÉMA DE TRAÇAGE EN TEMPS RÉEL")}</h3>
           {fileName && (
             <div className="font-body text-[13px] mt-1 flex items-center gap-1.5 min-w-0" style={{ color: "var(--text-primary)" }}>
               <FileText size={13} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} /> <span className="truncate">{fileName}</span>
             </div>
           )}
           <p className="font-body text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>
-            {readers.length} lecteur{readers.length > 1 ? "s" : ""}, {activeReaders.length} actif{activeReaders.length > 1 ? "s" : ""} en ce moment
-          </p>
+            {readers.length}{" "}{tr("lecteur")}{readers.length > 1 ? tr("s") : ""}, {activeReaders.length}{" "}{tr("actif")}{activeReaders.length > 1 ? tr("s") : ""}{" "}{tr("en ce moment")}</p>
         </div>
         {activeReaders.length > 0 && (
           <div className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.1em] flex-shrink-0" style={{ color: "var(--emerald)" }}>
-            <span className="animate-dot-pulse" aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: "var(--emerald)" }} />
-            EN DIRECT
-          </div>
+            <span className="animate-dot-pulse" aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: "var(--emerald)" }} />{tr("EN DIRECT")}</div>
         )}
       </div>
 
@@ -100,8 +97,8 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
             <Shield size={24} />
           </div>
         </div>
-        <div className="mt-2 font-display text-[13px] text-center break-words" style={{ color: "var(--text-primary)" }}>{ownerName || "VOUS"}</div>
-        <div className="label-tech" style={{ color: "var(--gold-dark)" }}>SOURCE, PROPRIÉTAIRE</div>
+        <div className="mt-2 font-display text-[13px] text-center break-words" style={{ color: "var(--text-primary)" }}>{ownerName || tr("VOUS")}</div>
+        <div className="label-tech" style={{ color: "var(--gold-dark)" }}>{tr("SOURCE, PROPRIÉTAIRE")}</div>
       </div>
 
       {/* Liaison verticale */}
@@ -121,7 +118,7 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
         )}
 
         {/* Lecteurs, chacun relié à la liaison horizontale */}
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Lecteurs du document">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label={tr("Lecteurs du document")}>
           {readers.map((reader) => (
             <li key={reader.linkId}>
               <div className="flex justify-center" aria-hidden>
@@ -147,14 +144,14 @@ function ReaderNode({ reader }) {
   return (
     <div className="p-4 h-full relative" style={{ background: "var(--bg-elevated)", boxShadow: `inset 3px 0 0 ${statusColor}`, borderRadius: "var(--r-md)" }}>
       {isActive && (
-        <div className="absolute top-3 right-3 flex items-center gap-1" title="Lecture en cours">
+        <div className="absolute top-3 end-3 flex items-center gap-1" title={tr("Lecture en cours")}>
           <span className="animate-dot-pulse" aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: "var(--emerald)" }} />
-          <span className="sr-only">Lecture en cours</span>
+          <span className="sr-only">{tr("Lecture en cours")}</span>
         </div>
       )}
 
       {/* Identité du lecteur */}
-      <div className="flex items-center gap-2.5 mb-3 pr-4">
+      <div className="flex items-center gap-2.5 mb-3 pe-4">
         <div className="flex items-center justify-center flex-shrink-0" aria-hidden
           style={{ width: 32, height: 32, background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--gold-subtle)", borderRadius: 16, color: reader.hasBlocked ? "var(--crimson)" : "var(--gold-dark)" }}>
           <span className="font-display text-[12px]">{reader.name[0]?.toUpperCase() || "?"}</span>
@@ -175,13 +172,13 @@ function ReaderNode({ reader }) {
       {/* Lieu de la dernière lecture */}
       <div className="flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.06em] mb-1.5" style={{ color: "var(--text-primary)" }}>
         <MapPin size={12} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} />
-        <span className="truncate">{reader.city || "Ville inconnue"}, {frenchCountry(reader.country)}</span>
+        <span className="truncate">{reader.city || tr("Ville inconnue")}, {frenchCountry(reader.country)}</span>
       </div>
 
       {/* Coordonnées (si disponibles) */}
       {Number.isFinite(reader.lat) && Number.isFinite(reader.lng) && (
         <div className="font-mono text-[10px] mb-2" style={{ color: "var(--text-muted)" }}>
-          {reader.lat.toFixed(4)}°, {reader.lng.toFixed(4)}°, IP : {reader.ip || "non disponible"}
+          {reader.lat.toFixed(4)}°, {reader.lng.toFixed(4)}{tr("°, IP :")}{" "}{reader.ip || tr("non disponible")}
         </div>
       )}
 
@@ -197,7 +194,7 @@ function ReaderNode({ reader }) {
               <span style={{ color: "var(--text-muted)" }}>{reader.os}</span>
             </>
           )}
-          {!reader.brand && !reader.model && !reader.os && <span>Appareil non identifié</span>}
+          {!reader.brand && !reader.model && !reader.os && <span>{tr("Appareil non identifié")}</span>}
         </div>
         {reader.browser && (
           <div className="flex items-center gap-1.5 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
@@ -209,10 +206,10 @@ function ReaderNode({ reader }) {
       {/* Heure précise de la dernière lecture */}
       <div className="flex items-center justify-between gap-2 mt-3 pt-2 flex-wrap" style={{ borderTop: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-          <Clock size={10} aria-hidden /> {new Date(reader.timestamp).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
+          <Clock size={10} aria-hidden /> {new Date(reader.timestamp).toLocaleString(LOCALE, { dateStyle: "short", timeStyle: "medium" })}
         </div>
         <div className="flex items-center gap-1 font-display text-[10px] uppercase tracking-[0.08em]" style={{ color: statusColor }}>
-          <Activity size={10} aria-hidden /> {reader.eventCount} événement{reader.eventCount > 1 ? "s" : ""}
+          <Activity size={10} aria-hidden /> {reader.eventCount}{" "}{tr("événement")}{reader.eventCount > 1 ? tr("s") : ""}
         </div>
       </div>
 
@@ -221,7 +218,7 @@ function ReaderNode({ reader }) {
         <span className="inline-flex items-center gap-1 px-2 py-1 font-display text-[10px] uppercase tracking-[0.1em]"
           style={{ background: reader.hasBlocked ? "var(--crimson-bg)" : "var(--emerald-bg)", color: statusColor, borderRadius: "var(--r-pill)" }}>
           {reader.hasBlocked ? <AlertTriangle size={11} aria-hidden /> : <CheckCircle2 size={11} aria-hidden />}
-          {reader.hasBlocked ? "INCIDENTS DÉTECTÉS" : "ACCÈS NORMAL"}
+          {reader.hasBlocked ? tr("INCIDENTS DÉTECTÉS") : tr("ACCÈS NORMAL")}
         </span>
       </div>
     </div>

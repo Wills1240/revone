@@ -1,10 +1,11 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
+import { tr } from "@/i18n";
 
 // Case à cocher présentée en ligne : bouton à bascule (aria-pressed). « controls » : id du dépliant qu'elle ouvre.
 export function Toggle({ icon, label, value, onChange, controls }) {
   return (
-    <button type="button" onClick={() => onChange(!value)} aria-pressed={!!value} aria-controls={controls} className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors"
+    <button type="button" onClick={() => onChange(!value)} aria-pressed={!!value} aria-controls={controls} className="w-full flex items-center gap-3 px-4 py-3 text-start transition-colors"
       style={{ background: value ? "var(--gold-subtle)" : "var(--fill-input)", boxShadow: value ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-md)" }}>
       <span style={{ color: value ? "var(--gold-dark)" : "var(--text-muted)" }} aria-hidden>{icon}</span>
       <span className="flex-1 font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{label}</span>
@@ -50,14 +51,14 @@ export function ChoiceGroup({ label, options, value, onChange, uppercase = true 
 }
 
 const STEPS = [
-  { n: 1, label: "DESTINATAIRE" },
-  { n: 2, label: "PROTECTIONS" },
-  { n: 3, label: "DURÉE" },
+  { n: 1, label: tr("DESTINATAIRE") },
+  { n: 2, label: tr("PROTECTIONS") },
+  { n: 3, label: tr("DURÉE") },
 ];
 
 export function StepIndicator({ step }) {
   return (
-    <ol className="flex items-center gap-2 mb-6 font-display text-[10px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }} aria-label="Étapes">
+    <ol className="flex items-center gap-2 mb-6 font-display text-[10px] uppercase tracking-[0.15em]" style={{ color: "var(--text-muted)" }} aria-label={tr("Étapes")}>
       {STEPS.map((s, i) => {
         const done = step > s.n;
         const active = step >= s.n;
@@ -68,7 +69,7 @@ export function StepIndicator({ step }) {
               {done ? <Check size={10} aria-hidden /> : s.n}
             </span>
             <span style={{ color: step === s.n ? "var(--text-primary)" : undefined }}>{s.label}</span>
-            {done && <span className="sr-only">(terminée)</span>}
+            {done && <span className="sr-only">{tr("(terminée)")}</span>}
             {i < STEPS.length - 1 && <span aria-hidden style={{ flex: 1, height: 1, background: done ? "var(--gold)" : "var(--rv-border)" }} />}
           </li>
         );

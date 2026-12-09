@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, X } from "lucide-react";
 import { MOBILE_TABS, MOBILE_MORE } from "@/lib/navigation";
 import { TAB_SPRING, EASE_IOS } from "@/lib/motion";
+import { tr } from "@/i18n";
 
 function Badge({ value, tone = "gold" }) {
   if (!value) return null;
@@ -25,8 +26,8 @@ export default function MobileNav({ incidents = 0, requests = 0 }) {
   return (
     <>
       <nav
-        aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-stretch justify-around"
+        aria-label={tr("Navigation mobile")}
+        className="md:hidden fixed bottom-0 start-0 end-0 z-50 flex items-stretch justify-around"
         style={{
           height: "calc(62px + env(safe-area-inset-bottom, 0px))", background: "var(--bg-translucent)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
           borderTop: "1px solid var(--separator)", boxShadow: "0 -2px 12px rgba(0,0,0,0.05)", paddingBottom: "env(safe-area-inset-bottom, 0px)",
@@ -38,10 +39,10 @@ export default function MobileNav({ incidents = 0, requests = 0 }) {
           return (
             <Link key={item.to} to={item.to} aria-current={isActive ? "page" : undefined} aria-label={item.short}
               className="rv-press flex flex-col items-center justify-center gap-1 flex-1 relative">
-              {isActive && <motion.span layoutId="rv-mnav-bar" className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-9" style={{ background: "var(--gold)", borderRadius: "var(--r-pill)" }} transition={TAB_SPRING} aria-hidden />}
+              {isActive && <motion.span layoutId="rv-mnav-bar" className="absolute top-0 start-1/2 -translate-x-1/2 h-[2px] w-9" style={{ background: "var(--gold)", borderRadius: "var(--r-pill)" }} transition={TAB_SPRING} aria-hidden />}
               <motion.div className="relative" animate={{ scale: isActive ? 1.12 : 1, y: isActive ? -1 : 0 }} transition={TAB_SPRING}>
                 <Icon size={20} style={{ color: isActive ? "var(--gold-dark)" : "var(--text-muted)" }} aria-hidden />
-                <span className="absolute -top-1.5 -right-2.5">
+                <span className="absolute -top-1.5 -end-2.5">
                   {item.to === "/alerts" && <Badge value={incidents} tone="crimson" />}
                 </span>
               </motion.div>
@@ -51,14 +52,14 @@ export default function MobileNav({ incidents = 0, requests = 0 }) {
             </Link>
           );
         })}
-        <button onClick={() => setMoreOpen(true)} aria-label="Plus de pages" aria-expanded={moreOpen}
+        <button onClick={() => setMoreOpen(true)} aria-label={tr("Plus de pages")} aria-expanded={moreOpen}
           className="rv-press flex flex-col items-center justify-center gap-1 flex-1 relative" style={{ color: inMore ? "var(--gold-dark)" : "var(--text-muted)" }}>
-          {inMore && <motion.span layoutId="rv-mnav-bar" className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-9" style={{ background: "var(--gold)", borderRadius: "var(--r-pill)" }} transition={TAB_SPRING} aria-hidden />}
+          {inMore && <motion.span layoutId="rv-mnav-bar" className="absolute top-0 start-1/2 -translate-x-1/2 h-[2px] w-9" style={{ background: "var(--gold)", borderRadius: "var(--r-pill)" }} transition={TAB_SPRING} aria-hidden />}
           <span className="relative">
             <MoreHorizontal size={20} aria-hidden />
-            <span className="absolute -top-1.5 -right-2.5"><Badge value={requests} /></span>
+            <span className="absolute -top-1.5 -end-2.5"><Badge value={requests} /></span>
           </span>
-          <span className="font-display uppercase tracking-[0.04em]" style={{ fontSize: 8.5 }}>Plus</span>
+          <span className="font-display uppercase tracking-[0.04em]" style={{ fontSize: 8.5 }}>{tr("Plus")}</span>
         </button>
       </nav>
 
@@ -67,16 +68,16 @@ export default function MobileNav({ incidents = 0, requests = 0 }) {
           <>
             <motion.div key="more-backdrop" className="fixed inset-0 z-50 rv-backdrop md:hidden" onClick={() => setMoreOpen(false)}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} aria-hidden />
-            <motion.div key="more-sheet" role="dialog" aria-modal="true" aria-label="Navigation étendue"
-              className="md:hidden fixed bottom-0 left-0 right-0 z-50"
+            <motion.div key="more-sheet" role="dialog" aria-modal="true" aria-label={tr("Navigation étendue")}
+              className="md:hidden fixed bottom-0 start-0 end-0 z-50"
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.5, ease: EASE_IOS }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
               onDragEnd={(_, info) => { if (info.offset.y > 80 || info.velocity.y > 500) setMoreOpen(false); }}
               style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xl) var(--r-xl) 0 0", padding: "10px 16px calc(20px + env(safe-area-inset-bottom, 0px))", boxShadow: "0 -8px 32px rgba(0,0,0,0.14)" }}>
               <div className="mx-auto mb-3 h-1 w-10 rounded-full" style={{ background: "var(--rv-border)" }} aria-hidden />
               <div className="flex items-center justify-between mb-4">
-                <div className="label-tech" style={{ color: "var(--gold-dark)" }}>NAVIGATION ÉTENDUE</div>
-                <button onClick={() => setMoreOpen(false)} style={{ color: "var(--text-muted)" }} aria-label="Fermer"><X size={18} /></button>
+                <div className="label-tech" style={{ color: "var(--gold-dark)" }}>{tr("NAVIGATION ÉTENDUE")}</div>
+                <button onClick={() => setMoreOpen(false)} style={{ color: "var(--text-muted)" }} aria-label={tr("Fermer")}><X size={18} /></button>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {MOBILE_MORE.map((item, i) => {
@@ -88,7 +89,7 @@ export default function MobileNav({ incidents = 0, requests = 0 }) {
                         style={{ background: isActive ? "var(--gold-subtle)" : "var(--bg-base)", boxShadow: isActive ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-md)", color: isActive ? "var(--gold-dark)" : "var(--text-primary)" }}>
                         <Icon size={18} aria-hidden />
                         <span className="font-display text-[11px] uppercase tracking-[0.08em]">{item.short}</span>
-                        {item.to === "/requests" && <span className="ml-auto"><Badge value={requests} /></span>}
+                        {item.to === "/requests" && <span className="ms-auto"><Badge value={requests} /></span>}
                       </Link>
                     </motion.div>
                   );

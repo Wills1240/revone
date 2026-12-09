@@ -8,12 +8,14 @@ import { HeaderPopover, GlideList } from "./HeaderPopover";
 import { useAuth } from "@/lib/AuthContext";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { ChevronDown, Settings, LogOut, Search, Sun, Moon, Shield } from "lucide-react";
+import { tr } from "@/i18n";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 function NavBadge({ value, tone, active }) {
   if (!value) return null;
   const crimson = tone === "crimson";
   return (
-    <span className={`inline-flex items-center justify-center font-display ${crimson && !active ? "animate-blink" : ""}`} aria-label={crimson ? `${value} incidents non lus` : `${value} demandes en attente`}
+    <span className={`inline-flex items-center justify-center font-display ${crimson && !active ? "animate-blink" : ""}`} aria-label={crimson ? tr("{p0} incidents non lus", { p0: value }) : tr("{p0} demandes en attente", { p0: value })}
       style={{ background: active ? "rgba(20,20,20,0.85)" : crimson ? "var(--crimson)" : "var(--gold)", color: active ? "#F7F7F5" : crimson ? "#fff" : "var(--on-gold)", fontSize: 10, minWidth: 18, height: 18, borderRadius: 9, padding: "0 5px", fontWeight: 600, transition: "background .3s" }}>
       {value > 99 ? "99+" : value}
     </span>
@@ -36,10 +38,10 @@ export default function Topbar({ initials = "?", incidents = 0, requests = 0, no
 
   return (
     <header className="rv-topbar" style={{ height: 58 }}>
-      <div className="h-full pl-4 pr-3 md:pl-5 flex items-center gap-3 md:gap-5">
+      <div className="h-full ps-4 pe-3 md:ps-5 flex items-center gap-3 md:gap-5">
         <Logo size={20} to="/dashboard" />
 
-        <nav aria-label="Navigation principale" className="hidden md:flex flex-1 min-w-0 justify-center">
+        <nav aria-label={tr("Navigation principale")} className="hidden md:flex flex-1 min-w-0 justify-center">
           <NavTabs
             items={NAV_ITEMS}
             activePath={location.pathname}
@@ -47,16 +49,17 @@ export default function Topbar({ initials = "?", incidents = 0, requests = 0, no
           />
         </nav>
 
-        <div className="ml-auto md:ml-0 flex items-center gap-1.5 md:gap-2">
-          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("revone:open-palette"))} className="rv-iconbtn rv-press" aria-label="Rechercher (Ctrl + K)" title="Rechercher (Ctrl + K)">
+        <div className="ms-auto md:ms-0 flex items-center gap-1.5 md:gap-2">
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("revone:open-palette"))} className="rv-iconbtn rv-press" aria-label={tr("Rechercher (Ctrl + K)")} title={tr("Rechercher (Ctrl + K)")}>
             <Search size={17} />
           </button>
-          <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} className="rv-iconbtn rv-press hidden sm:inline-flex" aria-label={dark ? "Passer au thème clair" : "Passer au thème sombre"} title={dark ? "Thème clair" : "Thème sombre"}>
+          <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} className="rv-iconbtn rv-press hidden sm:inline-flex" aria-label={dark ? tr("Passer au thème clair") : tr("Passer au thème sombre")} title={dark ? tr("Thème clair") : tr("Thème sombre")}>
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
+          <LanguageSwitcher className="rv-lang--bar hidden lg:block" id="language-bar" />
           <NotificationBell unread={notifications} />
 
-          <button ref={accountRef} onClick={() => setOpen((v) => !v)} className="rv-press flex items-center gap-2" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "rv-account-menu" : undefined}>
+          <button ref={accountRef} onClick={() => setOpen((v) => !v)} className="rv-press flex items-center gap-2" aria-label={tr("Menu du compte")} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "rv-account-menu" : undefined}>
             <span className="inline-flex items-center justify-center font-display"
               style={{ width: 36, height: 36, borderRadius: 18, background: "var(--bg-elevated)", fontSize: 13, color: "var(--text-primary)" }}>
               {initials}
@@ -65,23 +68,23 @@ export default function Topbar({ initials = "?", incidents = 0, requests = 0, no
           </button>
 
           {/* Menu du compte : fondu dans l'en-tête, s'agrandit jusqu'à sa taille, pastille glissante au survol */}
-          <HeaderPopover open={open} onClose={close} anchorRef={accountRef} id="rv-account-menu" role="menu" label="Menu du compte" width={280}>
+          <HeaderPopover open={open} onClose={close} anchorRef={accountRef} id="rv-account-menu" role="menu" label={tr("Menu du compte")} width={280}>
             <div className="px-4 py-3.5" style={{ borderBottom: "1px solid var(--separator)" }}>
-              <div className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>{user?.full_name || "Mon compte"}</div>
+              <div className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>{user?.full_name || tr("Mon compte")}</div>
               <div className="font-body text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</div>
             </div>
             <GlideList className="p-2" activeKey={open ? "open" : "closed"}>
               <Link to="/settings" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: "var(--r-sm)" }}>
-                <span className="rv-glide-shift flex items-center gap-2.5"><Settings size={14} aria-hidden /> CONFIGURATION</span>
+                <span className="rv-glide-shift flex items-center gap-2.5"><Settings size={14} aria-hidden />{" "}{tr("CONFIGURATION")}</span>
               </Link>
               {user?.role === "admin" && (
                 <Link to="/admin" role="menuitem" data-glide-item className="flex px-3 py-2.5 font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--text-primary)", borderRadius: "var(--r-sm)" }}>
-                  <span className="rv-glide-shift flex items-center gap-2.5"><Shield size={14} aria-hidden /> ADMINISTRATION</span>
+                  <span className="rv-glide-shift flex items-center gap-2.5"><Shield size={14} aria-hidden />{" "}{tr("ADMINISTRATION")}</span>
                 </Link>
               )}
               <div className="my-1.5 mx-2" style={{ borderTop: "1px solid var(--separator)" }} aria-hidden />
-              <button role="menuitem" data-glide-item onClick={() => logout(true)} className="w-full flex px-3 py-2.5 text-left font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--crimson)", borderRadius: "var(--r-sm)" }}>
-                <span className="rv-glide-shift flex items-center gap-2.5"><LogOut size={14} aria-hidden /> SE DÉCONNECTER</span>
+              <button role="menuitem" data-glide-item onClick={() => logout(true)} className="w-full flex px-3 py-2.5 text-start font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--crimson)", borderRadius: "var(--r-sm)" }}>
+                <span className="rv-glide-shift flex items-center gap-2.5"><LogOut size={14} aria-hidden />{" "}{tr("SE DÉCONNECTER")}</span>
               </button>
             </GlideList>
           </HeaderPopover>

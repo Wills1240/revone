@@ -1,4 +1,5 @@
 import { RefreshCw, WifiOff } from "lucide-react";
+import { tr } from "@/i18n";
 
 // Bandeau discret affiché quand une actualisation en arrière-plan a échoué : les données restent visibles,
 // l'utilisateur sait qu'elles peuvent dater et peut relancer le chargement.
@@ -9,15 +10,12 @@ export default function RefreshNotice({ error, onRetry }) {
       style={{ background: "var(--amber-bg)", borderRadius: "var(--r-md)" }}>
       <WifiOff size={16} aria-hidden style={{ color: "var(--amber)", flexShrink: 0 }} />
       <div className="flex-1 min-w-0">
-        <p className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
-          Actualisation automatique impossible. Les informations affichées datent du dernier chargement réussi.
-        </p>
+        <p className="font-body text-[13px]" style={{ color: "var(--text-primary)" }}>{tr("Actualisation automatique impossible. Les informations affichées datent du dernier chargement réussi.")}</p>
         {error.message && <p className="font-body text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>{error.message}</p>}
       </div>
       {onRetry && (
         <button type="button" onClick={onRetry} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "7px 12px", fontSize: 11 }}>
-          <RefreshCw size={13} aria-hidden /> RÉESSAYER
-        </button>
+          <RefreshCw size={13} aria-hidden />{" "}{tr("RÉESSAYER")}</button>
       )}
     </div>
   );

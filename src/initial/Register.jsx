@@ -11,6 +11,7 @@ import { StepIndicator, StepCompte, StepSecurite, StepProfil, StepContexte, Step
 import NetworkTreeSVG from "@/initial/NetworkTreeSVG";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { tr } from "@/i18n";
 
 // ─── Étapes ──────────────────────────────────────────────────────────────────
 const STEPS = ["COMPTE", "SÉCURITÉ", "PROFIL", "CONTEXTE", "CONFIRMATION"];
@@ -130,7 +131,7 @@ export default function Register() {
           "Essayez de vous connecter ou de réinitialiser votre mot de passe."
         );
       } else {
-        setRegisterError(msg || "Une erreur inattendue est survenue. Veuillez réessayer.");
+        setRegisterError(msg || tr("Une erreur inattendue est survenue. Veuillez réessayer."));
       }
     } finally {
       setRegistering(false);
@@ -144,10 +145,10 @@ export default function Register() {
     try {
       const result = await db.auth.verifyOtp({ email: data.email.trim().toLowerCase(), otpCode });
       // Le navigateur reçoit la session dans un cookie : la réponse contient le compte, pas de jeton
-      if (!result?.user) throw new Error("Vérification impossible.");
+      if (!result?.user) throw new Error(tr("Vérification impossible."));
       window.location.href = safeReturnTo("/dashboard");
     } catch (err) {
-      setOtpError(err?.message ?? "Code invalide. Vérifiez votre e-mail et réessayez.");
+      setOtpError(err?.message ?? tr("Code invalide. Vérifiez votre e-mail et réessayez."));
     } finally {
       setVerifying(false);
     }
@@ -161,7 +162,7 @@ export default function Register() {
       setOtpCode("");
       startResendCooldown();
     } catch (err) {
-      setOtpError("Impossible de renvoyer le code. Réessayez dans quelques instants.");
+      setOtpError(tr("Impossible de renvoyer le code. Réessayez dans quelques instants."));
     }
   }
 
@@ -189,17 +190,11 @@ export default function Register() {
             {/* Badge securité */}
             <div className="flex justify-center mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 font-display text-[10px] uppercase tracking-[0.2em]"
-                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-xs)" }}>
-                ◈ VÉRIFICATION D'IDENTITÉ
-              </span>
+                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-xs)" }}>{tr("◈ VÉRIFICATION D'IDENTITÉ")}</span>
             </div>
 
-            <h1 className="text-center font-display text-[22px] mb-1" style={{ color: "var(--text-primary)" }}>
-              CODE DE CONFIRMATION
-            </h1>
-            <p className="text-center font-body text-[13px] mb-1" style={{ color: "var(--text-secondary)" }}>
-              Un code à 6 chiffres a été envoyé à
-            </p>
+            <h1 className="text-center font-display text-[22px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("CODE DE CONFIRMATION")}</h1>
+            <p className="text-center font-body text-[13px] mb-1" style={{ color: "var(--text-secondary)" }}>{tr("Un code à 6 chiffres a été envoyé à")}</p>
             <p className="text-center font-display text-[14px] mb-8" style={{ color: "var(--gold-dark)" }}>
               {data.email}
             </p>
@@ -234,29 +229,26 @@ export default function Register() {
               disabled={verifying || otpCode.length < 6}
               className="btn-primary w-full inline-flex items-center justify-center gap-2 mb-4"
             >
-              <span>{verifying ? "VÉRIFICATION EN COURS…" : "CONFIRMER MON INSCRIPTION ◈"}</span>
+              <span>{verifying ? tr("VÉRIFICATION EN COURS…") : tr("CONFIRMER MON INSCRIPTION ◈")}</span>
             </button>
 
             {/* Renvoi du code */}
-            <div className="text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-              Code non reçu ?{" "}
+            <div className="text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Code non reçu ?")}{" "}
               {resendCooldown > 0 ? (
-                <span style={{ color: "var(--text-muted)" }}>Renvoyer dans {resendCooldown}s</span>
+                <span style={{ color: "var(--text-muted)" }}>{tr("Renvoyer dans")}{" "}{resendCooldown}{tr("s")}</span>
               ) : (
-                <button onClick={handleResend} className="font-display uppercase tracking-[0.08em]" style={{ color: "var(--gold-dark)" }}>
-                  RENVOYER LE CODE
-                </button>
+                <button onClick={handleResend} className="font-display uppercase tracking-[0.08em]" style={{ color: "var(--gold-dark)" }}>{tr("RENVOYER LE CODE")}</button>
               )}
             </div>
 
             {/* Note explicative */}
             <div className="mt-6 p-4" style={{ background: "var(--bg-base)", borderRadius: "var(--r-md)" }}>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>◈ COMMENT ÇA MARCHE</p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>{tr("◈ COMMENT ÇA MARCHE")}</p>
               <ol className="space-y-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                <li>1. Ouvrez votre boîte e-mail</li>
-                <li>2. Copiez le code à 6 chiffres reçu de Revone</li>
-                <li>3. Collez-le dans les cases ci-dessus</li>
-                <li>4. Cliquez sur « Confirmer »</li>
+                <li>{tr("1. Ouvrez votre boîte e-mail")}</li>
+                <li>{tr("2. Copiez le code à 6 chiffres reçu de Revone")}</li>
+                <li>{tr("3. Collez-le dans les cases ci-dessus")}</li>
+                <li>{tr("4. Cliquez sur « Confirmer »")}</li>
               </ol>
             </div>
           </div>
@@ -293,19 +285,17 @@ export default function Register() {
             <div className="flex justify-between mt-8 pt-6" style={{ borderTop: "1px solid var(--rv-border)" }}>
               {step > 1 ? (
                 <button className="btn-secondary inline-flex items-center gap-2" onClick={goBack}>
-                  <ArrowLeft size={14} /> RETOUR
-                </button>
+                  <ArrowLeft size={14} />{" "}{tr("RETOUR")}</button>
               ) : (
                 <Link to="/login" className="btn-secondary inline-flex items-center gap-2">
-                  <ArrowLeft size={14} /> J'AI DÉJÀ UN COMPTE
-                </Link>
+                  <ArrowLeft size={14} />{" "}{tr("J'AI DÉJÀ UN COMPTE")}</Link>
               )}
               <button
                 className="btn-primary inline-flex items-center gap-2"
                 disabled={!canGoNext}
                 onClick={goNext}
               >
-                <span>CONTINUER</span>
+                <span>{tr("CONTINUER")}</span>
                 <ArrowRight size={14} style={{ position: "relative", zIndex: 1 }} />
               </button>
             </div>
@@ -315,8 +305,7 @@ export default function Register() {
           {step === total && (
             <div className="mt-4">
               <button className="btn-secondary w-full inline-flex items-center justify-center gap-2" onClick={goBack}>
-                <ArrowLeft size={14} /> MODIFIER MES INFORMATIONS
-              </button>
+                <ArrowLeft size={14} />{" "}{tr("MODIFIER MES INFORMATIONS")}</button>
             </div>
           )}
         </div>
@@ -325,9 +314,7 @@ export default function Register() {
       {/* DROITE */}
       <div className="hidden lg:flex relative items-center justify-center" style={{ background: "var(--bg-base)" }}>
         <div className="absolute inset-12"><NetworkTreeSVG /></div>
-        <blockquote className="absolute bottom-12 left-12 right-12 text-center font-body italic" style={{ color: "var(--text-muted)", fontSize: 14 }}>
-          « Votre projet mérite une protection à la hauteur de son ambition. »
-          <div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">— REVONE◈</div>
+        <blockquote className="absolute bottom-12 start-12 end-12 text-center font-body italic" style={{ color: "var(--text-muted)", fontSize: 14 }}>{tr("« Votre projet mérite une protection à la hauteur de son ambition. »")}<div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">{tr("— REVONE◈")}</div>
         </blockquote>
       </div>
     </div>

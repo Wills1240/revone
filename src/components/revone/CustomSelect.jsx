@@ -15,12 +15,13 @@ import { ChevronDown, Check, Search } from "lucide-react";
 import GrowBox from "./GrowBox";
 import { zoomRatio } from "@/lib/fontScale";
 import { GlideList } from "./HeaderPopover";
+import { tr } from "@/i18n";
 
 const CLOSE_MS = 300;
 const PANEL_MAX = 320;
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export default function CustomSelect({ label, ariaLabel, value, onChange, options, placeholder = "Sélectionner", id, className = "mb-4", disabled = false, searchable }) {
+export default function CustomSelect({ label, ariaLabel, value, onChange, options, placeholder = tr("Sélectionner"), id, className = "mb-4", disabled = false, searchable }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(-1);
@@ -34,7 +35,7 @@ export default function CustomSelect({ label, ariaLabel, value, onChange, option
   const buttonId = id || `select-${autoId.replace(/:/g, "")}`;
   const labelId = `${buttonId}-label`;
   const listId = `${buttonId}-list`;
-  const opts = useMemo(() => options.map((o) => (typeof o === "object" ? o : { value: o, label: o })), [options]);
+  const opts = useMemo(() => options.map((o) => (typeof o === "object" ? o : { value: o, label: tr(o) })), [options]);
   const withSearch = searchable ?? true; // recherche dans toutes les listes (searchable={false} pour la retirer)
   const shown = useMemo(() => {
     const q = norm(query.trim());
@@ -138,14 +139,14 @@ export default function CustomSelect({ label, ariaLabel, value, onChange, option
         {withSearch ? (
           <div className="flex items-center gap-2 px-3 py-2.5" style={{ borderBottom: "1px solid var(--separator)" }}>
             <Search size={14} style={{ color: "var(--text-muted)" }} aria-hidden />
-            <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} placeholder="Rechercher"
+            <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} placeholder={tr("Rechercher")}
               className="flex-1 min-w-0 bg-transparent outline-none font-body text-[13px] rv-select-search" style={{ color: "var(--text-primary)" }}
-              role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} aria-label={`Rechercher dans ${label || "la liste"}`} autoComplete="off" />
+              role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} aria-label={tr("Rechercher dans {p0}", { p0: label || tr("la liste") })} autoComplete="off" />
           </div>
         ) : <div aria-hidden style={{ height: 6 }} />}
         <GlideList ref={listRef} id={listId} role="listbox" aria-labelledby={label ? labelId : undefined} tabIndex={-1}
           className="p-1.5 overflow-y-auto overscroll-contain" style={{ maxHeight: pos.max - (withSearch ? 46 : 6) }} activeKey={`${active}-${shown.length}`}>
-          {shown.length === 0 && <div className="px-3 py-4 text-center font-body text-[13px]" style={{ color: "var(--text-muted)" }}>Aucun résultat</div>}
+          {shown.length === 0 && <div className="px-3 py-4 text-center font-body text-[13px]" style={{ color: "var(--text-muted)" }}>{tr("Aucun résultat")}</div>}
           {shown.map((opt, i) => {
             const selected = opt.value === value;
             const Icon = opt.icon;
@@ -177,7 +178,7 @@ export default function CustomSelect({ label, ariaLabel, value, onChange, option
       <button ref={buttonRef} id={buttonId} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
         aria-labelledby={label ? `${labelId} ${buttonId}` : undefined} aria-label={!label ? ariaLabel : undefined} aria-activedescendant={open && !withSearch && active >= 0 ? `${listId}-${active}` : undefined}
         disabled={disabled} onClick={() => (open ? close() : openList())} onKeyDown={onKeyDown}
-        className="rv-select-trigger rv-input w-full flex items-center justify-between gap-3 text-left" data-open={open || undefined}
+        className="rv-select-trigger rv-input w-full flex items-center justify-between gap-3 text-start" data-open={open || undefined}
         style={{ cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1 }}>
         <span className="flex items-center gap-2.5 min-w-0">
           {current?.media ? <span aria-hidden className="inline-flex flex-shrink-0">{current.media}</span> : current?.icon && <current.icon size={15} style={{ color: "var(--gold-dark)", flexShrink: 0 }} aria-hidden />}

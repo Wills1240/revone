@@ -17,31 +17,32 @@ import RefreshNotice from "@/components/lists/RefreshNotice";
 import TeamOverview from "@/components/lists/TeamOverview";
 import { useLoader } from "@/components/lists/useLoader";
 import { plural } from "@/components/lists/batch";
+import { tr } from "@/i18n";
 
 const VIEWS = [
-  { value: "team", label: "ÉQUIPE", icon: Users },
-  { value: "trace", label: "TRAÇAGE", icon: Share2 },
+  { value: "team", label: tr("ÉQUIPE"), icon: Users },
+  { value: "trace", label: tr("TRAÇAGE"), icon: Share2 },
 ];
 const VIEW_ORDER = VIEWS.map((v) => v.value);
 const SUB_TABS = [
-  { value: "geo", label: "GÉOGRAPHIE", icon: Globe },
-  { value: "devices", label: "APPAREILS", icon: Monitor },
-  { value: "events", label: "ÉVÉNEMENTS", icon: Activity },
-  { value: "journal", label: "JOURNAL", icon: List },
+  { value: "geo", label: tr("GÉOGRAPHIE"), icon: Globe },
+  { value: "devices", label: tr("APPAREILS"), icon: Monitor },
+  { value: "events", label: tr("ÉVÉNEMENTS"), icon: Activity },
+  { value: "journal", label: tr("JOURNAL"), icon: List },
 ];
 const SUB_ORDER = SUB_TABS.map((t) => t.value);
 
 const EVENT_LABELS = {
   view: "Consultation", screenshot_attempt: "Tentative de capture",
   copy_attempt: "Tentative de copie", print_attempt: "Tentative d'impression",
-  download_attempt: "Tentative de téléchargement", context_menu_attempt: "Clic droit bloqué", drag_attempt: "Glisser-déposer bloqué", access_denied: "Ouverture refusée",
-  devtools_open: "Outils de développement ouverts",
-  code_invalid: "Code incorrect saisi", unauthorized_attempt: "Personne non reconnue", geo_violation: "Hors zone autorisée",
-  visibility_hidden: "Page masquée", access_request: "Demande d'accès",
+  download_attempt: tr("Tentative de téléchargement"), context_menu_attempt: tr("Clic droit bloqué"), drag_attempt: tr("Glisser-déposer bloqué"), access_denied: tr("Ouverture refusée"),
+  devtools_open: tr("Outils de développement ouverts"),
+  code_invalid: "Code incorrect saisi", unauthorized_attempt: "Personne non reconnue", geo_violation: tr("Hors zone autorisée"),
+  visibility_hidden: tr("Page masquée"), access_request: tr("Demande d'accès"),
 };
 const eventLabel = (type) => EVENT_LABELS[type] || type;
 const isBlockedType = (type) => type.includes("attempt") || type.includes("devtools") || type === "code_invalid" || type === "geo_violation";
-const DEVICE_LABELS = { desktop: "Ordinateur", mobile: "Téléphone mobile", tablet: "Tablette" };
+const DEVICE_LABELS = { desktop: "Ordinateur", mobile: tr("Téléphone mobile"), tablet: "Tablette" };
 const DEVICE_ICONS = { desktop: Monitor, mobile: Smartphone, tablet: Tablet };
 const ACTIVE_MS = 5 * 60 * 1000;
 
@@ -91,20 +92,20 @@ export default function NetworkPage() {
     return (
       <div className="space-y-6">
         <PageTitle />
-        <ErrorState error={collabError} title="RÉSEAU INDISPONIBLE" onRetry={async () => { await reloadCollab(); load(); }} />
+        <ErrorState error={collabError} title={tr("RÉSEAU INDISPONIBLE")} onRetry={async () => { await reloadCollab(); load(); }} />
       </div>
     );
   }
-  if (loading || view === null) return <PageSkeleton stats={4} rows={4} label="Chargement du réseau" />;
+  if (loading || view === null) return <PageSkeleton stats={4} rows={4} label={tr("Chargement du réseau")} />;
 
   return (
     <div className="space-y-6">
       <PageTitle />
-      {error ? <ErrorState error={error} onRetry={() => load()} title="RÉSEAU INDISPONIBLE" /> : (
+      {error ? <ErrorState error={error} onRetry={() => load()} title={tr("RÉSEAU INDISPONIBLE")} /> : (
         <>
           <RefreshNotice error={staleError} onRetry={() => load(true)} />
           <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
-            <TabBar label="Vues du réseau" items={VIEWS} value={view} onChange={selectView} />
+            <TabBar label={tr("Vues du réseau")} items={VIEWS} value={view} onChange={selectView} />
           </div>
           <SlideSwitch value={view} order={VIEW_ORDER} render={(v) => (
             <div role="tabpanel" aria-label={VIEWS.find((x) => x.value === v)?.label}>
@@ -122,11 +123,9 @@ export default function NetworkPage() {
 function PageTitle() {
   return (
     <div>
-      <p className="label-tech mb-2">RÉSEAU : ÉQUIPE ET DIFFUSION</p>
-      <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>RÉSEAU</h1>
-      <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
-        Les associés de chaque document et leurs permissions, puis le schéma de diffusion de chaque document en temps réel.
-      </p>
+      <p className="label-tech mb-2">{tr("RÉSEAU : ÉQUIPE ET DIFFUSION")}</p>
+      <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("RÉSEAU")}</h1>
+      <p className="font-body text-[13px] mt-1 max-w-2xl" style={{ color: "var(--text-secondary)" }}>{tr("Les associés de chaque document et leurs permissions, puis le schéma de diffusion de chaque document en temps réel.")}</p>
     </div>
   );
 }
@@ -182,9 +181,9 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
 
   if (!docs.length) {
     return (
-      <EmptyState icon={FileText} title="AUCUN DOCUMENT DIFFUSÉ"
-        text="Le schéma de traçage apparaît dès qu'un document protégé a été partagé avec au moins un destinataire."
-        action={<Link to="/files" className="btn-primary inline-flex items-center gap-2"><Share2 size={14} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>PROTÉGER ET PARTAGER</span></Link>} />
+      <EmptyState icon={FileText} title={tr("AUCUN DOCUMENT DIFFUSÉ")}
+        text={tr("Le schéma de traçage apparaît dès qu'un document protégé a été partagé avec au moins un destinataire.")}
+        action={<Link to="/files" className="btn-primary inline-flex items-center gap-2"><Share2 size={14} aria-hidden style={{ position: "relative", zIndex: 1 }} /><span>{tr("PROTÉGER ET PARTAGER")}</span></Link>} />
     );
   }
 
@@ -192,7 +191,7 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
     <div className="space-y-6">
       <section className="rv-card" aria-labelledby="trace-docs">
         <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
-          <h2 id="trace-docs" className="label-tech">Vos documents diffusés ({plural(docs.length, "fichier", "fichiers")})</h2>
+          <h2 id="trace-docs" className="label-tech">{tr("Vos documents diffusés (")}{plural(docs.length, "fichier", "fichiers")})</h2>
         </div>
         <ul>
           {docs.map((f, i) => {
@@ -200,7 +199,7 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
             return (
               <li key={f.id} style={{ borderTop: i ? "1px solid var(--separator)" : "none" }}>
                 <button type="button" onClick={() => setSelectedId(f.id)} aria-pressed={isSelected}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)] focus-visible:[outline-offset:-2px]"
+                  className="w-full flex items-center gap-3 px-4 py-3.5 text-start transition-colors hover:bg-[var(--bg-hover)] focus-visible:[outline-offset:-2px]"
                   style={{ background: isSelected ? "var(--gold-subtle)" : "transparent", boxShadow: isSelected ? "inset 3px 0 0 var(--gold)" : "none" }}>
                   <span className="rv-icon-tile" aria-hidden
                     style={{ width: 32, height: 32, background: isSelected ? "var(--bg-card)" : "var(--bg-elevated)", color: "var(--gold-dark)" }}>
@@ -211,14 +210,14 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
                     <span className="flex items-center gap-x-2 gap-y-0.5 mt-0.5 font-body text-[12px] flex-wrap" style={{ color: "var(--text-secondary)" }}>
                       <span>{plural(f.linkCount, "destinataire")}</span>
                       <Dot />
-                      <span>{plural(f.eventCount, "événement")}</span>
-                      {f.team > 0 && (<><Dot /><span>{plural(f.team, "associé")}</span></>)}
+                      <span>{plural(f.eventCount, tr("événement"))}</span>
+                      {f.team > 0 && (<><Dot /><span>{plural(f.team, tr("associé"))}</span></>)}
                       {f.activeReaders > 0 && (
                         <>
                           <Dot />
                           <span className="inline-flex items-center gap-1" style={{ color: "var(--emerald)" }}>
                             <span className="animate-dot-pulse" aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--emerald)", display: "inline-block" }} />
-                            {plural(f.activeReaders, "lecteur actif", "lecteurs actifs")}
+                            {plural(f.activeReaders, tr("lecteur actif"), "lecteurs actifs")}
                           </span>
                         </>
                       )}
@@ -237,32 +236,32 @@ function TraceView({ me, events, links, allFileIds, collaborators, fileName }) {
           <TraceDiagram events={fileEvents} links={fileLinks} ownerName={me?.full_name || me?.email || "VOUS"} fileName={selected.name} />
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-            <StatTile label="ÉVÉNEMENTS" value={fileEvents.length} icon={Activity} />
-            <StatTile label="PAYS" value={stats.byCountry.length} icon={Globe} />
-            <StatTile label="VILLES" value={new Set(fileEvents.map((e) => e.city).filter(Boolean)).size} icon={MapPin} />
-            <StatTile label="DESTINATAIRES" value={fileLinks.length} icon={Users} />
+            <StatTile label={tr("ÉVÉNEMENTS")} value={fileEvents.length} icon={Activity} />
+            <StatTile label={tr("PAYS")} value={stats.byCountry.length} icon={Globe} />
+            <StatTile label={tr("VILLES")} value={new Set(fileEvents.map((e) => e.city).filter(Boolean)).size} icon={MapPin} />
+            <StatTile label={tr("DESTINATAIRES")} value={fileLinks.length} icon={Users} />
           </div>
 
           <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
-            <TabBar label={`Analyse de ${selected.name}`} items={SUB_TABS} value={tab} onChange={setTab} />
+            <TabBar label={tr("Analyse de {p0}", { p0: selected.name })} items={SUB_TABS} value={tab} onChange={setTab} />
           </div>
 
           <SlideSwitch value={tab} order={SUB_ORDER} render={(t) => (
             <div role="tabpanel" aria-label={SUB_TABS.find((x) => x.value === t)?.label}>
               {t === "geo" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <BarList title="Répartition par pays" rows={stats.byCountry.slice(0, 12)} unit="accès" empty="Aucun accès localisé pour ce document." />
-                  <BarList title="Dix premières villes" rows={stats.byCity} icon={MapPin} color="var(--gold-dim)" empty="Aucune ville enregistrée." />
+                  <BarList title={tr("Répartition par pays")} rows={stats.byCountry.slice(0, 12)} unit={tr("accès")} empty={tr("Aucun accès localisé pour ce document.")} />
+                  <BarList title={tr("Dix premières villes")} rows={stats.byCity} icon={MapPin} color="var(--gold-dim)" empty={tr("Aucune ville enregistrée.")} />
                 </div>
               )}
               {t === "devices" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <BarList title="Type d'appareil" rows={stats.byDevice.map(([k, n]) => [DEVICE_LABELS[k] || k, n, DEVICE_ICONS[k] || Monitor])} total={fileEvents.length} empty="Aucun appareil enregistré." />
-                  <BarList title="Marques d'appareils" rows={stats.byBrand} color="var(--emerald)" empty="Marques non disponibles pour ces lectures." />
+                  <BarList title={tr("Type d'appareil")} rows={stats.byDevice.map(([k, n]) => [DEVICE_LABELS[k] || k, n, DEVICE_ICONS[k] || Monitor])} total={fileEvents.length} empty={tr("Aucun appareil enregistré.")} />
+                  <BarList title={tr("Marques d'appareils")} rows={stats.byBrand} color="var(--emerald)" empty={tr("Marques non disponibles pour ces lectures.")} />
                 </div>
               )}
               {t === "events" && (
-                <BarList title="Répartition par type d'événement" empty="Aucun événement enregistré."
+                <BarList title={tr("Répartition par type d'événement")} empty={tr("Aucun événement enregistré.")}
                   rows={stats.byType.map(([k, n]) => [eventLabel(k), n, null, isBlockedType(k)])} />
               )}
               {t === "journal" && <Journal events={fileEvents} />}
@@ -301,7 +300,7 @@ function BarList({ title, rows, unit, icon: RowIcon, color = "var(--gold)", tota
                     <span className="truncate">{label}</span>
                   </span>
                   <span className="flex items-center gap-2 flex-shrink-0">
-                    {blocked !== undefined && <StatusChip tone={blocked ? "crimson" : "muted"}>{blocked ? "BLOQUÉ" : "NORMAL"}</StatusChip>}
+                    {blocked !== undefined && <StatusChip tone={blocked ? "crimson" : "muted"}>{blocked ? tr("BLOQUÉ") : tr("NORMAL")}</StatusChip>}
                     <span className="font-display text-[12px]" style={{ color: "var(--text-secondary)" }}>{n}{unit ? ` ${unit}` : ""}</span>
                   </span>
                 </div>
@@ -320,13 +319,13 @@ function BarList({ title, rows, unit, icon: RowIcon, color = "var(--gold)", tota
 function Journal({ events }) {
   const recent = events.slice(0, 20);
   return (
-    <section className="rv-card" aria-label="Journal des accès récents">
+    <section className="rv-card" aria-label={tr("Journal des accès récents")}>
       <div className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid var(--separator)" }}>
-        <h3 className="label-tech">Journal des accès récents (20 derniers)</h3>
-        <span className="label-tech">{plural(events.length, "événement")} au total</span>
+        <h3 className="label-tech">{tr("Journal des accès récents (20 derniers)")}</h3>
+        <span className="label-tech">{plural(events.length, tr("événement"))}{" "}{tr("au total")}</span>
       </div>
       {recent.length === 0 ? (
-        <p className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Aucun accès enregistré.</p>
+        <p className="p-8 text-center font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Aucun accès enregistré.")}</p>
       ) : (
         <ul>
           {recent.map((e, i) => {
@@ -345,13 +344,13 @@ function Journal({ events }) {
                       {fp.brand && <span style={{ color: "var(--text-primary)" }}>{fp.brand}{fp.model ? ` ${fp.model}` : ""}</span>}
                       {fp.os && <><Dot /><span>{fp.os}</span></>}
                       {fp.browser && <><Dot /><span>{fp.browser}</span></>}
-                      {!fp.brand && !fp.os && !fp.browser && <span>{DEVICE_LABELS[fp.deviceType] || "Appareil"}</span>}
+                      {!fp.brand && !fp.os && !fp.browser && <span>{DEVICE_LABELS[fp.deviceType] || tr("Appareil")}</span>}
                     </div>
                     <div className="flex items-center gap-3 flex-wrap font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
                       {(e.city || e.country) && (
                         <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden /> {[e.city, e.country && frenchCountry(e.country)].filter(Boolean).join(", ")}</span>
                       )}
-                      {e.ip_address && <span className="font-mono">IP : {e.ip_address}</span>}
+                      {e.ip_address && <span className="font-mono">{tr("IP :")}{" "}{e.ip_address}</span>}
                     </div>
                   </div>
                   <div className="inline-flex items-center gap-1 label-tech w-full md:w-auto">

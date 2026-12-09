@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { lazyPage } from "@/lib/lazyPage";
+import LanguageSwitcher from "@/components/revone/LanguageSwitcher";
 import ActivityBar from "@/components/revone/ActivityBar";
 import ToTop from "@/components/revone/ToTop";
 import RouteSlide from "@/components/revone/RouteSlide";
@@ -16,6 +17,7 @@ import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from "@/components/revone/ErrorBoundary";
 import PageNotFound from '@/initial/PageNotFound';
 import "@/initial/initial.css";
+import { tr } from "@/i18n";
 
 // Chargement à la demande : chaque écran est un fichier séparé, téléchargé au premier affichage.
 // Le lecteur sécurisé et l'accueil ne chargent ainsi jamais le code de l'espace connecté (et inversement).
@@ -40,8 +42,6 @@ const ProtectionHistory = lazyPage(() => import('@/pages/ProtectionHistory'));
 const NetworkPage = lazyPage(() => import('@/pages/NetworkPage'));
 const Settings = lazyPage(() => import('@/pages/Settings'));
 const Admin = lazyPage(() => import('@/pages/Admin'));
-
-export const preloadViewer = () => SecureViewer.preload();
 
 // Pages hors de l'espace connecté : apparence de la version 1.0.0
 const initial = (page) => <div className="rv-initial">{page}</div>;
@@ -76,9 +76,16 @@ function Preloader() {
   return null;
 }
 
+// Pages publiques (hors accueil, qui a son propre en-tête, et lecteur, qui a son propre cadre) : choix de la langue en haut à droite
+function PublicLanguage() {
+  const { pathname } = useLocation();
+  if (pathname === "/" || pathname.startsWith("/v/") || APP_AREA.test(pathname) || pathname.startsWith("/admin")) return null;
+  return <div className="fixed top-4 end-4 z-40"><LanguageSwitcher className="rv-lang--corner" id="language-public" /></div>;
+}
+
 function ScreenFallback() {
   return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{ background: "var(--bg-base)" }} role="status" aria-label="Chargement">
+    <div className="fixed inset-0 flex items-center justify-center" style={{ background: "var(--bg-base)" }} role="status" aria-label={tr("Chargement")}>
       <div className="rv-loader" aria-hidden><span /><span /><span /></div>
     </div>
   );
@@ -144,6 +151,7 @@ function App() {
               <ScrollToTop />
             <Preloader />
             <ActivityBar />
+            <PublicLanguage />
             <ToTop />
               <AppRoutes />
             </Router>

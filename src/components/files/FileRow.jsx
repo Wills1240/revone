@@ -1,8 +1,10 @@
 import { ChevronDown, Eye, FileText, Image, Loader2, Shield, Trash2, UserPlus, Users } from "lucide-react";
+import { LOCALE } from "@/i18n";
 import { formatBytes } from "@/lib/format";
 import Collapse from "@/components/revone/Collapse";
 import FileDetails from "./FileDetails";
 import { riskColor, riskLabel } from "./fileUtils";
+import { tr } from "@/i18n";
 
 // Ligne de l'inventaire : identité du fichier, partage, actions (ouvrir, inviter, nouvelle protection, supprimer) et détail.
 export default function FileRow({ row: r, me, sharedFileMap, collaborators, expanded, onToggle, onOpen, openingId, onInvite, onProtect, onDelete, onShowCollaborators }) {
@@ -27,22 +29,21 @@ export default function FileRow({ row: r, me, sharedFileMap, collaborators, expa
             <span className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }} title={name}>{name}</span>
             {isShared && (
               <button type="button" onClick={() => onShowCollaborators(r)} className="inline-flex items-center gap-1 label-tech px-1.5 py-0.5 cursor-pointer transition-opacity hover:opacity-70 flex-shrink-0"
-                style={{ background: "var(--ice-bg)", color: "var(--ice)", borderRadius: "var(--r-pill)", fontSize: 9 }} title="Voir les associés" aria-label={`Fichier partagé : voir les associés de ${name}`}>
-                <Users size={9} aria-hidden /> PARTAGÉ
-              </button>
+                style={{ background: "var(--ice-bg)", color: "var(--ice)", borderRadius: "var(--r-pill)", fontSize: 9 }} title={tr("Voir les associés")} aria-label={tr("Fichier partagé : voir les associés de {p0}", { p0: name })}>
+                <Users size={9} aria-hidden />{" "}{tr("PARTAGÉ")}</button>
             )}
           </div>
           <div className="mt-0.5 flex items-center gap-2 flex-wrap font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
             {r.size_bytes != null && <><span>{formatBytes(r.size_bytes)}</span><Dot /></>}
-            <span>{new Date(r.created_date).toLocaleString("fr-FR")}</span><Dot />
-            <span style={{ color: riskColor(r.risk_level) }}>RISQUE {riskLabel(r.risk_level)}</span>
-            {r.steg_sequence && <><Dot /><span title="Empreinte invisible active">EMPREINTE INVISIBLE</span></>}
+            <span>{new Date(r.created_date).toLocaleString(LOCALE)}</span><Dot />
+            <span style={{ color: riskColor(r.risk_level) }}>{tr("RISQUE")}{" "}{riskLabel(r.risk_level)}</span>
+            {r.steg_sequence && <><Dot /><span title={tr("Empreinte invisible active")}>{tr("EMPREINTE INVISIBLE")}</span></>}
             {(acceptedCount > 0 || pendingCount > 0) && (
               <>
                 <Dot />
                 <button type="button" onClick={() => onShowCollaborators(r)} className="inline-flex items-center gap-0.5 transition-opacity hover:opacity-70"
-                  title={`${acceptedCount} acceptée(s), ${pendingCount} en attente : cliquez pour voir`} style={{ color: "var(--gold-dark)" }}>
-                  <Users size={9} className="inline" aria-hidden /> {acceptedCount} ASSOCIÉ{acceptedCount > 1 ? "S" : ""}{pendingCount > 0 ? `, ${pendingCount} EN ATTENTE` : ""}
+                  title={tr("{p0} acceptée(s), {p1} en attente : cliquez pour voir", { p0: acceptedCount, p1: pendingCount })} style={{ color: "var(--gold-dark)" }}>
+                  <Users size={9} className="inline" aria-hidden /> {acceptedCount}{" "}{tr("ASSOCIÉ")}{acceptedCount > 1 ? tr("S") : ""}{pendingCount > 0 ? tr(", {p0} EN ATTENTE", { p0: pendingCount }) : ""}
                 </button>
               </>
             )}
@@ -50,30 +51,30 @@ export default function FileRow({ row: r, me, sharedFileMap, collaborators, expa
         </div>
         {isOwner && onOpen && (
           <button type="button" onClick={() => onOpen(r)} disabled={opening} className="btn-secondary inline-flex items-center gap-2 flex-shrink-0" style={{ padding: "8px 14px" }}
-            title="Ouvrir dans le lecteur sécurisé (ouverture tracée)" aria-label={`Ouvrir ${name} dans le lecteur sécurisé, ouverture tracée`}>
-            {opening ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Eye size={12} aria-hidden />} <span className="hidden sm:inline">OUVRIR</span>
+            title={tr("Ouvrir dans le lecteur sécurisé (ouverture tracée)")} aria-label={tr("Ouvrir {p0} dans le lecteur sécurisé, ouverture tracée", { p0: name })}>
+            {opening ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Eye size={12} aria-hidden />} <span className="hidden sm:inline">{tr("OUVRIR")}</span>
           </button>
         )}
         {isOwner && (
           <button type="button" onClick={() => onInvite(r)} className="btn-secondary inline-flex items-center gap-2 flex-shrink-0" style={{ padding: "8px 14px" }}
-            title="Inviter un associé" aria-label={`Inviter un associé sur ${name}`}>
-            <UserPlus size={12} aria-hidden /> <span className="hidden sm:inline">INVITER</span>
+            title={tr("Inviter un associé")} aria-label={tr("Inviter un associé sur {p0}", { p0: name })}>
+            <UserPlus size={12} aria-hidden /> <span className="hidden sm:inline">{tr("INVITER")}</span>
           </button>
         )}
         {canProtect && (
           <button type="button" onClick={() => onProtect(r)} className="btn-secondary inline-flex items-center gap-2 flex-shrink-0" style={{ padding: "8px 14px" }}
-            title="Nouvelle protection" aria-label={`Nouvelle protection pour ${name}`}>
-            <Shield size={12} aria-hidden /> <span className="hidden md:inline">NOUVELLE PROTECTION</span>
+            title={tr("Nouvelle protection")} aria-label={tr("Nouvelle protection pour {p0}", { p0: name })}>
+            <Shield size={12} aria-hidden /> <span className="hidden md:inline">{tr("NOUVELLE PROTECTION")}</span>
           </button>
         )}
         {isOwner && (
           <button type="button" onClick={() => onDelete(r)} className="p-2 transition-colors hover:bg-[var(--crimson-bg)] flex-shrink-0" style={{ color: "var(--crimson)", borderRadius: "var(--r-sm)" }}
-            title="Supprimer" aria-label={`Supprimer ${name}`}>
+            title={tr("Supprimer")} aria-label={tr("Supprimer {p0}", { p0: name })}>
             <Trash2 size={14} aria-hidden />
           </button>
         )}
         <button type="button" onClick={() => onToggle(r.id)} className="rv-iconbtn flex-shrink-0" aria-expanded={expanded} aria-controls={detailId}
-          title={expanded ? "Masquer le détail" : "Afficher le détail"} aria-label={`${expanded ? "Masquer" : "Afficher"} le détail de ${name}`}>
+          title={expanded ? tr("Masquer le détail") : tr("Afficher le détail")} aria-label={tr("{p0} le détail de {p1}", { p0: expanded ? "Masquer" : "Afficher", p1: name })}>
           <ChevronDown size={16} className="rv-chevron" aria-hidden />
         </button>
       </div>

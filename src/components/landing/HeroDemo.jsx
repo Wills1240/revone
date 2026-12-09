@@ -3,19 +3,20 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { Ban, Eye, Link2, Lock, Pause, Play, ScanEye } from "lucide-react";
 import { EASE_IOS } from "@/lib/motion";
 import { BrandSymbol } from "./BrandMark";
+import { tr } from "@/i18n";
 
 // Démonstration simulée du lecteur sécurisé : document fictif avec filigrane nominatif, tentative de capture
 // qui fait apparaître l'écran « CONTENU MASQUÉ », journal dont les lignes arrivent une à une.
 // Toutes les données sont fictives. Les mouvements sont des fondus ou des glissements horizontaux.
 
-const READER = "AMINATA KONÉ";
+const READER = tr("AMINATA KONÉ");
 const READER_MAIL = "a.kone@cabinet-exemple.ci";
 const WATERMARK = `${READER}  ${READER_MAIL}  01/12/2026 14:32`;
 
 const LOG = [
-  { icon: Eye, label: "CONSULTATION", time: "14:32:07", detail: "Abidjan, Côte d'Ivoire", meta: "Chrome, Windows 11", tone: "ok", hash: "3f9a2c" },
-  { icon: ScanEye, label: "CAPTURE BLOQUÉE", time: "14:33:41", detail: "Raccourci Win + Maj + S détecté", meta: "Propriétaire alerté", tone: "alert", hash: "b71e04" },
-  { icon: Ban, label: "ACCÈS REFUSÉ", time: "14:36:18", detail: "Lagos, Nigeria", meta: "Hors de la zone autorisée", tone: "alert", hash: "0c58d9" },
+  { icon: Eye, label: tr("CONSULTATION"), time: "14:32:07", detail: tr("Abidjan, Côte d'Ivoire"), meta: "Chrome, Windows 11", tone: "ok", hash: "3f9a2c" },
+  { icon: ScanEye, label: tr("CAPTURE BLOQUÉE"), time: "14:33:41", detail: tr("Raccourci Win + Maj + S détecté"), meta: tr("Propriétaire alerté"), tone: "alert", hash: "b71e04" },
+  { icon: Ban, label: tr("ACCÈS REFUSÉ"), time: "14:36:18", detail: tr("Lagos, Nigeria"), meta: tr("Hors de la zone autorisée"), tone: "alert", hash: "0c58d9" },
 ];
 
 // Chronologie d'une boucle, en millisecondes
@@ -63,12 +64,8 @@ export default function HeroDemo() {
   const view = reduce ? FINAL : state;
 
   return (
-    <figure ref={rootRef} className="relative w-full max-w-[560px] mx-auto lg:mx-0 lg:ml-auto">
-      <figcaption className="sr-only">
-        Démonstration simulée du lecteur sécurisé REVONE : un document confidentiel s'affiche avec un filigrane au nom de sa lectrice.
-        Une tentative de capture d'écran est détectée, le contenu est aussitôt masqué et le propriétaire alerté.
-        Le journal enregistre une consultation à Abidjan, la capture bloquée, puis un accès refusé depuis Lagos.
-      </figcaption>
+    <figure ref={rootRef} className="relative w-full max-w-[560px] mx-auto lg:mx-0 lg:ms-auto">
+      <figcaption className="sr-only">{tr("Démonstration simulée du lecteur sécurisé REVONE : un document confidentiel s'affiche avec un filigrane au nom de sa lectrice. Une tentative de capture d'écran est détectée, le contenu est aussitôt masqué et le propriétaire alerté. Le journal enregistre une consultation à Abidjan, la capture bloquée, puis un accès refusé depuis Lagos.")}</figcaption>
 
       <div aria-hidden="true">
         <ReaderFrame view={view} />
@@ -76,19 +73,17 @@ export default function HeroDemo() {
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 px-1">
-        <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
-          Démonstration, données fictives
-        </span>
+        <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>{tr("Démonstration, données fictives")}</span>
         {!reduce && (
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? "Mettre la démonstration en pause" : "Reprendre la démonstration"}
+            aria-label={playing ? tr("Mettre la démonstration en pause") : tr("Reprendre la démonstration")}
             className="rv-press inline-flex items-center gap-1.5 px-2.5 py-1.5 font-display text-[10px] uppercase tracking-[0.12em]"
             style={{ color: "var(--text-secondary)", borderRadius: "var(--r-pill)", background: "var(--bg-elevated)" }}
           >
             {playing ? <Pause size={12} aria-hidden /> : <Play size={12} aria-hidden />}
-            {playing ? "Pause" : "Reprendre"}
+            {playing ? tr("Pause") : tr("Reprendre")}
           </button>
         )}
       </div>
@@ -103,15 +98,11 @@ function ReaderFrame({ view }) {
       <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-3" style={{ borderBottom: "1px solid var(--separator)" }}>
         <div className="flex items-center gap-2 min-w-0">
           <Lock size={13} style={{ color: "var(--gold-dark)" }} />
-          <span className="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.1em] truncate" style={{ color: "var(--text-primary)" }}>
-            Protocole_Lagune.pdf
-          </span>
+          <span className="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.1em] truncate" style={{ color: "var(--text-primary)" }}>{tr("Protocole_Lagune.pdf")}</span>
         </div>
         <span className="inline-flex items-center gap-1.5 flex-shrink-0 px-2 py-1 font-display text-[9px] sm:text-[10px] uppercase tracking-[0.12em]"
           style={{ color: "var(--emerald)", background: "var(--emerald-bg)", borderRadius: "var(--r-pill)" }}>
-          <span className="w-1.5 h-1.5 rounded-full animate-dot-pulse" style={{ background: "var(--emerald)" }} />
-          Protection active
-        </span>
+          <span className="w-1.5 h-1.5 rounded-full animate-dot-pulse" style={{ background: "var(--emerald)" }} />{tr("Protection active")}</span>
       </div>
 
       <div className="p-3 sm:p-4 pb-4 lg:pb-10" style={{ background: "var(--bg-surface)" }}>
@@ -122,7 +113,7 @@ function ReaderFrame({ view }) {
           <CaptureCover visible={view.cover} />
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {["Filigrane nominatif", "Capture surveillée", "Impression restreinte"].map((t) => (
+          {["Filigrane nominatif", tr("Capture surveillée"), "Impression restreinte"].map((t) => (
             <span key={t} className="px-2 py-1 font-display text-[9px] uppercase tracking-[0.1em]"
               style={{ color: "var(--text-secondary)", borderRadius: "var(--r-xs)", background: "var(--bg-elevated)" }}>
               {t}
@@ -143,27 +134,25 @@ function DocumentMock() {
     <div className="absolute inset-0 p-4 sm:p-6 select-none">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-display text-[9px] uppercase tracking-[0.18em]" style={{ color: soft }}>Projet Lagune</div>
-          <div className="mt-1 font-display text-[13px] sm:text-[15px] uppercase" style={{ color: ink, letterSpacing: "0.04em" }}>Protocole d'accord</div>
+          <div className="font-display text-[9px] uppercase tracking-[0.18em]" style={{ color: soft }}>{tr("Projet Lagune")}</div>
+          <div className="mt-1 font-display text-[13px] sm:text-[15px] uppercase" style={{ color: ink, letterSpacing: "0.04em" }}>{tr("Protocole d'accord")}</div>
         </div>
         <span className="flex-shrink-0 px-1.5 py-0.5 font-display text-[8px] sm:text-[9px] uppercase tracking-[0.16em]"
-          style={{ color: "#B03224", background: "rgba(176,50,36,0.08)", borderRadius: "var(--r-xs)" }}>
-          Confidentiel
-        </span>
+          style={{ color: "#B03224", background: "rgba(176,50,36,0.08)", borderRadius: "var(--r-xs)" }}>{tr("Confidentiel")}</span>
       </div>
       <div className="mt-4 space-y-2">
         {[96, 88, 92, 64].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: bar }} />)}
       </div>
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 font-body text-[10px] sm:text-[11px]" style={{ color: ink }}>
-        <span style={{ color: soft }}>Valorisation retenue</span><span className="font-display">4,2 Md FCFA</span>
-        <span style={{ color: soft }}>Participation cédée</span><span className="font-display">35 %</span>
-        <span style={{ color: soft }}>Signature prévue</span><span className="font-display">15/01/2027</span>
+        <span style={{ color: soft }}>{tr("Valorisation retenue")}</span><span className="font-display">{tr("4,2 Md FCFA")}</span>
+        <span style={{ color: soft }}>{tr("Participation cédée")}</span><span className="font-display">35 %</span>
+        <span style={{ color: soft }}>{tr("Signature prévue")}</span><span className="font-display">15/01/2027</span>
       </div>
       <div className="mt-4 space-y-2">
         {[90, 94, 70].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: bar }} />)}
       </div>
       <div className="hidden sm:grid mt-5 grid-cols-2 gap-6">
-        {["Pour le cédant", "Pour l'acquéreur"].map((t) => (
+        {[tr("Pour le cédant"), tr("Pour l'acquéreur")].map((t) => (
           <div key={t}>
             <div className="font-body text-[9px]" style={{ color: soft }}>{t}</div>
             <div className="mt-3 h-px" style={{ background: "rgba(26,26,26,0.25)" }} />
@@ -201,7 +190,7 @@ function KeysChip({ visible }) {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5, ease: EASE_IOS }}
-          className="absolute right-3 top-3 z-10 flex items-center gap-1 px-2 py-1.5"
+          className="absolute end-3 top-3 z-10 flex items-center gap-1 px-2 py-1.5"
           style={{ background: "rgba(20,20,20,0.86)", borderRadius: "var(--r-sm)", boxShadow: "0 6px 18px rgba(0,0,0,0.25)" }}
         >
           {["Win", "Maj", "S"].map((k, i) => (
@@ -234,12 +223,10 @@ function CaptureCover({ visible }) {
           <motion.div
             initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease: EASE_IOS, delay: 0.08 }}
             className="mt-4 font-display text-[12px] sm:text-[14px] uppercase" style={{ color: "#EDEBE6", letterSpacing: "0.28em" }}
-          >
-            Contenu masqué
-          </motion.div>
+          >{tr("Contenu masqué")}</motion.div>
           <div className="mt-3 h-px w-24" style={{ background: "linear-gradient(90deg, transparent, #C9A84C, transparent)" }} />
-          <div className="mt-3 font-body text-[11px] sm:text-[12px]" style={{ color: "#B9B5AD" }}>Tentative de capture d'écran détectée</div>
-          <div className="mt-2 font-display text-[9px] sm:text-[10px] uppercase tracking-[0.15em]" style={{ color: "#C9A84C" }}>Propriétaire notifié</div>
+          <div className="mt-3 font-body text-[11px] sm:text-[12px]" style={{ color: "#B9B5AD" }}>{tr("Tentative de capture d'écran détectée")}</div>
+          <div className="mt-2 font-display text-[9px] sm:text-[10px] uppercase tracking-[0.15em]" style={{ color: "#C9A84C" }}>{tr("Propriétaire notifié")}</div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -249,21 +236,18 @@ function CaptureCover({ visible }) {
 // Journal
 function JournalCard({ lines }) {
   return (
-    <div className="relative z-10 mt-3 lg:-mt-7 lg:ml-14 lg:mr-0"
+    <div className="relative z-10 mt-3 lg:-mt-7 lg:ms-14 lg:me-0"
       style={{ background: "var(--bg-card)", borderRadius: "var(--r-lg)", boxShadow: "var(--shadow-lg)" }}>
       <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5" style={{ borderBottom: "1px solid var(--separator)" }}>
-        <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-secondary)" }}>Journal de consultation</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-secondary)" }}>{tr("Journal de consultation")}</span>
         <span className="inline-flex items-center gap-1 font-display text-[9px] uppercase tracking-[0.12em]" style={{ color: "var(--gold-dark)" }}>
-          <Link2 size={11} /> Chaîné SHA-256
-        </span>
+          <Link2 size={11} />{" "}{tr("Chaîné SHA-256")}</span>
       </div>
       <ol className="relative px-3.5 sm:px-4 min-h-[216px] sm:min-h-[222px]">
         <AnimatePresence initial={false}>
           {lines === 0 && (
             <motion.li key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}
-              className="absolute inset-0 flex items-center justify-center font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
-              En attente d'événements
-            </motion.li>
+              className="absolute inset-0 flex items-center justify-center font-display text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>{tr("En attente d'événements")}</motion.li>
           )}
           {LOG.slice(0, lines).map((e) => <LogLine key={e.hash} entry={e} />)}
         </AnimatePresence>

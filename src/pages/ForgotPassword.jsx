@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { authErrorMessage, authErrorTitle } from "@/components/auth/authErrors";
 import { FormAlert, SubmitButton, TextField, goldLink } from "@/components/auth/fields";
+import { tr } from "@/i18n";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
@@ -22,7 +23,7 @@ export default function ForgotPassword() {
       await db.auth.resetPasswordRequest(email.trim());
       setSent(true);
     } catch (err) {
-      setError({ title: authErrorTitle(err), message: authErrorMessage(err, "La demande n'a pas pu être envoyée. Réessayez.") });
+      setError({ title: authErrorTitle(err), message: authErrorMessage(err, tr("La demande n'a pas pu être envoyée. Réessayez.")) });
     } finally {
       setLoading(false);
     }
@@ -30,8 +31,7 @@ export default function ForgotPassword() {
 
   const backToLogin = (
     <Link to="/login" className={`${goldLink} inline-flex items-center gap-1.5`} style={{ color: "var(--gold-dark)" }}>
-      <ArrowLeft size={14} aria-hidden /> Retour à la connexion
-    </Link>
+      <ArrowLeft size={14} aria-hidden />{" "}{tr("Retour à la connexion")}</Link>
   );
 
   if (sent) {
@@ -39,12 +39,12 @@ export default function ForgotPassword() {
       <AuthLayout
         contentKey="sent"
         icon={MailCheck}
-        title="Vérifiez votre boîte de réception"
-        subtitle={<>Si un compte est associé à <strong style={{ color: "var(--text-primary)" }}>{email.trim()}</strong>, un lien de réinitialisation vient de lui être envoyé. Il est valable une heure et ne peut servir qu'une fois.</>}
+        title={tr("Vérifiez votre boîte de réception")}
+        subtitle={<>{tr("Si un compte est associé à")}{" "}<strong style={{ color: "var(--text-primary)" }}>{email.trim()}</strong>{tr(", un lien de réinitialisation vient de lui être envoyé. Il est valable une heure et ne peut servir qu'une fois.")}</>}
         footer={backToLogin}
       >
-        <FormAlert tone="info">Rien reçu après quelques minutes ? Vérifiez vos courriers indésirables, puis renouvelez la demande si besoin.</FormAlert>
-        <button type="button" onClick={() => setSent(false)} className="site-btn site-btn--quiet site-btn--block mt-5">Renouveler la demande</button>
+        <FormAlert tone="info">{tr("Rien reçu après quelques minutes ? Vérifiez vos courriers indésirables, puis renouvelez la demande si besoin.")}</FormAlert>
+        <button type="button" onClick={() => setSent(false)} className="site-btn site-btn--quiet site-btn--block mt-5">{tr("Renouveler la demande")}</button>
       </AuthLayout>
     );
   }
@@ -52,15 +52,15 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       contentKey="form"
-      title="Mot de passe oublié"
-      subtitle="Indiquez l'adresse e-mail de votre compte. Vous recevrez un lien sécurisé pour choisir un nouveau mot de passe."
+      title={tr("Mot de passe oublié")}
+      subtitle={tr("Indiquez l'adresse e-mail de votre compte. Vous recevrez un lien sécurisé pour choisir un nouveau mot de passe.")}
       footer={backToLogin}
     >
       <form onSubmit={onSubmit} className="space-y-5">
-        <TextField id="forgot-email" label="Adresse e-mail" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+        <TextField id="forgot-email" label={tr("Adresse e-mail")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
           required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
         {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
-        <SubmitButton loading={loading} loadingLabel="Envoi en cours" icon={ArrowRight}>Envoyer le lien</SubmitButton>
+        <SubmitButton loading={loading} loadingLabel="Envoi en cours" icon={ArrowRight}>{tr("Envoyer le lien")}</SubmitButton>
       </form>
     </AuthLayout>
   );

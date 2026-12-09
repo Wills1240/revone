@@ -5,13 +5,14 @@
 // styles (postcss.config.js) garde les unités d'écran exactes et adapte les points de rupture responsive à chaque
 // taille. Le choix est mémorisé sur l'appareil.
 import { useEffect, useState } from "react";
+import { tr } from "@/i18n";
 
 export const FONT_SCALES = [
-  { key: "petite", label: "PETITE", scale: 0.9, sample: 15 },
-  { key: "normale", label: "NORMALE", scale: 1, sample: 17 },
-  { key: "moyenne", label: "MOYENNE", scale: 1.08, sample: 19 },
-  { key: "grande", label: "GRANDE", scale: 1.16, sample: 21 },
-  { key: "tres-grande", label: "TRÈS GRANDE", scale: 1.26, sample: 24 },
+  { key: "petite", label: tr("PETITE"), scale: 0.9, sample: 15 },
+  { key: "normale", label: tr("NORMALE"), scale: 1, sample: 17 },
+  { key: "moyenne", label: tr("MOYENNE"), scale: 1.08, sample: 19 },
+  { key: "grande", label: tr("GRANDE"), scale: 1.16, sample: 21 },
+  { key: "tres-grande", label: tr("TRÈS GRANDE"), scale: 1.26, sample: 24 },
 ];
 export const DEFAULT_FONT_SCALE = "normale";
 const STORAGE_KEY = "revone-font-size";

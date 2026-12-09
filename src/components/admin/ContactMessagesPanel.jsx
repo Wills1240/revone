@@ -1,10 +1,12 @@
 import { db } from '@/api/client';
+import { LOCALE } from "@/i18n";
 
 import { useState, useEffect } from "react";
 
 import { toast } from "sonner";
 import { confirmAction } from "@/lib/confirmDialog";
 import { Mail, Trash2, MailOpen, Reply, Archive, Loader2 } from "lucide-react";
+import { tr } from "@/i18n";
 
 export default function ContactMessagesPanel() {
   const [messages, setMessages] = useState([]);
@@ -17,7 +19,7 @@ export default function ContactMessagesPanel() {
       const msgs = await db.entities.ContactMessage.list("-created_date");
       setMessages(msgs);
     } catch {
-      toast.error("Erreur lors du chargement des messages");
+      toast.error(tr("Erreur lors du chargement des messages"));
     }
     setLoading(false);
   }
@@ -28,44 +30,44 @@ export default function ContactMessagesPanel() {
     try {
       await db.entities.ContactMessage.update(id, { status });
       load();
-      toast.success("Statut mis à jour");
+      toast.success(tr("Statut mis à jour"));
     } catch {
-      toast.error("Erreur");
+      toast.error(tr("Erreur"));
     }
   }
 
   async function deleteMessage(id) {
     const ok = await confirmAction({
-      title: "SUPPRIMER LE MESSAGE",
-      message: "Ce message sera définitivement supprimé.",
-      confirmLabel: "SUPPRIMER",
+      title: tr("SUPPRIMER LE MESSAGE"),
+      message: tr("Ce message sera définitivement supprimé."),
+      confirmLabel: tr("SUPPRIMER"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await db.entities.ContactMessage.delete(id);
       setMessages((p) => p.filter((m) => m.id !== id));
-      toast.success("Message supprimé");
+      toast.success(tr("Message supprimé"));
     } catch {
-      toast.error("Erreur");
+      toast.error(tr("Erreur"));
     }
   }
 
   async function deleteAll() {
     const ok = await confirmAction({
-      title: "SUPPRIMER TOUS LES MESSAGES",
-      message: "Tous les messages seront définitivement supprimés.",
-      detail: "Cette action est irréversible.",
-      confirmLabel: "TOUT SUPPRIMER",
+      title: tr("SUPPRIMER TOUS LES MESSAGES"),
+      message: tr("Tous les messages seront définitivement supprimés."),
+      detail: tr("Cette action est irréversible."),
+      confirmLabel: tr("TOUT SUPPRIMER"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       for (const m of messages) { await db.entities.ContactMessage.delete(m.id); }
       setMessages([]);
-      toast.success("Tous les messages supprimés");
+      toast.success(tr("Tous les messages supprimés"));
     } catch {
-      toast.error("Erreur");
+      toast.error(tr("Erreur"));
     }
   }
 
@@ -73,10 +75,10 @@ export default function ContactMessagesPanel() {
   const newCount = messages.filter((m) => m.status === "new").length;
 
   const statusConfig = {
-    new: { label: "NOUVEAU", color: "var(--gold-dark)", bg: "var(--gold-subtle)" },
-    read: { label: "LU", color: "var(--ice)", bg: "var(--ice-bg)" },
-    replied: { label: "RÉPONDU", color: "var(--emerald)", bg: "var(--emerald-bg)" },
-    archived: { label: "ARCHIVÉ", color: "var(--text-muted)", bg: "var(--bg-surface)" },
+    new: { label: tr("NOUVEAU"), color: "var(--gold-dark)", bg: "var(--gold-subtle)" },
+    read: { label: tr("LU"), color: "var(--ice)", bg: "var(--ice-bg)" },
+    replied: { label: tr("RÉPONDU"), color: "var(--emerald)", bg: "var(--emerald-bg)" },
+    archived: { label: tr("ARCHIVÉ"), color: "var(--text-muted)", bg: "var(--bg-surface)" },
   };
 
   return (
@@ -92,7 +94,7 @@ export default function ContactMessagesPanel() {
                 borderRadius: "var(--r-sm)",
                 color: filter === f ? "var(--gold-dark)" : "var(--text-muted)",
               }}>
-              {f === "all" ? "TOUS" : statusConfig[f]?.label || f}
+              {f === "all" ? tr("TOUS") : statusConfig[f]?.label || f}
               {f === "new" && newCount > 0 && ` (${newCount})`}
             </button>
           ))}
@@ -100,8 +102,7 @@ export default function ContactMessagesPanel() {
         {messages.length > 0 && (
           <button onClick={deleteAll} className="font-display text-[10px] uppercase tracking-[0.1em] px-3 py-1.5 transition-colors"
             style={{ background: "var(--crimson-bg)", borderRadius: "var(--r-sm)", color: "var(--crimson)" }}>
-            <Trash2 size={11} className="inline mr-1" /> TOUT SUPPRIMER
-          </button>
+            <Trash2 size={11} className="inline me-1" />{" "}{tr("TOUT SUPPRIMER")}</button>
         )}
       </div>
 
@@ -112,7 +113,7 @@ export default function ContactMessagesPanel() {
       ) : filtered.length === 0 ? (
         <div className="rv-card p-10 text-center">
           <Mail size={24} style={{ color: "var(--text-muted)", margin: "0 auto 8px" }} />
-          <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>AUCUN MESSAGE</div>
+          <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>{tr("AUCUN MESSAGE")}</div>
         </div>
       ) : (
         <div className="space-y-3">
@@ -131,25 +132,25 @@ export default function ContactMessagesPanel() {
                     </div>
                     <div className="font-body text-[14px]" style={{ color: "var(--text-primary)" }}>{m.name}</div>
                     <div className="font-display text-[10px] uppercase tracking-[0.1em] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                      {m.email}, {new Date(m.created_date).toLocaleString("fr-FR")}
+                      {m.email}, {new Date(m.created_date).toLocaleString(LOCALE)}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     {m.status === "new" && (
-                      <button onClick={() => markStatus(m.id, "read")} title="Marquer comme lu"
+                      <button onClick={() => markStatus(m.id, "read")} title={tr("Marquer comme lu")}
                         className="p-2 transition-colors hover:bg-[var(--bg-surface)]" style={{ color: "var(--ice)", borderRadius: "var(--r-sm)" }}>
                         <MailOpen size={14} />
                       </button>
                     )}
-                    <button onClick={() => markStatus(m.id, "replied")} title="Marquer comme répondu"
+                    <button onClick={() => markStatus(m.id, "replied")} title={tr("Marquer comme répondu")}
                       className="p-2 transition-colors hover:bg-[var(--emerald-bg)]" style={{ color: "var(--emerald)", borderRadius: "var(--r-sm)" }}>
                       <Reply size={14} />
                     </button>
-                    <button onClick={() => markStatus(m.id, "archived")} title="Archiver"
+                    <button onClick={() => markStatus(m.id, "archived")} title={tr("Archiver")}
                       className="p-2 transition-colors hover:bg-[var(--bg-surface)]" style={{ color: "var(--text-muted)", borderRadius: "var(--r-sm)" }}>
                       <Archive size={14} />
                     </button>
-                    <button onClick={() => deleteMessage(m.id)} title="Supprimer"
+                    <button onClick={() => deleteMessage(m.id)} title={tr("Supprimer")}
                       className="p-2 transition-colors hover:bg-[var(--crimson-bg)]" style={{ color: "var(--crimson)", borderRadius: "var(--r-sm)" }}>
                       <Trash2 size={14} />
                     </button>
@@ -161,8 +162,7 @@ export default function ContactMessagesPanel() {
                 {m.email && (
                   <a href={`mailto:${m.email}`} className="inline-flex items-center gap-1.5 mt-2 font-display text-[10px] uppercase tracking-[0.1em]"
                     style={{ color: "var(--gold-dark)" }}>
-                    <Mail size={11} /> RÉPONDRE PAR EMAIL
-                  </a>
+                    <Mail size={11} />{" "}{tr("RÉPONDRE PAR EMAIL")}</a>
                 )}
               </div>
             );

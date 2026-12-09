@@ -1,5 +1,6 @@
 // Tracé recharts du graphique d'activité, chargé à la demande : le reste de la salle de contrôle s'affiche sans l'attendre.
 import { useId } from "react";
+import { tr } from "@/i18n";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import { formatInt, CHART_SERIES as SERIES } from "./eventMeta";
@@ -64,7 +65,7 @@ export default function ActivityAreaChart({ days, muted = false }) {
         <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }} isAnimationActive={false} />
         <Area type="monotone" dataKey="views" name="Consultations" stroke="var(--gold)" strokeWidth={2} fill={`url(#rvd-gold-${uid})`}
           strokeLinecap="round" strokeLinejoin="round" dot={false} activeDot={activeDot("var(--gold)")} {...motion} />
-        <Area type="monotone" dataKey="blocked" name="Incidents bloqués" stroke="var(--crimson)" strokeWidth={2} fill={`url(#rvd-crimson-${uid})`}
+        <Area type="monotone" dataKey="blocked" name={tr("Incidents bloqués")} stroke="var(--crimson)" strokeWidth={2} fill={`url(#rvd-crimson-${uid})`}
           strokeLinecap="round" strokeLinejoin="round" dot={blockedDot}
           activeDot={activeDot("var(--crimson)")} {...motion} />
       </AreaChart>

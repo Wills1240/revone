@@ -5,6 +5,7 @@ import { ArrowRight, User, MapPin, FileText } from "lucide-react";
 import { EASE_IOS } from "@/lib/motion";
 import { relativeTime, formatDateTime } from "@/lib/format";
 import { eventMeta, placeLabel, readerOf, TONES } from "./eventMeta";
+import { tr } from "@/i18n";
 
 const GLIDE = { duration: 0.55, ease: EASE_IOS };
 
@@ -42,14 +43,14 @@ const JournalItem = forwardRef(function JournalItem({ event, link, fresh, now },
               {meta.label}
             </span>
             <time dateTime={event.created_date} title={formatDateTime(event.created_date, { dateStyle: "medium", timeStyle: "medium" })}
-              className="ml-auto flex-shrink-0 font-body text-[11px]" style={{ color: "var(--text-muted)" }}>
+              className="ms-auto flex-shrink-0 font-body text-[11px]" style={{ color: "var(--text-muted)" }}>
               {relativeTime(event.created_date, now)}
             </time>
           </div>
           <div className="mt-0.5 flex items-center gap-x-3 gap-y-0.5 flex-wrap font-body text-[12px] min-w-0" style={{ color: "var(--text-secondary)" }}>
             <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
               <User size={11} aria-hidden className="flex-shrink-0" style={{ color: "var(--gold-dark)" }} />
-              <span className="truncate" style={{ color: reader.label ? "var(--text-primary)" : "var(--text-muted)" }}>{reader.label || "Lecteur non identifié"}</span>
+              <span className="truncate" style={{ color: reader.label ? "var(--text-primary)" : "var(--text-muted)" }}>{reader.label || tr("Lecteur non identifié")}</span>
             </span>
             {place && (
               <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
@@ -76,12 +77,11 @@ export default function LiveJournal({ events, linksById, freshIds, now, classNam
   return (
     <section className={`rv-card p-4 md:p-6 flex flex-col min-w-0 ${className}`} aria-labelledby={`rvd-journal-${uid}`}>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <h2 id={`rvd-journal-${uid}`} className="label-tech">JOURNAL EN DIRECT</h2>
-        <Link to="/history" className="inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>
-          HISTORIQUE <ArrowRight size={12} aria-hidden />
+        <h2 id={`rvd-journal-${uid}`} className="label-tech">{tr("JOURNAL EN DIRECT")}</h2>
+        <Link to="/history" className="inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>{tr("HISTORIQUE")}{" "}<ArrowRight size={12} aria-hidden />
         </Link>
       </div>
-      <ul className="relative" aria-label="Douze derniers événements, du plus récent au plus ancien">
+      <ul className="relative" aria-label={tr("Douze derniers événements, du plus récent au plus ancien")}>
         <AnimatePresence initial={false} mode="popLayout">
           {events.map((e) => (
             <JournalItem key={e.id} event={e} link={linksById.get(e.link_id)} fresh={freshIds.has(e.id)} now={now} />

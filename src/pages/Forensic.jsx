@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import JSZip from "jszip";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
+import { tr } from "@/i18n";
 
 export default function Forensic() {
   const [mode, setMode] = useState("stego");
@@ -22,8 +23,8 @@ export default function Forensic() {
       await scanStego(file);
     } catch (err) {
       console.error("Forensic scan error:", err);
-      setScanError(err.message || "Erreur lors de l'analyse du fichier.");
-      toast.error("Erreur lors de l'analyse");
+      setScanError(err.message || tr("Erreur lors de l'analyse du fichier."));
+      toast.error(tr("Erreur lors de l'analyse"));
     }
     setScanning(false);
   }
@@ -102,7 +103,7 @@ export default function Forensic() {
           const canView = isOwner || !collab || (collab.permissions?.can_view_combination !== false);
           match = {
             file_id: c.id,
-            display_name: canView ? c.display_name : "Document protégé",
+            display_name: canView ? c.display_name : tr("Document protégé"),
             reference: canView ? ref : ref.replace(/./g, "*"),
             permissionDenied: !canView,
           };
@@ -112,7 +113,7 @@ export default function Forensic() {
     }
 
     setStego({ name: file.name, type: ext.toUpperCase(), extracted: combined ? [combined] : [], match, completed: true });
-    toast.success(match ? "Combinaison authentifiée" : "Extraction terminée");
+    toast.success(match ? tr("Combinaison authentifiée") : tr("Extraction terminée"));
   }
 
   const acceptTypes = ".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.txt,.md,.html,.xml,.csv,.rtf,.ppt,.pptx,.odt,.odp,.ods";
@@ -120,16 +121,14 @@ export default function Forensic() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="label-tech mb-2">ESPACE COMBINAISON</p>
-        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>ANALYSE DE COMBINAISON</h1>
-        <p className="font-body text-[13px] mt-2 max-w-2xl" style={{ color: "var(--text-secondary)" }}>
-          Vérifiez l'origine d'un document suspect : extraction et authentification de la combinaison invisible gravée dans chaque copie protégée.
-        </p>
+        <p className="label-tech mb-2">{tr("ESPACE COMBINAISON")}</p>
+        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("ANALYSE DE COMBINAISON")}</h1>
+        <p className="font-body text-[13px] mt-2 max-w-2xl" style={{ color: "var(--text-secondary)" }}>{tr("Vérifiez l'origine d'un document suspect : extraction et authentification de la combinaison invisible gravée dans chaque copie protégée.")}</p>
       </div>
 
       {/* Sélection du mode */}
       <div className="flex gap-2 flex-wrap">
-        <ModeBtn active={mode === "stego"} onClick={() => { setMode("stego"); setResult(null); setStego(null); setScanError(null); }} icon={<Shield size={14} />} label="COMBINAISON INVISIBLE" />
+        <ModeBtn active={mode === "stego"} onClick={() => { setMode("stego"); setResult(null); setStego(null); setScanError(null); }} icon={<Shield size={14} />} label={tr("COMBINAISON INVISIBLE")} />
       </div>
 
       {/* Zone de dépôt */}
@@ -140,11 +139,11 @@ export default function Forensic() {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }} />
         {scanning ? (
           <><Loader2 size={36} className="animate-spin mx-auto mb-3" style={{ color: "var(--gold)" }} />
-          <p className="label-tech">EXTRACTION DE LA COMBINAISON EN COURS</p></>
+          <p className="label-tech">{tr("EXTRACTION DE LA COMBINAISON EN COURS")}</p></>
         ) : (
           <><Upload size={36} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-          <p className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>GLISSER UN DOCUMENT SUSPECT</p>
-          <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>PDF, Word, Excel, images, et autres formats supportés</p>
+          <p className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("GLISSER UN DOCUMENT SUSPECT")}</p>
+          <p className="font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("PDF, Word, Excel, images, et autres formats supportés")}</p>
         </>)}
       </div>
 
@@ -153,7 +152,7 @@ export default function Forensic() {
         <div className="rv-callout rv-callout--crimson p-4 flex items-center gap-3">
           <AlertTriangle size={18} style={{ color: "var(--crimson)" }} />
           <div>
-            <div className="font-display text-[12px]" style={{ color: "var(--crimson)" }}>ERREUR D'ANALYSE</div>
+            <div className="font-display text-[12px]" style={{ color: "var(--crimson)" }}>{tr("ERREUR D'ANALYSE")}</div>
             <div className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{scanError}</div>
           </div>
         </div>
@@ -166,11 +165,9 @@ export default function Forensic() {
             <Shield size={24} style={{ color: stego.match ? "var(--gold-dark)" : "var(--text-muted)" }} />
             <div>
               <p className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>
-                {stego.match ? "PROPRIÉTÉ AUTHENTIFIÉE" : (stego.extracted.length > 0 ? "COMBINAISON EXTRAITE : PAS DE CORRESPONDANCE" : "AUCUNE COMBINAISON DÉTECTÉE")}
+                {stego.match ? tr("PROPRIÉTÉ AUTHENTIFIÉE") : (stego.extracted.length > 0 ? tr("COMBINAISON EXTRAITE : PAS DE CORRESPONDANCE") : tr("AUCUNE COMBINAISON DÉTECTÉE"))}
               </p>
-              <p className="label-tech" style={{ color: "var(--text-muted)" }}>
-                Type : {stego.type}, {stego.extracted.join("").length}/12 caractères révélés
-              </p>
+              <p className="label-tech" style={{ color: "var(--text-muted)" }}>{tr("Type :")}{" "}{stego.type}, {stego.extracted.join("").length}{tr("/12 caractères révélés")}</p>
             </div>
           </div>
 
@@ -189,30 +186,24 @@ export default function Forensic() {
 
           {stego.match && (
             <div className="p-4 mt-2" style={{ background: "var(--gold-subtle)", borderRadius: "var(--r-md)" }}>
-              <p className="label-tech mb-1" style={{ color: "var(--gold-dark)" }}>DOCUMENT ORIGINE</p>
+              <p className="label-tech mb-1" style={{ color: "var(--gold-dark)" }}>{tr("DOCUMENT ORIGINE")}</p>
               <p className="font-display text-[14px]" style={{ color: "var(--text-primary)" }}>{stego.match.display_name}</p>
               {!stego.match.permissionDenied && (
-                <p className="font-mono text-[11px] mt-2" style={{ color: "var(--text-secondary)" }}>Référence : {stego.match.reference}</p>
+                <p className="font-mono text-[11px] mt-2" style={{ color: "var(--text-secondary)" }}>{tr("Référence :")}{" "}{stego.match.reference}</p>
               )}
               {stego.match.permissionDenied && (
-                <p className="font-body text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
-                  Vous n'avez pas l'autorisation de consulter la combinaison de ce document.
-                </p>
+                <p className="font-body text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>{tr("Vous n'avez pas l'autorisation de consulter la combinaison de ce document.")}</p>
               )}
             </div>
           )}
 
           {stego.extracted.length > 0 && !stego.match && (
             <div className="p-4 mt-2" style={{ background: "var(--amber-bg)", borderRadius: "var(--r-md)" }}>
-              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                Une combinaison a été extraite mais ne correspond à aucun de vos documents protégés. Ce fichier n'appartient pas à votre inventaire ou a été modifié.
-              </p>
+              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{tr("Une combinaison a été extraite mais ne correspond à aucun de vos documents protégés. Ce fichier n'appartient pas à votre inventaire ou a été modifié.")}</p>
             </div>
           )}
 
-          <p className="mt-4 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Les caractères apparaissent dans l'ordre de détection. Quand la combinaison correspond à un de vos documents protégés, la propriété intellectuelle est prouvée.
-          </p>
+          <p className="mt-4 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("Les caractères apparaissent dans l'ordre de détection. Quand la combinaison correspond à un de vos documents protégés, la propriété intellectuelle est prouvée.")}</p>
         </div>
       )}
     </div>

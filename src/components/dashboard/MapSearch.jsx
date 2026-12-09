@@ -7,6 +7,7 @@ import { Search, X, FileText, MapPin } from "lucide-react";
 import { GlideList } from "@/components/revone/HeaderPopover";
 import { plural } from "./eventMeta";
 import { normalize } from "./useEventLinks";
+import { tr } from "@/i18n";
 
 const MAX_RESULTS = 8;
 
@@ -20,7 +21,7 @@ function Highlight({ text, query }) {
 
 function placesLine(st) {
   const places = [...st.places.values()];
-  return `${plural(st.places.size, "lieu", "lieux")}, ${plural(st.count, "événement", "événements")} : ${places.slice(0, 2).join(", ")}${places.length > 2 ? ", etc." : ""}`;
+  return `${plural(st.places.size, "lieu", "lieux")}, ${plural(st.count, tr("événement"), tr("événements"))} : ${places.slice(0, 2).join(", ")}${places.length > 2 ? ", etc." : ""}`;
 }
 
 export default function MapSearch({ docs, stats, statsReady, value, onChange, selectedKey, onSelect }) {
@@ -52,20 +53,20 @@ export default function MapSearch({ docs, stats, statsReady, value, onChange, se
   return (
     <div ref={boxRef} className="relative w-full sm:w-72"
       onBlur={(e) => { if (!boxRef.current?.contains(e.relatedTarget)) setFocused(false); }}>
-      <label htmlFor={`rv-map-search-${uid}`} className="sr-only">Rechercher un document parmi tous vos documents</label>
-      <Search size={15} aria-hidden className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: selectedKey ? "var(--gold-dark)" : "var(--text-muted)" }} />
+      <label htmlFor={`rv-map-search-${uid}`} className="sr-only">{tr("Rechercher un document parmi tous vos documents")}</label>
+      <Search size={15} aria-hidden className="absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: selectedKey ? "var(--gold-dark)" : "var(--text-muted)" }} />
       <input ref={inputRef} id={`rv-map-search-${uid}`} type="text" value={value} autoComplete="off" spellCheck={false}
         role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={open && results[current] ? `${listId}-${current}` : undefined}
-        placeholder="Rechercher un document"
+        placeholder={tr("Rechercher un document")}
         onFocus={() => setFocused(true)}
         onChange={(e) => { onChange(e.target.value); onSelect(null); setActive(0); setFocused(true); }}
         onKeyDown={onKeyDown}
         className="rv-input rv-select-search rv-map-search__input" data-selected={selectedKey ? "" : undefined} />
       {value && (
         <button type="button" onClick={() => { onChange(""); onSelect(null); inputRef.current?.focus(); }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-7 h-7 rounded-full rv-press"
-          style={{ color: "var(--text-muted)" }} aria-label="Effacer la recherche">
+          className="absolute end-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-7 h-7 rounded-full rv-press"
+          style={{ color: "var(--text-muted)" }} aria-label={tr("Effacer la recherche")}>
           <X size={14} />
         </button>
       )}
@@ -73,10 +74,10 @@ export default function MapSearch({ docs, stats, statsReady, value, onChange, se
       {open && (
         <div className="rv-map-results" role="presentation">
           {!results.length ? (
-            <p className="rv-search__empty" style={{ padding: 16, fontSize: 13 }}>Aucun de vos documents ne correspond à cette recherche.</p>
+            <p className="rv-search__empty" style={{ padding: 16, fontSize: 13 }}>{tr("Aucun de vos documents ne correspond à cette recherche.")}</p>
           ) : (
             <>
-              <GlideList as="ul" id={listId} role="listbox" aria-label="Documents trouvés" activeKey={current}>
+              <GlideList as="ul" id={listId} role="listbox" aria-label={tr("Documents trouvés")} activeKey={current}>
                 {results.map((d, i) => {
                   const st = stats.get(d.key);
                   return (
@@ -91,7 +92,7 @@ export default function MapSearch({ docs, stats, statsReady, value, onChange, se
                         <span className="min-w-0 flex-1">
                           <span className="rv-map-results__name block truncate font-body text-[13px]" style={{ color: "var(--text-primary)" }}><Highlight text={d.name} query={value} /></span>
                           <span className="block truncate font-body text-[11px]" style={{ color: "var(--text-muted)" }}>
-                            {st ? placesLine(st) : statsReady ? "Aucune ouverture localisée pour l'instant" : "Recherche des lieux d'ouverture"}
+                            {st ? placesLine(st) : statsReady ? tr("Aucune ouverture localisée pour l'instant") : tr("Recherche des lieux d'ouverture")}
                           </span>
                         </span>
                       </div>
@@ -101,8 +102,7 @@ export default function MapSearch({ docs, stats, statsReady, value, onChange, se
               </GlideList>
               {matches.length > results.length && (
                 <p className="px-3 pt-2 pb-1 font-body text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  {plural(matches.length - results.length, "autre document correspond", "autres documents correspondent")} : précisez la recherche.
-                </p>
+                  {plural(matches.length - results.length, tr("autre document correspond"), "autres documents correspondent")}{" "}{tr(": précisez la recherche.")}</p>
               )}
             </>
           )}

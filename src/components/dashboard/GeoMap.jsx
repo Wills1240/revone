@@ -5,6 +5,7 @@
 // - Un clic sur un repère (ou sur une provenance) ouvre la fenêtre de détails, avec l'itinéraire jusqu'au point.
 // - Navigation clavier : un seul arrêt de tabulation, puis les flèches parcourent les repères du plus récent au plus ancien.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { LOCALE } from "@/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { motion, useReducedMotion } from "framer-motion";
@@ -15,6 +16,7 @@ import { hasGeo, placeLabel, formatInt, plural } from "./eventMeta";
 import { useEventLinks, normalize } from "./useEventLinks";
 import LocationDetails from "./LocationDetails";
 import MapSearch from "./MapSearch";
+import { tr } from "@/i18n";
 
 const RECENT_MS = 5 * 60_000;
 const MAX_LOCATIONS = 400;
@@ -74,9 +76,9 @@ function Marker({ loc, index, active, now, reduced, dim, found, onFocus, onKeyDo
   const color = loc.latestBlocked ? "var(--crimson)" : "var(--gold)";
   const size = Math.round(8 + Math.min(6, Math.log2(loc.count) * 1.5));
   const when = relativeTime(loc.latest, now);
-  const detail = `${plural(loc.count, "événement", "événements")}${loc.blocked ? `, dont ${plural(loc.blocked, "bloqué", "bloqués")}` : ""}`;
+  const detail = `${plural(loc.count, tr("événement"), tr("événements"))}${loc.blocked ? `, dont ${plural(loc.blocked, tr("bloqué"), tr("bloqués"))}` : ""}`;
   // Étiquette placée pour rester dans le cadre de la carte
-  const horizontal = x < 14 ? "left-0" : x > 86 ? "right-0" : "left-1/2 -translate-x-1/2";
+  const horizontal = x < 14 ? "start-0" : x > 86 ? "end-0" : "start-1/2 -translate-x-1/2";
   const vertical = y < 24 ? "top-full mt-1" : "bottom-full mb-1";
   return (
     <button
@@ -88,10 +90,10 @@ function Marker({ loc, index, active, now, reduced, dim, found, onFocus, onKeyDo
       onKeyDown={onKeyDown}
       onClick={() => onOpen(loc.key)}
       aria-haspopup="dialog"
-      aria-label={`${loc.place} : ${detail}, dernier ${when}. Ouvrir le détail`}
+      aria-label={tr("{p0} : {p1}, dernier {p2}. Ouvrir le détail", { p0: loc.place, p1: detail, p2: when })}
       data-dim={dim ? "" : undefined}
       data-found={found ? "" : undefined}
-      className={`rv-marker group absolute flex items-center justify-center w-6 h-6 -ml-3 -mt-3 rounded-full ${found ? "z-30" : recent ? "z-20" : "z-10"} hover:z-40 focus:z-40`}
+      className={`rv-marker group absolute flex items-center justify-center w-6 h-6 -ms-3 -mt-3 rounded-full ${found ? "z-30" : recent ? "z-20" : "z-10"} hover:z-40 focus:z-40`}
       style={{ left: `${x}%`, top: `${y}%`, "--rv-marker-color": color }}
     >
       {found && <span aria-hidden className="rv-marker__halo absolute rounded-full" style={{ width: size + 14, height: size + 14 }} />}
@@ -125,7 +127,7 @@ export default function GeoMap({ events, now, className = "" }) {
     staleTime: 30_000,
   });
   const docs = useMemo(() => (files || []).map((f) => ({
-    key: f.id, name: f.display_name || f.original_name || "Document sans nom", original: f.original_name || "", created: f.created_date,
+    key: f.id, name: f.display_name || f.original_name || tr("Document sans nom"), original: f.original_name || "", created: f.created_date,
   })), [files]);
 
   // Recherche : texte saisi, ou document choisi dans la liste
@@ -213,23 +215,23 @@ export default function GeoMap({ events, now, className = "" }) {
   const clearSearch = () => { setQuery(""); setSelected(null); };
 
   let summary;
-  if (noDoc) summary = `Aucun de vos documents ne correspond à « ${query.trim()} ».`;
+  if (noDoc) summary = tr("Aucun de vos documents ne correspond à « {p0} ».", { p0: query.trim() });
   else if (filtering) {
-    const found = foundName ? `« ${foundName} »` : plural(matchKeys.size, "document trouvé", "documents trouvés");
+    const found = foundName ? `« ${foundName} »` : plural(matchKeys.size, tr("document trouvé"), tr("documents trouvés"));
     if (!statsReady && !locations.length) summary = `${found} : recherche des lieux d'ouverture.`;
-    else if (noPlace) summary = `${found} : aucune ouverture localisée pour l'instant.`;
-    else summary = `${found} : ${plural(located, "événement localisé", "événements localisés")} en ${plural(locations.length, "lieu", "lieux")}, sur toute la période.`;
-  } else if (empty) summary = "Aucun événement géolocalisé sur les 7 derniers jours.";
-  else summary = `${plural(located, "événement géolocalisé", "événements géolocalisés")} en ${plural(locations.length, "lieu", "lieux")} sur les 7 derniers jours.`;
+    else if (noPlace) summary = tr("{p0} : aucune ouverture localisée pour l'instant.", { p0: found });
+    else summary = tr("{p0} : {p1} en {p2}, sur toute la période.", { p0: found, p1: plural(located, "événement localisé", "événements localisés"), p2: plural(locations.length, "lieu", "lieux") });
+  } else if (empty) summary = tr("Aucun événement géolocalisé sur les 7 derniers jours.");
+  else summary = `${plural(located, tr("événement géolocalisé"), tr("événements géolocalisés"))} en ${plural(locations.length, "lieu", "lieux")} sur les 7 derniers jours.`;
 
   return (
     <section className={`rv-card p-4 md:p-6 flex flex-col min-w-0 ${className}`} aria-labelledby={`rvd-map-title-${uid}`}>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1">
-          <h2 id={`rvd-map-title-${uid}`} className="label-tech">CARTE DES CONSULTATIONS</h2>
+          <h2 id={`rvd-map-title-${uid}`} className="label-tech">{tr("CARTE DES CONSULTATIONS")}</h2>
           <p id={`rvd-map-summary-${uid}`} className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }} aria-live="polite">
             {summary}
-            {!empty && !filtering && total > located && <> {plural(total - located, "autre événement n'a", "autres événements n'ont")} pas de position précise.</>}
+            {!empty && !filtering && total > located && <> {plural(total - located, tr("autre événement n'a"), tr("autres événements n'ont"))}{" "}{tr("pas de position précise.")}</>}
           </p>
         </div>
         {docs.length > 0 && (
@@ -245,7 +247,7 @@ export default function GeoMap({ events, now, className = "" }) {
           <path d={landPath} fill="none" stroke="var(--text-muted)" strokeOpacity={empty ? 0.22 : 0.3} strokeWidth={2.3} strokeLinecap="round" />
         </svg>
         {markers.length > 0 && (
-          <div role="group" aria-label="Repères de la carte, du plus récent au plus ancien. Utilisez les flèches pour les parcourir." aria-describedby={`rvd-map-summary-${uid}`} className="absolute inset-0">
+          <div role="group" aria-label={tr("Repères de la carte, du plus récent au plus ancien. Utilisez les flèches pour les parcourir.")} aria-describedby={`rvd-map-summary-${uid}`} className="absolute inset-0">
             {/* Les plus anciens d'abord : les repères récents se dessinent au-dessus ; les lieux trouvés passent devant */}
             {markers.map(({ loc, hit }) => (
               <Marker key={loc.key} loc={hit ? hit.loc : loc} index={hit ? hit.index : -1} active={!!hit && hit.index === activeIdx} now={now} reduced={reduced}
@@ -261,8 +263,8 @@ export default function GeoMap({ events, now, className = "" }) {
               <span className="mx-auto inline-flex items-center justify-center w-9 h-9 rounded-full" style={{ background: "var(--gold-subtle)" }}>
                 <Globe2 size={16} aria-hidden style={{ color: "var(--gold-dark)" }} />
               </span>
-              <div className="mt-2 font-display text-[11px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>EN ATTENTE DE CONSULTATIONS</div>
-              <p className="mt-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>Chaque ouverture localisée d'un document protégé apparaîtra ici, à la seconde.</p>
+              <div className="mt-2 font-display text-[11px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>{tr("EN ATTENTE DE CONSULTATIONS")}</div>
+              <p className="mt-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{tr("Chaque ouverture localisée d'un document protégé apparaîtra ici, à la seconde.")}</p>
             </div>
           </div>
         )}
@@ -272,45 +274,43 @@ export default function GeoMap({ events, now, className = "" }) {
               <span className="mx-auto inline-flex items-center justify-center w-9 h-9 rounded-full" style={{ background: "var(--gold-subtle)" }}>
                 <SearchX size={16} aria-hidden style={{ color: "var(--gold-dark)" }} />
               </span>
-              <div className="mt-2 font-display text-[11px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>{noDoc ? "AUCUN DOCUMENT TROUVÉ" : "AUCUN LIEU POUR L'INSTANT"}</div>
+              <div className="mt-2 font-display text-[11px] uppercase tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>{noDoc ? tr("AUCUN DOCUMENT TROUVÉ") : tr("AUCUN LIEU POUR L'INSTANT")}</div>
               <p className="mt-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 {noDoc
-                  ? "Aucun de vos documents ne porte ce nom. Vérifiez l'orthographe ou essayez une partie du nom."
-                  : `${foundName ? `« ${foundName} »` : "Ces documents"} n'${foundName ? "a" : "ont"} encore été ouvert${foundName ? "" : "s"} depuis aucun lieu localisé. Chaque ouverture apparaîtra ici, à ses coordonnées.`}
+                  ? tr("Aucun de vos documents ne porte ce nom. Vérifiez l'orthographe ou essayez une partie du nom.")
+                  : tr("{p0} n'{p1} encore été ouvert{p2} depuis aucun lieu localisé. Chaque ouverture apparaîtra ici, à ses coordonnées.", { p0: foundName ? `« ${foundName} »` : tr("Ces documents"), p1: foundName ? "a" : "ont", p2: foundName ? "" : "s" })}
               </p>
-              <button type="button" onClick={clearSearch} className="btn-secondary mt-3" style={{ padding: "8px 14px", fontSize: 11 }}>EFFACER LA RECHERCHE</button>
+              <button type="button" onClick={clearSearch} className="btn-secondary mt-3" style={{ padding: "8px 14px", fontSize: 11 }}>{tr("EFFACER LA RECHERCHE")}</button>
             </div>
           </div>
         )}
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4 flex-wrap">
-        <ul className="flex items-center gap-4 flex-wrap font-body text-[11px]" style={{ color: "var(--text-secondary)" }} aria-label="Légende de la carte">
-          <li className="flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--gold)" }} />Consultation</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--crimson)" }} />Incident bloqué</li>
+        <ul className="flex items-center gap-4 flex-wrap font-body text-[11px]" style={{ color: "var(--text-secondary)" }} aria-label={tr("Légende de la carte")}>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--gold)" }} />{tr("Consultation")}</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--crimson)" }} />{tr("Incident bloqué")}</li>
           <li className="flex items-center gap-1.5">
             <span aria-hidden className="relative inline-flex items-center justify-center w-3.5 h-3.5 rounded-full" style={{ background: "var(--gold-glow)" }}>
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--gold)" }} />
-            </span>
-            Moins de 5 min
-          </li>
+            </span>{tr("Moins de 5 min")}</li>
         </ul>
-        {!empty && !filtering && <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>Cliquez sur un repère pour voir le détail et l'itinéraire</span>}
-        {filtering && !noDoc && <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>Lieux des documents trouvés, sur toute la période</span>}
+        {!empty && !filtering && <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>{tr("Cliquez sur un repère pour voir le détail et l'itinéraire")}</span>}
+        {filtering && !noDoc && <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>{tr("Lieux des documents trouvés, sur toute la période")}</span>}
       </div>
 
       {top.length > 0 && (
         <div className="mt-4">
-          <h3 className="label-tech mb-2">{filtering ? "LIEUX DES DOCUMENTS TROUVÉS" : "PRINCIPALES PROVENANCES"}</h3>
+          <h3 className="label-tech mb-2">{filtering ? tr("LIEUX DES DOCUMENTS TROUVÉS") : tr("PRINCIPALES PROVENANCES")}</h3>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
             {top.map((loc) => (
               <li key={loc.key} style={{ borderTop: "1px solid var(--separator)" }}>
                 <button type="button" onClick={() => openDetail(loc.key)} aria-haspopup="dialog"
-                  className="rv-provenance w-full flex items-center gap-2 px-2 py-1.5 -mx-2 font-body text-[12px] text-left">
+                  className="rv-provenance w-full flex items-center gap-2 px-2 py-1.5 -mx-2 font-body text-[12px] text-start">
                   <span aria-hidden className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: loc.latestBlocked ? "var(--crimson)" : "var(--gold)" }} />
                   <span className="truncate flex-1" style={{ color: "var(--text-primary)" }}>{loc.place}</span>
                   <span className="font-display text-[11px] tabular-nums" style={{ color: "var(--text-primary)" }}>{formatInt(loc.count)}</span>
-                  <span className="font-body text-[11px] w-[92px] text-right truncate" style={{ color: "var(--text-muted)" }}>{relativeTime(loc.latest, now)}</span>
+                  <span className="font-body text-[11px] w-[92px] text-end truncate" style={{ color: "var(--text-muted)" }}>{relativeTime(loc.latest, now)}</span>
                   <ChevronRight size={13} aria-hidden className="flex-shrink-0" style={{ color: "var(--text-muted)" }} />
                 </button>
               </li>
@@ -320,7 +320,7 @@ export default function GeoMap({ events, now, className = "" }) {
       )}
 
       <LocationDetails loc={detailLoc} open={detail.open && !!detailLoc} onClose={closeDetail} now={now} linksById={linksById}
-        scope={selected ? selected.name.toLocaleUpperCase("fr-FR") : null} />
+        scope={selected ? selected.name.toLocaleUpperCase(LOCALE) : null} />
     </section>
   );
 }

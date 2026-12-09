@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { relativeTime } from "@/lib/format";
 import { formatInt } from "./eventMeta";
+import { tr } from "@/i18n";
 
 const SEVERITY = {
-  critical: { color: "var(--crimson)", label: "Critique" },
-  warning: { color: "var(--amber)", label: "Avertissement" },
-  info: { color: "var(--gold)", label: "Information" },
+  critical: { color: "var(--crimson)", label: tr("Critique") },
+  warning: { color: "var(--amber)", label: tr("Avertissement") },
+  info: { color: "var(--gold)", label: tr("Information") },
 };
 
 // Bandeau des incidents de sécurité non lus (les plus récents) ; une seule ligne apaisée quand il n'y a rien à traiter.
@@ -21,12 +22,9 @@ export default function IncidentsPanel({ incidents, total, now, className = "" }
         <span aria-hidden className="inline-flex items-center justify-center w-8 h-8 rounded-full flex-shrink-0" style={{ background: "var(--emerald-bg)" }}>
           <ShieldCheck size={16} style={{ color: "var(--emerald)" }} />
         </span>
-        <h2 id={titleId} className="label-tech">INCIDENTS À TRAITER</h2>
-        <p className="font-body text-[13px] flex-1 min-w-[200px]" style={{ color: "var(--text-secondary)" }}>
-          Aucun incident en attente : toutes les tentatives bloquées ont été examinées.
-        </p>
-        <Link to="/alerts" className="inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>
-          HISTORIQUE DES INCIDENTS <ArrowRight size={12} aria-hidden />
+        <h2 id={titleId} className="label-tech">{tr("INCIDENTS À TRAITER")}</h2>
+        <p className="font-body text-[13px] flex-1 min-w-[200px]" style={{ color: "var(--text-secondary)" }}>{tr("Aucun incident en attente : toutes les tentatives bloquées ont été examinées.")}</p>
+        <Link to="/alerts" className="inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>{tr("HISTORIQUE DES INCIDENTS")}{" "}<ArrowRight size={12} aria-hidden />
         </Link>
       </section>
     );
@@ -36,12 +34,12 @@ export default function IncidentsPanel({ incidents, total, now, className = "" }
   return (
     <section className={`rv-card p-4 md:p-5 ${className}`} aria-labelledby={titleId}>
       <div className="flex items-center gap-3 flex-wrap mb-3">
-        <h2 id={titleId} className="label-tech" style={{ color: "var(--crimson)" }}>INCIDENTS À TRAITER</h2>
+        <h2 id={titleId} className="label-tech" style={{ color: "var(--crimson)" }}>{tr("INCIDENTS À TRAITER")}</h2>
         <span className="font-display text-[10px] tracking-[0.1em] px-2 py-0.5 rounded-full" style={{ background: "var(--crimson-bg)", color: "var(--crimson)" }}>
-          {formatInt(total)} NON LU{total > 1 ? "S" : ""}
+          {formatInt(total)}{" "}{tr("NON LU")}{total > 1 ? tr("S") : ""}
         </span>
-        <Link to="/alerts" className="ml-auto inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>
-          {more ? `TOUT VOIR (+${formatInt(more)})` : "TOUT VOIR"} <ArrowRight size={12} aria-hidden />
+        <Link to="/alerts" className="ms-auto inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.15em] rv-press" style={{ color: "var(--gold-dark)" }}>
+          {more ? tr("TOUT VOIR (+{p0})", { p0: formatInt(more) }) : tr("TOUT VOIR")} <ArrowRight size={12} aria-hidden />
         </Link>
       </div>
       <ul className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -54,7 +52,7 @@ export default function IncidentsPanel({ incidents, total, now, className = "" }
                 <time dateTime={a.created_date} className="font-body text-[11px] flex-shrink-0" style={{ color: "var(--text-muted)" }}>{relativeTime(a.created_date, now)}</time>
               </div>
               {a.message && <p className="mt-0.5 font-body text-[12px] truncate" title={a.message} style={{ color: "var(--text-secondary)" }}>{a.message}</p>}
-              <span className="sr-only">Gravité : {sev.label}.</span>
+              <span className="sr-only">{tr("Gravité :")}{" "}{sev.label}.</span>
             </li>
           );
         })}

@@ -16,6 +16,7 @@ import { useSwipeTabs } from "@/hooks/useSwipeTabs";
 import { startRealtime, stopRealtime, onRealtime } from "@/lib/realtime";
 import { PAGE_ORDER, SWIPE_ORDER } from "@/lib/navigation";
 import { UserPlus } from "lucide-react";
+import { tr } from "@/i18n";
 
 // Compteurs de la barre de navigation : comptés dans la base et rafraîchis en temps réel (aucun sondage).
 function useCounters(enabled) {
@@ -70,9 +71,9 @@ export default function AuthenticatedLayout() {
     return onRealtime((d) => {
       if (d.entity !== "Alert" || d.op !== "create") return;
       if (d.category === "incident" && profile?.notify_incidents !== false) {
-        toast.error(d.title || "Incident de sécurité", { description: "Une tentative a été bloquée et journalisée.", action: { label: "Voir", onClick: () => navigate("/alerts") } });
+        toast.error(d.title || tr("Incident de sécurité"), { description: tr("Une tentative a été bloquée et journalisée."), action: { label: tr("Voir"), onClick: () => navigate("/alerts") } });
       } else if (d.type === "access_request") {
-        toast(d.title || "Nouvelle demande d'accès", { action: { label: "Traiter", onClick: () => navigate("/requests") } });
+        toast(d.title || tr("Nouvelle demande d'accès"), { action: { label: tr("Traiter"), onClick: () => navigate("/requests") } });
       }
       window.dispatchEvent(new CustomEvent("revone:alerts-changed"));
     });
@@ -82,9 +83,9 @@ export default function AuthenticatedLayout() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
-      <a href="#contenu" className="rv-skip-link">Aller au contenu</a>
+      <a href="#contenu" className="rv-skip-link">{tr("Aller au contenu")}</a>
       {/* En-tête : exactement la largeur de la zone de contenu */}
-      <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
+      <div className="fixed top-0 start-0 end-0 z-50 pointer-events-none">
         {/* Le contenu qui défile s'efface sous l'en-tête au lieu de transparaître autour */}
         <div aria-hidden className="rv-topfade" />
         <div className="rv-shell relative pt-2 md:pt-3">
@@ -95,25 +96,24 @@ export default function AuthenticatedLayout() {
       </div>
 
       {pendingInvites.length > 0 && (
-        <aside aria-label="Invitations de collaboration" className="fixed top-[76px] md:top-[84px] right-4 md:right-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in" style={{ background: "var(--bg-elevated)", boxShadow: "var(--shadow-float)" }}>
+        <aside aria-label={tr("Invitations de collaboration")} className="fixed top-[76px] md:top-[84px] end-4 md:end-10 z-40 rv-card p-4 max-w-[calc(100vw-32px)] md:max-w-sm animate-fade-in" style={{ background: "var(--bg-elevated)", boxShadow: "var(--shadow-float)" }}>
           <div className="flex items-start gap-3">
             <div className="flex items-center justify-center flex-shrink-0" style={{ width: 32, height: 32, background: "var(--gold-subtle)", borderRadius: 16, color: "var(--gold-dark)" }}>
               <UserPlus size={16} aria-hidden />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="label-tech" style={{ color: "var(--gold-dark)" }}>INVITATION{pendingInvites.length > 1 ? "S" : ""} DE COLLABORATION</div>
+              <div className="label-tech" style={{ color: "var(--gold-dark)" }}>{tr("INVITATION")}{pendingInvites.length > 1 ? tr("S") : ""}{" "}{tr("DE COLLABORATION")}</div>
               <p className="font-body text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>
-                {pendingInvites.length} invitation{pendingInvites.length > 1 ? "s" : ""} en attente pour collaborer sur des documents.
-              </p>
+                {pendingInvites.length}{" "}{tr("invitation")}{pendingInvites.length > 1 ? tr("s") : ""}{" "}{tr("en attente pour collaborer sur des documents.")}</p>
               <div className="mt-2 space-y-1">
                 {pendingInvites.slice(0, 2).map((inv) => (
                   <button key={inv.id} onClick={() => navigate(`/invite/${inv.invitation_token}`)}
-                    className="block w-full text-left font-body text-[12px] truncate hover:underline" style={{ color: "var(--gold-dark)" }}>
+                    className="block w-full text-start font-body text-[12px] truncate hover:underline" style={{ color: "var(--gold-dark)" }}>
                     {inv.file_display_name}
                   </button>
                 ))}
                 {pendingInvites.length > 2 && (
-                  <div className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>et {pendingInvites.length - 2} autre{pendingInvites.length - 2 > 1 ? "s" : ""}</div>
+                  <div className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>{tr("et")}{" "}{pendingInvites.length - 2}{" "}{tr("autre")}{pendingInvites.length - 2 > 1 ? tr("s") : ""}</div>
                 )}
               </div>
             </div>

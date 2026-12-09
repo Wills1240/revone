@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/revone/PageState";
 import CopyButton from "./CopyButton";
 import { useLoader } from "./useLoader";
 import { plural } from "./batch";
+import { tr } from "@/i18n";
 
 export default function IntegrityPanel({ linkId, onClose }) {
   const { data: result, loading, error, load } = useLoader(() => db.links.verify(linkId));
@@ -16,11 +17,9 @@ export default function IntegrityPanel({ linkId, onClose }) {
   const actions = (
     <div className="flex items-center gap-2 flex-wrap mt-4">
       <button type="button" onClick={() => load()} disabled={loading} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "7px 12px", fontSize: 11 }}>
-        <RefreshCw size={13} aria-hidden /> VÉRIFIER À NOUVEAU
-      </button>
+        <RefreshCw size={13} aria-hidden />{" "}{tr("VÉRIFIER À NOUVEAU")}</button>
       <button type="button" onClick={onClose} className="btn-secondary inline-flex items-center gap-2" style={{ padding: "7px 12px", fontSize: 11 }}>
-        <X size={13} aria-hidden /> MASQUER
-      </button>
+        <X size={13} aria-hidden />{" "}{tr("MASQUER")}</button>
     </div>
   );
 
@@ -29,11 +28,11 @@ export default function IntegrityPanel({ linkId, onClose }) {
     body = (
       <div className="rv-inset flex items-center gap-3 p-4">
         <span className="rv-loader" aria-hidden><span /><span /><span /></span>
-        <span className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>Recalcul de la chaîne d'événements en cours.</span>
+        <span className="font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Recalcul de la chaîne d'événements en cours.")}</span>
       </div>
     );
   } else if (error) {
-    body = <ErrorState compact error={error} onRetry={() => load()} title="VÉRIFICATION IMPOSSIBLE" />;
+    body = <ErrorState compact error={error} onRetry={() => load()} title={tr("VÉRIFICATION IMPOSSIBLE")} />;
   } else if (result?.ok) {
     const { count = 0, head, anchored, verified_at: verifiedAt, hash_versions: versions = [] } = result;
     body = (
@@ -41,39 +40,37 @@ export default function IntegrityPanel({ linkId, onClose }) {
         <div className="flex items-start gap-3">
           <ShieldCheck size={22} aria-hidden style={{ color: "var(--emerald)", flexShrink: 0 }} />
           <div className="flex-1 min-w-0">
-            <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--emerald)" }}>Journal intègre</div>
+            <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--emerald)" }}>{tr("Journal intègre")}</div>
             <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-primary)" }}>
               {count === 0
-                ? "Aucun événement n'est encore enregistré pour ce lien : la chaîne est vide et donc cohérente."
-                : `${plural(count, "événement vérifié", "événements vérifiés")}. Chaque événement est relié au précédent et aucun n'a été modifié depuis son enregistrement.`}
+                ? tr("Aucun événement n'est encore enregistré pour ce lien : la chaîne est vide et donc cohérente.")
+                : tr("{p0}. Chaque événement est relié au précédent et aucun n'a été modifié depuis son enregistrement.", { p0: plural(count, tr("événement vérifié"), tr("événements vérifiés")) })}
             </p>
 
             {head && (
               <div className="mt-3 flex items-center gap-2 flex-wrap">
-                <span className="label-tech">Empreinte de tête</span>
+                <span className="label-tech">{tr("Empreinte de tête")}</span>
                 <code className="font-mono text-[13px] px-2 py-1" title={head}
                   style={{ background: "var(--bg-input)", borderRadius: "var(--r-xs)", color: "var(--text-primary)", letterSpacing: "0.08em" }}>
                   {head.slice(0, 12)}
                 </code>
-                <CopyButton value={head} label="Copier l'empreinte de tête complète" successMessage="Empreinte de tête copiée" />
+                <CopyButton value={head} label={tr("Copier l'empreinte de tête complète")} successMessage={tr("Empreinte de tête copiée")} />
               </div>
             )}
 
             <div className="mt-3 flex items-start gap-2 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
               <Anchor size={14} aria-hidden style={{ color: anchored ? "var(--emerald)" : "var(--text-muted)", flexShrink: 0, marginTop: 1 }} />
               {anchored ? (
-                <p>
-                  Ancrage externe n° {anchored.anchor_id} du {formatDateTime(anchored.anchored_at)}, jusqu'à l'événement n° {anchored.seq}.
-                  {anchored.seq < count && " Les événements suivants seront couverts par le prochain ancrage."}
+                <p>{tr("Ancrage externe n°")}{" "}{anchored.anchor_id}{" "}{tr("du")}{" "}{formatDateTime(anchored.anchored_at)}{tr(", jusqu'à l'événement n°")}{" "}{anchored.seq}.
+                  {anchored.seq < count && tr(" Les événements suivants seront couverts par le prochain ancrage.")}
                 </p>
               ) : (
-                <p>Aucun ancrage externe ne couvre encore ce lien. Il sera inclus dans le prochain ancrage du journal.</p>
+                <p>{tr("Aucun ancrage externe ne couvre encore ce lien. Il sera inclus dans le prochain ancrage du journal.")}</p>
               )}
             </div>
 
-            <p className="label-tech mt-3">
-              Vérifié le {formatDateTime(verifiedAt)}
-              {versions.length > 0 && `, format d'empreinte ${versions.map((v) => `v${v}`).join(", ")}`}
+            <p className="label-tech mt-3">{tr("Vérifié le")}{" "}{formatDateTime(verifiedAt)}
+              {versions.length > 0 && tr(", format d'empreinte {p0}", { p0: versions.map((v) => `v${v}`).join(", ") })}
             </p>
           </div>
         </div>
@@ -86,20 +83,17 @@ export default function IntegrityPanel({ linkId, onClose }) {
         <div className="flex items-start gap-3">
           <ShieldAlert size={22} aria-hidden style={{ color: "var(--crimson)", flexShrink: 0 }} />
           <div className="flex-1 min-w-0">
-            <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--crimson)" }}>Journal altéré</div>
-            <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-primary)" }}>
-              Anomalie détectée à l'événement n° {result.broken_at ?? "inconnu"}{result.count ? ` sur ${result.count}` : ""}.
+            <div className="font-display text-[13px] uppercase tracking-[0.12em]" style={{ color: "var(--crimson)" }}>{tr("Journal altéré")}</div>
+            <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-primary)" }}>{tr("Anomalie détectée à l'événement n°")}{" "}{result.broken_at ?? tr("inconnu")}{result.count ? tr(" sur {p0}", { p0: result.count }) : ""}.
             </p>
             {result.reason && (
               <p className="font-body text-[13px] mt-2 p-2" style={{ color: "var(--text-primary)", background: "var(--bg-input)", borderRadius: "var(--r-sm)" }}>
-                <span className="label-tech block mb-1" style={{ color: "var(--crimson)" }}>Raison</span>
+                <span className="label-tech block mb-1" style={{ color: "var(--crimson)" }}>{tr("Raison")}</span>
                 {result.reason}
               </p>
             )}
-            <p className="font-body text-[12px] mt-2" style={{ color: "var(--text-secondary)" }}>
-              Les événements à partir de ce rang ne peuvent plus servir de preuve. Prévenez l'administrateur de la plateforme.
-            </p>
-            {result.verified_at && <p className="label-tech mt-3">Vérifié le {formatDateTime(result.verified_at)}</p>}
+            <p className="font-body text-[12px] mt-2" style={{ color: "var(--text-secondary)" }}>{tr("Les événements à partir de ce rang ne peuvent plus servir de preuve. Prévenez l'administrateur de la plateforme.")}</p>
+            {result.verified_at && <p className="label-tech mt-3">{tr("Vérifié le")}{" "}{formatDateTime(result.verified_at)}</p>}
           </div>
         </div>
         {actions}
@@ -108,13 +102,12 @@ export default function IntegrityPanel({ linkId, onClose }) {
   }
 
   return (
-    <section aria-label="Vérification d'intégrité du journal" aria-live="polite" aria-busy={loading || undefined} className="mt-3">
+    <section aria-label={tr("Vérification d'intégrité du journal")} aria-live="polite" aria-busy={loading || undefined} className="mt-3">
       {body}
       {(loading || error) && (
         <div className="mt-2">
           <button type="button" onClick={onClose} className="font-display text-[10px] uppercase tracking-[0.12em] inline-flex items-center gap-1.5 px-1 py-1" style={{ color: "var(--text-muted)" }}>
-            <X size={12} aria-hidden /> Masquer
-          </button>
+            <X size={12} aria-hidden />{" "}{tr("Masquer")}</button>
         </div>
       )}
     </section>

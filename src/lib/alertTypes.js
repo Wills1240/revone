@@ -1,3 +1,5 @@
+import { LOCALE } from "@/i18n";
+import { tr } from "@/i18n";
 // Classification des alertes, identique à server/alertCategory.js.
 //  - INCIDENT     : sécurité / fraude / tentative bloquée (capture, copie, impression sans code, mauvais code, inconnu, etc.)
 //  - NOTIFICATION : vie du compte (demandes, validations de code, collaboration, activité de lecture)
@@ -11,7 +13,7 @@ export const NOTIFICATION_GROUPS = {
   authorization: ["download_authorized", "print_authorized", "screenshot_authorized"],
   activity: ["view"],
 };
-export const GROUP_LABELS = { request: "Demandes", collaboration: "Collaboration", authorization: "Autorisations", activity: "Activité", system: "Système" };
+export const GROUP_LABELS = { request: "Demandes", collaboration: "Collaboration", authorization: "Autorisations", activity: tr("Activité"), system: tr("Système") };
 
 export function alertMeta(a) {
   const type = String(a?.type || "");
@@ -38,10 +40,10 @@ export function routeFor(a) {
 
 export function timeAgo(date) {
   const s = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
-  if (s < 60) return "à l'instant";
+  if (s < 60) return tr("à l'instant");
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
   if (s < 604800) return `il y a ${Math.floor(s / 86400)} j`;
-  return new Date(date).toLocaleDateString("fr-FR");
+  return new Date(date).toLocaleDateString(LOCALE);
 }
 export const notifyChanged = () => window.dispatchEvent(new Event("revone:alerts-changed"));

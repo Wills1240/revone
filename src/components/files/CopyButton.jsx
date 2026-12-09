@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy } from "lucide-react";
+import { tr } from "@/i18n";
 
 // Bouton de copie : confirme visuellement, signale un refus du presse-papiers au lieu de l'ignorer.
-export default function CopyButton({ text, label = "COPIER", successLabel = "COPIÉ", ariaLabel, iconOnly = false, className = "" }) {
+export default function CopyButton({ text, label = tr("COPIER"), successLabel = tr("COPIÉ"), ariaLabel, iconOnly = false, className = "" }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -16,7 +17,7 @@ export default function CopyButton({ text, label = "COPIER", successLabel = "COP
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Copie impossible : sélectionnez le texte et copiez-le manuellement.");
+      toast.error(tr("Copie impossible : sélectionnez le texte et copiez-le manuellement."));
     }
   }
 

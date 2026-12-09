@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { db, getMeta } from "@/api/client";
 import { checkUploadSize, describeUploadError, isAbortError } from "./fileUtils";
+import { tr } from "@/i18n";
 
 const INITIAL_LIMITS = {
   status: "loading", // loading | ready | error
@@ -53,7 +54,7 @@ export function useFileUpload() {
   const start = useCallback(async (file) => {
     if (!file) return null;
     if (controllerRef.current) {
-      toast.info("Un import est déjà en cours : attendez la fin ou annulez-le avant d'en lancer un autre.");
+      toast.info(tr("Un import est déjà en cours : attendez la fin ou annulez-le avant d'en lancer un autre."));
       return null;
     }
     setError(null);
@@ -64,7 +65,7 @@ export function useFileUpload() {
       const limitsNow = limitsRef.current.status === "loading" || limitsRef.current.storageError ? await refreshLimits() : limitsRef.current;
       const refusal = checkUploadSize(file, limitsNow);
       if (refusal) { setError(refusal); return null; }
-      if (controller.signal.aborted) throw Object.assign(new Error("Envoi annulé."), { name: "AbortError" });
+      if (controller.signal.aborted) throw Object.assign(new Error(tr("Envoi annulé.")), { name: "AbortError" });
       setUpload({ name: file.name, size: file.size, progress: 0, phase: "uploading" });
       const uploaded = await db.integrations.Core.UploadFile({
         file,
@@ -79,10 +80,10 @@ export function useFileUpload() {
         size_bytes: file.size,
         file_url: uploaded.file_url,
       });
-      toast.success(`${file.name} importé et indexé`);
+      toast.success(tr("{p0} importé et indexé", { p0: file.name }));
       return created;
     } catch (err) {
-      if (isAbortError(err)) { toast.info("Import annulé"); return null; }
+      if (isAbortError(err)) { toast.info(tr("Import annulé")); return null; }
       setError(describeUploadError(err, limitsRef.current));
       return null;
     } finally {

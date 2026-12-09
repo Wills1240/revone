@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldQuestion, AlertTriangle } from "lucide-react";
 import Modal from "@/components/revone/Modal";
+import { tr } from "@/i18n";
 
 let openDialog = null;
 
@@ -45,13 +46,13 @@ export function ConfirmHost() {
   return (
     <Modal open={open} onClose={() => finish(false)} z={10100} size="md" tone={isDanger ? "danger" : "default"}
       icon={isDanger ? AlertTriangle : ShieldQuestion}
-      eyebrow={opts.eyebrow || (isDanger ? "ACTION IRRÉVERSIBLE" : "CONFIRMATION")}
-      title={opts.title || "CONFIRMER L'ACTION"}
+      eyebrow={opts.eyebrow || (isDanger ? tr("ACTION IRRÉVERSIBLE") : tr("CONFIRMATION"))}
+      title={opts.title || tr("CONFIRMER L'ACTION")}
       footer={(
         <>
-          <button type="button" onClick={() => finish(false)} className="btn-secondary" style={{ padding: "10px 16px" }}>{opts.cancelLabel || "ANNULER"}</button>
+          <button type="button" onClick={() => finish(false)} className="btn-secondary" style={{ padding: "10px 16px" }}>{opts.cancelLabel || tr("ANNULER")}</button>
           <button type="button" data-autofocus onClick={() => finish(true)} className={isDanger ? "btn-danger" : "btn-primary"} style={{ padding: "10px 16px" }}>
-            <span>{opts.confirmLabel || "CONFIRMER"}</span>
+            <span>{opts.confirmLabel || tr("CONFIRMER")}</span>
           </button>
         </>
       )}>

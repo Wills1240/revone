@@ -7,14 +7,16 @@ import { ArrowRight, Lock, Menu, Plus, X } from "lucide-react";
 import Logo from "@/components/revone/Logo";
 import { EASE_IOS } from "@/lib/motion";
 import { GLIDE_CURVE, currentGlide, useActiveSection, useGlideAnchors } from "@/lib/glideScroll";
+import { tr } from "@/i18n";
+import LanguageSwitcher from "@/components/revone/LanguageSwitcher";
 
 export const NAV_LINKS = [
-  { href: "#fonctionnement", label: "Fonctionnement" },
-  { href: "#preuve", label: "Preuve" },
-  { href: "#usages", label: "Usages" },
-  { href: "#securite", label: "Sécurité" },
-  { href: "#offres", label: "Offres" },
-  { href: "#contact", label: "Contact" },
+  { href: "#fonctionnement", label: tr("Fonctionnement") },
+  { href: "#preuve", label: tr("Preuve") },
+  { href: "#usages", label: tr("Usages") },
+  { href: "#securite", label: tr("Sécurité") },
+  { href: "#offres", label: tr("Offres") },
+  { href: "#contact", label: tr("Contact") },
 ];
 
 // Barre de navigation
@@ -32,24 +34,24 @@ export function PublicNav({ links = NAV_LINKS }) {
 
   return (
     <header className="rv-site sticky top-0 z-50" style={{ background: "var(--bg-translucent)", backdropFilter: "blur(16px) saturate(1.2)", WebkitBackdropFilter: "blur(16px) saturate(1.2)", borderBottom: "1px solid var(--separator)" }}>
-      <nav aria-label="Navigation principale" className="px-5 md:px-10">
+      <nav aria-label={tr("Navigation principale")} className="px-5 md:px-10">
        <div className="max-w-7xl mx-auto h-16 flex items-center justify-between gap-4">
         <Logo size={20} />
 
         <NavLinks active={active} links={links} />
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link to="/login" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 site-nav-link">
-            Connexion <Lock size={14} aria-hidden />
+          <LanguageSwitcher className="rv-lang--nav" id="language-nav" />
+          <Link to="/login" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 site-nav-link">{tr("Connexion")}{" "}<Lock size={14} aria-hidden />
           </Link>
           <Link to="/register" className="site-btn site-btn--ink site-btn--sm" style={{ gap: 6 }}>
-            <span className="sm:hidden">S'inscrire</span><span className="hidden sm:inline">Créer un compte</span>
+            <span className="sm:hidden">{tr("S'inscrire")}</span><span className="hidden sm:inline">{tr("Créer un compte")}</span>
             <Plus size={15} aria-hidden />
           </Link>
           <button
             type="button"
             className="lg:hidden rv-iconbtn"
-            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label={open ? tr("Fermer le menu") : tr("Ouvrir le menu")}
             aria-expanded={open}
             aria-controls="menu-public"
             onClick={() => setOpen((o) => !o)}
@@ -84,7 +86,7 @@ export function PublicNav({ links = NAV_LINKS }) {
                 </li>
               ))}
             </ul>
-            <Link to="/login" className="site-btn site-btn--quiet mt-5 w-full">Se connecter <Lock size={15} aria-hidden /></Link>
+            <Link to="/login" className="site-btn site-btn--quiet mt-5 w-full">{tr("Se connecter")}{" "}<Lock size={15} aria-hidden /></Link>
           </motion.div>
         )}
       </AnimatePresence>
@@ -165,11 +167,11 @@ export function LandingFooter() {
   }, []);
 
   const socials = [
-    { url: config?.linkedin, label: "LinkedIn" },
-    { url: config?.twitter, label: "X (Twitter)" },
-    { url: config?.instagram, label: "Instagram" },
-    { url: config?.facebook, label: "Facebook" },
-    { url: config?.youtube, label: "YouTube" },
+    { url: config?.linkedin, label: tr("LinkedIn") },
+    { url: config?.twitter, label: tr("X (Twitter)") },
+    { url: config?.instagram, label: tr("Instagram") },
+    { url: config?.facebook, label: tr("Facebook") },
+    { url: config?.youtube, label: tr("YouTube") },
   ].filter((s) => s.url);
 
   const year = new Date().getFullYear();
@@ -181,7 +183,7 @@ export function LandingFooter() {
         <div>
           <Logo size={20} />
           <p className="mt-4 font-body text-[14px] leading-relaxed max-w-xs" style={{ color: "var(--text-secondary)" }}>
-            {config?.footer_text || "« Chaque fichier a une mémoire. REVONE aussi. »"}
+            {config?.footer_text || tr("« Chaque fichier a une mémoire. REVONE aussi. »")}
           </p>
           {(config?.email || config?.phone) && (
             <div className="mt-4 space-y-1 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
@@ -191,25 +193,25 @@ export function LandingFooter() {
           )}
         </div>
 
-        <FooterCol title="Produit">
-          <li><a href="#demonstration" className={linkCls}>Démonstration</a></li>
-          <li><a href="#fonctionnement" className={linkCls}>Fonctionnement</a></li>
-          <li><a href="#offres" className={linkCls}>Offres</a></li>
-          <li><a href="#preuve" className={linkCls}>Preuve et intégrité</a></li>
-          <li><a href="#securite" className={linkCls}>Sécurité</a></li>
+        <FooterCol title={tr("Produit")}>
+          <li><a href="#demonstration" className={linkCls}>{tr("Démonstration")}</a></li>
+          <li><a href="#fonctionnement" className={linkCls}>{tr("Fonctionnement")}</a></li>
+          <li><a href="#offres" className={linkCls}>{tr("Offres")}</a></li>
+          <li><a href="#preuve" className={linkCls}>{tr("Preuve et intégrité")}</a></li>
+          <li><a href="#securite" className={linkCls}>{tr("Sécurité")}</a></li>
         </FooterCol>
 
-        <FooterCol title="Légal">
-          <li><Link to="/cgu" className={linkCls}>Conditions d'utilisation</Link></li>
-          <li><Link to="/privacy" className={linkCls}>Confidentialité</Link></li>
-          <li><Link to="/privacy#cookies" className={linkCls}>Cookies</Link></li>
-          <li><Link to="/privacy#droits" className={linkCls}>Vos droits</Link></li>
+        <FooterCol title={tr("Légal")}>
+          <li><Link to="/cgu" className={linkCls}>{tr("Conditions d'utilisation")}</Link></li>
+          <li><Link to="/privacy" className={linkCls}>{tr("Confidentialité")}</Link></li>
+          <li><Link to="/privacy#cookies" className={linkCls}>{tr("Cookies")}</Link></li>
+          <li><Link to="/privacy#droits" className={linkCls}>{tr("Vos droits")}</Link></li>
         </FooterCol>
 
-        <FooterCol title="Contact">
-          <li><a href="#contact" className={linkCls}>Nous écrire</a></li>
-          {config?.support_email && <li><a href={`mailto:${config.support_email}`} className={linkCls}>Support</a></li>}
-          {config?.sales_email && <li><a href={`mailto:${config.sales_email}`} className={linkCls}>Commercial</a></li>}
+        <FooterCol title={tr("Contact")}>
+          <li><a href="#contact" className={linkCls}>{tr("Nous écrire")}</a></li>
+          {config?.support_email && <li><a href={`mailto:${config.support_email}`} className={linkCls}>{tr("Support")}</a></li>}
+          {config?.sales_email && <li><a href={`mailto:${config.sales_email}`} className={linkCls}>{tr("Commercial")}</a></li>}
           {socials.map((s) => (
             <li key={s.label}><a href={s.url} target="_blank" rel="noopener noreferrer" className={linkCls}>{s.label}</a></li>
           ))}
@@ -219,8 +221,8 @@ export function LandingFooter() {
       <div className="max-w-7xl mx-auto mt-14">
        <div className="pt-6 flex flex-col md:flex-row justify-between gap-2 text-[13px]"
         style={{ borderTop: "1px solid var(--separator)", color: "var(--text-muted)" }}>
-        <span>{config?.copyright_text || `© ${year} REVONE. Tous droits réservés.`}</span>
-        <span>{config?.footer_description || "Startup ivoirienne, Côte d'Ivoire"}</span>
+        <span>{config?.copyright_text || tr("© {p0} REVONE. Tous droits réservés.", { p0: year })}</span>
+        <span>{config?.footer_description || tr("Startup ivoirienne, Côte d'Ivoire")}</span>
        </div>
       </div>
     </footer>

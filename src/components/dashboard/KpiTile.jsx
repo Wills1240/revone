@@ -10,7 +10,7 @@ export default function KpiTile({ icon: Icon, label, value, sub, tone = "gold", 
   const body = (
     <>
       {/* Repère de teinte : barre arrondie dessinée dans la carte (aucune bordure) */}
-      <span aria-hidden className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full" style={{ background: accent }} />
+      <span aria-hidden className="absolute start-0 top-4 bottom-4 w-[3px] rounded-r-full" style={{ background: accent }} />
       <div className="flex items-center gap-2 label-tech mb-3">
         {Icon && <Icon size={13} aria-hidden style={{ color: tone === "crimson" ? "var(--crimson)" : "var(--gold-dark)" }} />}
         <span>{label}</span>

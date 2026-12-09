@@ -2,6 +2,7 @@
 // perte de focus et changements d'onglet. Actif uniquement pendant la lecture d'un document.
 import { useEffect } from "react";
 import { instantCover } from "@/components/viewer/shield";
+import { tr } from "@/i18n";
 
 export function useViewerProtections({ stage, link, activateShield, logEvent, triggerActionBlocked, printUnlockedRef, shieldLockRef, armedRef }) {
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useViewerProtections({ stage, link, activateShield, logEvent, tr
     const armPreventive = (suspect = true) => {
       if (suspect) comboArmedAt = Date.now();
       armedRef.current = true;
-      instantCover(true, { reason: "armed" });
+      instantCover(true, { reason: tr("armed") });
       clearTimeout(armTimer);
       armTimer = setTimeout(() => {
         comboArmedAt = 0;
@@ -151,7 +152,7 @@ export function useViewerProtections({ stage, link, activateShield, logEvent, tr
     let unfocused = false;
     const checkFocus = () => {
       const lost = document.hidden || !document.hasFocus();
-      if (lost && !unfocused) { unfocused = true; instantCover(true, { reason: "focus" }); }
+      if (lost && !unfocused) { unfocused = true; instantCover(true, { reason: tr("focus") }); }
       else if (!lost && unfocused) { unfocused = false; if (!shieldLockRef.current && !armedRef.current) instantCover(false); }
     };
     const onBlur = () => { afterFocusLoss(); setTimeout(checkFocus, 0); };
@@ -161,7 +162,7 @@ export function useViewerProtections({ stage, link, activateShield, logEvent, tr
     window.addEventListener("focus", onFocus);
 
     // Impression par le menu du navigateur (sans Ctrl+P) : signalée aussi
-    const onBeforePrint = () => { if (cfg.block_print && !printUnlockedRef.current) { shieldLockRef.current = true; instantCover(true, { reason: "print", count: ++shieldCountRef.current }); logEvent("print_attempt"); } };
+    const onBeforePrint = () => { if (cfg.block_print && !printUnlockedRef.current) { shieldLockRef.current = true; instantCover(true, { reason: tr("print"), count: ++shieldCountRef.current }); logEvent("print_attempt"); } };
     window.addEventListener("beforeprint", onBeforePrint);
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("keyup", onKeyUp, true);

@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useCallback, use
 import { toast } from 'sonner';
 import { db } from '@/api/client';
 import { queryClientInstance } from '@/lib/query-client';
+import { tr } from "@/i18n";
 
 const AuthContext = createContext(null);
 
@@ -17,11 +18,11 @@ export const AuthProvider = ({ children }) => {
     try {
       setIsLoadingAuth(true);
       const me = await db.auth.session();
-      setUser(me); setAuthError(me ? null : { type: 'auth_required', message: 'Non connecté' });
+      setUser(me); setAuthError(me ? null : { type: 'auth_required', message: tr("Non connecté") });
       return me;
     } catch (error) {
       setUser(null);
-      setAuthError(error.status === 401 || error.status === 403 ? { type: 'auth_required', message: 'Session expirée' } : { type: 'network', message: error.message });
+      setAuthError(error.status === 401 || error.status === 403 ? { type: 'auth_required', message: tr("Session expirée") } : { type: 'network', message: error.message });
       return null;
     } finally {
       setIsLoadingAuth(false); setAuthChecked(true);
@@ -37,7 +38,7 @@ export const AuthProvider = ({ children }) => {
       queryClientInstance.clear();
       const here = window.location.pathname + window.location.search;
       if (!/^\/(login|register|v\/|invite\/|reset-password|forgot-password)/.test(window.location.pathname)) {
-        toast.error('Votre session a expiré. Reconnectez-vous pour continuer.', { id: 'session-expired' });
+        toast.error(tr("Votre session a expiré. Reconnectez-vous pour continuer."), { id: 'session-expired' });
         window.history.replaceState(null, '', `/login?redirect=${encodeURIComponent(here)}`);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }

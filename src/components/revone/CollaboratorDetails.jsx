@@ -3,6 +3,7 @@ import { Users, Mail, Clock, User, ChevronRight, ChevronLeft, CheckCircle2, Send
 import Dialog from "@/components/lists/Dialog";
 import { InvitationChip, PERMISSIONS, collabName, invitationDetail, byInvitationState } from "@/components/lists/collaboration";
 import { formatDateTime } from "@/lib/format";
+import { tr } from "@/i18n";
 
 // Associés d'un document : liste (statut de chaque invitation), puis fiche détaillée avec les permissions accordées.
 export default function CollaboratorDetails({ file, collaborators, onClose }) {
@@ -11,27 +12,26 @@ export default function CollaboratorDetails({ file, collaborators, onClose }) {
   const selected = fileCollaborators.find((c) => c.id === selectedId) || null;
 
   return (
-    <Dialog onClose={onClose} eyebrow="ASSOCIÉS DU DOCUMENT" title={selected ? collabName(selected) : file.display_name}>
+    <Dialog onClose={onClose} eyebrow={tr("ASSOCIÉS DU DOCUMENT")} title={selected ? collabName(selected) : file.display_name}>
       {selected ? (
         <CollaboratorCard collab={selected} onBack={() => setSelectedId(null)} />
       ) : fileCollaborators.length === 0 ? (
         <div className="text-center py-6">
           <Users size={28} aria-hidden className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-          <p className="font-display text-[12px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>Aucun associé</p>
-          <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>Invitez un associé depuis ce fichier pour suivre le document à plusieurs.</p>
+          <p className="font-display text-[12px] uppercase tracking-[0.12em]" style={{ color: "var(--text-primary)" }}>{tr("Aucun associé")}</p>
+          <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>{tr("Invitez un associé depuis ce fichier pour suivre le document à plusieurs.")}</p>
         </div>
       ) : (
         <div className="space-y-2">
           <p className="label-tech mb-3">
-            {fileCollaborators.length} associé{fileCollaborators.length > 1 ? "s" : ""}, sélectionnez une fiche pour le détail
-          </p>
+            {fileCollaborators.length}{" "}{tr("associé")}{fileCollaborators.length > 1 ? tr("s") : ""}{tr(", sélectionnez une fiche pour le détail")}</p>
           <ul className="space-y-2">
             {fileCollaborators.map((c) => {
               const name = collabName(c);
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setSelectedId(c.id)}
-                    className="w-full flex items-center gap-3 p-3 text-left transition-colors bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]"
+                    className="w-full flex items-center gap-3 p-3 text-start transition-colors bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]"
                     style={{ borderRadius: "var(--r-md)" }}>
                     <span className="flex items-center justify-center flex-shrink-0 font-display text-[14px]" aria-hidden
                       style={{ width: 36, height: 36, background: "var(--gold-subtle)", borderRadius: 18, color: "var(--gold-dark)" }}>
@@ -41,7 +41,7 @@ export default function CollaboratorDetails({ file, collaborators, onClose }) {
                       <span className="block font-body text-[13px] truncate" style={{ color: "var(--text-primary)" }}>{name}</span>
                       {name !== c.collaborator_email && <span className="block font-body text-[12px] truncate" style={{ color: "var(--text-secondary)" }}>{c.collaborator_email}</span>}
                       <span className="block font-body text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                        {PERMISSIONS.filter((p) => c.permissions?.[p.key]).map((p) => p.short).join(", ") || "Suivi du document uniquement"}
+                        {PERMISSIONS.filter((p) => c.permissions?.[p.key]).map((p) => p.short).join(", ") || tr("Suivi du document uniquement")}
                       </span>
                     </span>
                     <InvitationChip collab={c} />
@@ -62,8 +62,7 @@ function CollaboratorCard({ collab, onBack }) {
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.1em] py-1 transition-opacity hover:opacity-80" style={{ color: "var(--gold-dark)" }}>
-        <ChevronLeft size={14} aria-hidden /> RETOUR À LA LISTE
-      </button>
+        <ChevronLeft size={14} aria-hidden />{" "}{tr("RETOUR À LA LISTE")}</button>
 
       <div className="text-center py-1">
         <div className="inline-flex items-center justify-center mb-3 font-display text-[22px]" aria-hidden
@@ -79,14 +78,14 @@ function CollaboratorCard({ collab, onBack }) {
       </div>
 
       <dl className="space-y-2">
-        {collab.invited_at && <DetailRow icon={Send} label="Invitation envoyée le" value={formatDateTime(collab.invited_at)} />}
-        {collab.status === "accepted" && collab.accepted_at && <DetailRow icon={CheckCircle2} label="Acceptée le" value={formatDateTime(collab.accepted_at)} />}
-        {collab.owner_name && <DetailRow icon={User} label="Invité par" value={collab.owner_name} subValue={collab.owner_email} />}
-        {!collab.invited_at && collab.created_date && <DetailRow icon={Clock} label="Créée le" value={formatDateTime(collab.created_date)} />}
+        {collab.invited_at && <DetailRow icon={Send} label={tr("Invitation envoyée le")} value={formatDateTime(collab.invited_at)} />}
+        {collab.status === "accepted" && collab.accepted_at && <DetailRow icon={CheckCircle2} label={tr("Acceptée le")} value={formatDateTime(collab.accepted_at)} />}
+        {collab.owner_name && <DetailRow icon={User} label={tr("Invité par")} value={collab.owner_name} subValue={collab.owner_email} />}
+        {!collab.invited_at && collab.created_date && <DetailRow icon={Clock} label={tr("Créée le")} value={formatDateTime(collab.created_date)} />}
       </dl>
 
       <div className="pt-3" style={{ borderTop: "1px solid var(--separator)" }}>
-        <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>Permissions attribuées</div>
+        <div className="label-tech mb-3" style={{ color: "var(--gold-dark)" }}>{tr("Permissions attribuées")}</div>
         <ul className="space-y-2">
           {PERMISSIONS.map((p) => {
             const granted = !!collab.permissions?.[p.key];
@@ -99,7 +98,7 @@ function CollaboratorCard({ collab, onBack }) {
                   <span className="block font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{p.desc}</span>
                 </span>
                 <span className="font-display text-[10px] uppercase tracking-[0.1em] flex-shrink-0 mt-0.5" style={{ color: granted ? "var(--emerald)" : "var(--text-muted)" }}>
-                  {granted ? "Autorisé" : "Non autorisé"}
+                  {granted ? tr("Autorisé") : tr("Non autorisé")}
                 </span>
               </li>
             );

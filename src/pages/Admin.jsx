@@ -1,4 +1,5 @@
 import { db } from '@/api/client';
+import { LOCALE } from "@/i18n";
 
 import { useState, useEffect } from "react";
 
@@ -20,15 +21,16 @@ import PlatformPanel from "@/components/admin/PlatformPanel";
 import CustomSelect from "@/components/revone/CustomSelect";
 import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
 import { formatBytes } from "@/lib/format";
+import { tr } from "@/i18n";
 
 const ADMIN_TABS = [
-  { value: "users", label: "UTILISATEURS" },
-  { value: "platform", label: "PLATEFORME" },
-  { value: "securite", label: "SÉCURITÉ" },
-  { value: "config", label: "CONFIGURATION" },
-  { value: "payments", label: "PAIEMENT" },
-  { value: "smtp", label: "E-MAIL (SMTP)" },
-  { value: "messages", label: "MESSAGES" },
+  { value: "users", label: tr("UTILISATEURS") },
+  { value: "platform", label: tr("PLATEFORME") },
+  { value: "securite", label: tr("SÉCURITÉ") },
+  { value: "config", label: tr("CONFIGURATION") },
+  { value: "payments", label: tr("PAIEMENT") },
+  { value: "smtp", label: tr("E-MAIL (SMTP)") },
+  { value: "messages", label: tr("MESSAGES") },
 ];
 
 export default function Admin() {
@@ -57,9 +59,9 @@ export default function Admin() {
       // Le code est vérifié par le serveur (haché, limité à 5 essais / 15 min), jamais côté navigateur
       await db.admin.unlock(code.trim());
       setUnlocked(true);
-      toast.success("Accès administrateur autorisé");
+      toast.success(tr("Accès administrateur autorisé"));
     } catch (err) {
-      setError(err?.message || "Code d'accès incorrect. Accès refusé.");
+      setError(err?.message || tr("Code d'accès incorrect. Accès refusé."));
     }
     setVerifying(false);
   }
@@ -71,9 +73,9 @@ export default function Admin() {
         <div className="w-full max-w-md text-center">
           <div className="flex justify-center mb-10"><Logo size={26} to="/" /></div>
           <Lock size={32} className="mx-auto mb-4" style={{ color: "var(--crimson)" }} />
-          <h1 className="font-display text-[20px] mb-2" style={{ color: "var(--text-primary)" }}>ACCÈS RÉSERVÉ</h1>
-          <p className="font-body text-[13px] mb-6" style={{ color: "var(--text-secondary)" }}>Votre compte n'a pas le rôle administrateur.</p>
-          <a href="/dashboard" className="btn-secondary inline-flex">RETOUR AU TABLEAU DE BORD</a>
+          <h1 className="font-display text-[20px] mb-2" style={{ color: "var(--text-primary)" }}>{tr("ACCÈS RÉSERVÉ")}</h1>
+          <p className="font-body text-[13px] mb-6" style={{ color: "var(--text-secondary)" }}>{tr("Votre compte n'a pas le rôle administrateur.")}</p>
+          <a href="/dashboard" className="btn-secondary inline-flex">{tr("RETOUR AU TABLEAU DE BORD")}</a>
         </div>
       </div>
     );
@@ -88,9 +90,7 @@ export default function Admin() {
           <div className="rv-card p-8">
             <div className="flex justify-center mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 font-display text-[10px] uppercase tracking-[0.2em]"
-                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
-                ZONE ADMINISTRATIVE
-              </span>
+                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>{tr("ZONE ADMINISTRATIVE")}</span>
             </div>
 
             <div className="flex justify-center mb-6">
@@ -100,16 +100,12 @@ export default function Admin() {
               </div>
             </div>
 
-            <h1 className="text-center font-display text-[22px] mb-1" style={{ color: "var(--text-primary)" }}>
-              ESPACE ADMINISTRATEUR
-            </h1>
-            <p className="text-center font-body text-[13px] mb-8" style={{ color: "var(--text-secondary)" }}>
-              Saisissez le code d'accès administrateur pour accéder au centre de contrôle de la plateforme.
-            </p>
+            <h1 className="text-center font-display text-[22px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("ESPACE ADMINISTRATEUR")}</h1>
+            <p className="text-center font-body text-[13px] mb-8" style={{ color: "var(--text-secondary)" }}>{tr("Saisissez le code d'accès administrateur pour accéder au centre de contrôle de la plateforme.")}</p>
 
             <form onSubmit={handleUnlock} className="space-y-4">
               <div>
-                <label className="label-tech block mb-2">CODE D'ACCÈS ADMINISTRATEUR</label>
+                <label className="label-tech block mb-2">{tr("CODE D'ACCÈS ADMINISTRATEUR")}</label>
                 <div className="relative">
                   <input
                     required
@@ -119,16 +115,16 @@ export default function Admin() {
                     className="rv-input text-center w-full"
                     style={{ letterSpacing: "0.4em", fontSize: 20, fontWeight: 700, paddingRight: 44 }}
                     maxLength={64}
-                    aria-label="Code d'accès administrateur"
+                    aria-label={tr("Code d'accès administrateur")}
                     autoComplete="off"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={() => setShowCode(!showCode)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-70"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-70"
                     style={{ color: "var(--text-muted)" }}
-                    aria-label={showCode ? "Masquer le code" : "Afficher le code"}
+                    aria-label={showCode ? tr("Masquer le code") : tr("Afficher le code")}
                   >
                     {showCode ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -144,15 +140,13 @@ export default function Admin() {
 
               <button type="submit" disabled={verifying || code.length < 4}
                 className="btn-primary w-full inline-flex items-center justify-center gap-2">
-                <span>{verifying ? "VÉRIFICATION EN COURS" : "ACCÉDER AU CENTRE DE CONTRÔLE"}</span>
+                <span>{verifying ? tr("VÉRIFICATION EN COURS") : tr("ACCÉDER AU CENTRE DE CONTRÔLE")}</span>
               </button>
             </form>
 
             <div className="rv-inset mt-6 p-4">
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>ACCÈS RÉSERVÉ</p>
-              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                Cet espace est strictement réservé aux administrateurs de REVONE. Toute action effectuée depuis ce panneau est journalisée et soumise aux lois ivoiriennes de protection des données.
-              </p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>{tr("ACCÈS RÉSERVÉ")}</p>
+              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{tr("Cet espace est strictement réservé aux administrateurs de REVONE. Toute action effectuée depuis ce panneau est journalisée et soumise aux lois ivoiriennes de protection des données.")}</p>
             </div>
           </div>
         </div>
@@ -185,8 +179,8 @@ function AdminDashboard({ onLock, onExpired }) {
       setMyAlerts(st.alerts);
       setMyEvents(st.events);
     } catch (err) {
-      if (err.status === 403) { onExpired?.(); toast.error("Session administrateur expirée : ressaisissez le code."); }
-      else toast.error(err?.message || "Erreur lors du chargement des données");
+      if (err.status === 403) { onExpired?.(); toast.error(tr("Session administrateur expirée : ressaisissez le code.")); }
+      else toast.error(err?.message || tr("Erreur lors du chargement des données"));
     }
     setLoading(false);
   }
@@ -201,28 +195,28 @@ function AdminDashboard({ onLock, onExpired }) {
   async function changeRole(userId, newRole) {
     try {
       await db.entities.User.update(userId, { role: newRole });
-      toast.success(`Rôle mis à jour : ${newRole === "admin" ? "administrateur" : "utilisateur"}`);
+      toast.success(tr("Rôle mis à jour : {p0}", { p0: newRole === "admin" ? "administrateur" : "utilisateur" }));
       load();
     } catch (err) {
-      toast.error(err?.message || "Erreur lors du changement de rôle");
+      toast.error(err?.message || tr("Erreur lors du changement de rôle"));
     }
   }
 
   async function deleteUser(userId) {
     const ok = await confirmAction({
-      title: "SUPPRIMER L'UTILISATEUR",
-      message: "Ce compte et toutes ses données (fichiers, liens, journaux) seront définitivement supprimés.",
-      detail: "Cette action est irréversible.",
-      confirmLabel: "SUPPRIMER",
+      title: tr("SUPPRIMER L'UTILISATEUR"),
+      message: tr("Ce compte et toutes ses données (fichiers, liens, journaux) seront définitivement supprimés."),
+      detail: tr("Cette action est irréversible."),
+      confirmLabel: tr("SUPPRIMER"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await db.entities.User.delete(userId);
-      toast.success("Utilisateur supprimé avec toutes ses données");
+      toast.success(tr("Utilisateur supprimé avec toutes ses données"));
       load();
     } catch (err) {
-      toast.error(err?.message || "Erreur lors de la suppression");
+      toast.error(err?.message || tr("Erreur lors de la suppression"));
     }
   }
 
@@ -239,12 +233,10 @@ function AdminDashboard({ onLock, onExpired }) {
         <div className="flex items-center gap-3">
           <Logo size={20} to="/" />
           <span className="font-display text-[10px] uppercase tracking-[0.2em] px-3 py-1"
-            style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
-            CENTRE DE CONTRÔLE
-          </span>
+            style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>{tr("CENTRE DE CONTRÔLE")}</span>
         </div>
         <button onClick={onLock} className="btn-secondary" style={{ padding: "8px 14px" }}>
-          <span className="inline-flex items-center gap-2"><Lock size={12} aria-hidden /> VERROUILLER</span>
+          <span className="inline-flex items-center gap-2"><Lock size={12} aria-hidden />{" "}{tr("VERROUILLER")}</span>
         </button>
       </header>
       </div>
@@ -252,13 +244,13 @@ function AdminDashboard({ onLock, onExpired }) {
       <div className="rv-shell py-8 space-y-6">
         {/* Titre */}
         <div>
-          <p className="label-tech mb-2">ADMINISTRATION PLATEFORME</p>
-          <h1 className="font-display text-[28px]" style={{ color: "var(--text-primary)" }}>CENTRE DE CONTRÔLE REVONE</h1>
+          <p className="label-tech mb-2">{tr("ADMINISTRATION PLATEFORME")}</p>
+          <h1 className="font-display text-[28px]" style={{ color: "var(--text-primary)" }}>{tr("CENTRE DE CONTRÔLE REVONE")}</h1>
         </div>
 
         {/* Onglets : plateau à pastille glissante, contenu glissant (grammaire Hotelis) */}
         <div className="overflow-x-auto -mx-1 px-1 pb-1" data-no-swipe>
-          <TabBar label="Sections de l'administration" value={tab} onChange={setTab} items={ADMIN_TABS} />
+          <TabBar label={tr("Sections de l'administration")} value={tab} onChange={setTab} items={ADMIN_TABS} />
         </div>
 
         <SlideSwitch value={tab} order={ADMIN_TABS.map((t) => t.value)} render={(current) => (
@@ -267,18 +259,18 @@ function AdminDashboard({ onLock, onExpired }) {
         <>
         {/* Statistiques globales */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon={<Users size={18} />} label="UTILISATEURS TOTAL" value={users.length} sub={`${newToday} aujourd'hui`} color="var(--gold-dark)" />
-          <StatCard icon={<Shield size={18} />} label="ADMINISTRATEURS" value={adminCount} sub={`${users.length - adminCount} utilisateurs`} color="var(--emerald)" />
-          <StatCard icon={<FileText size={18} />} label="FICHIERS" value={myFiles} sub="Toute la plateforme" color="var(--ice)" />
-          <StatCard icon={<Activity size={18} />} label="ÉVÉNEMENTS" value={myEvents} sub="Traçage" color="var(--amber)" />
+          <StatCard icon={<Users size={18} />} label={tr("UTILISATEURS TOTAL")} value={users.length} sub={tr("{p0} aujourd'hui", { p0: newToday })} color="var(--gold-dark)" />
+          <StatCard icon={<Shield size={18} />} label={tr("ADMINISTRATEURS")} value={adminCount} sub={tr("{p0} utilisateurs", { p0: users.length - adminCount })} color="var(--emerald)" />
+          <StatCard icon={<FileText size={18} />} label={tr("FICHIERS")} value={myFiles} sub={tr("Toute la plateforme")} color="var(--ice)" />
+          <StatCard icon={<Activity size={18} />} label={tr("ÉVÉNEMENTS")} value={myEvents} sub={tr("Traçage")} color="var(--amber)" />
         </div>
 
         {/* Second row stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon={<LinkIcon size={18} />} label="LIENS PROTÉGÉS" value={myLinks} sub="Protections créées" color="var(--gold-dark)" />
-          <StatCard icon={<AlertTriangle size={18} />} label="ALERTES" value={myAlerts} sub="Notifications" color="var(--crimson)" />
-          <StatCard icon={<TrendingUp size={18} />} label="FICHIERS / UTILISATEUR" value={users.length > 0 ? (myFiles / users.length).toFixed(1) : "0"} sub="Fichiers/utilisateur" color="var(--emerald)" />
-          <StatCard icon={<CheckCircle2 size={18} />} label="STATUT PLATEFORME" value="ACTIF" sub="Opérationnel" color="var(--emerald)" />
+          <StatCard icon={<LinkIcon size={18} />} label={tr("LIENS PROTÉGÉS")} value={myLinks} sub={tr("Protections créées")} color="var(--gold-dark)" />
+          <StatCard icon={<AlertTriangle size={18} />} label={tr("ALERTES")} value={myAlerts} sub={tr("Notifications")} color="var(--crimson)" />
+          <StatCard icon={<TrendingUp size={18} />} label={tr("FICHIERS / UTILISATEUR")} value={users.length > 0 ? (myFiles / users.length).toFixed(1) : "0"} sub={tr("Fichiers/utilisateur")} color="var(--emerald)" />
+          <StatCard icon={<CheckCircle2 size={18} />} label={tr("STATUT PLATEFORME")} value="ACTIF" sub={tr("Opérationnel")} color="var(--emerald)" />
         </div>
 
         {/* Gestion des utilisateurs */}
@@ -286,14 +278,14 @@ function AdminDashboard({ onLock, onExpired }) {
           <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--separator)" }}>
             <div className="flex items-center gap-2">
               <UserCog size={14} style={{ color: "var(--gold-dark)" }} />
-              <div className="label-tech">GESTION DES UTILISATEURS : {users.length} INSCRIT{users.length > 1 ? "S" : ""}</div>
+              <div className="label-tech">{tr("GESTION DES UTILISATEURS :")}{" "}{users.length}{" "}{tr("INSCRIT")}{users.length > 1 ? tr("S") : ""}</div>
             </div>
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+              <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un utilisateur"
+                placeholder={tr("Rechercher un utilisateur")}
                 className="rv-input"
                 style={{ paddingLeft: 36, width: 220, padding: "8px 12px 8px 36px" }}
               />
@@ -303,11 +295,11 @@ function AdminDashboard({ onLock, onExpired }) {
           {loading ? (
             <div className="p-10 text-center">
               <Loader2 size={24} className="animate-spin mx-auto" style={{ color: "var(--gold)" }} />
-              <div className="mt-3 font-display text-[12px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--text-muted)" }}>CHARGEMENT</div>
+              <div className="mt-3 font-display text-[12px] uppercase tracking-[0.15em] animate-blink" style={{ color: "var(--text-muted)" }}>{tr("CHARGEMENT")}</div>
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>AUCUN UTILISATEUR</div>
+              <div className="font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }}>{tr("AUCUN UTILISATEUR")}</div>
             </div>
           ) : (
             <div className="divide-y divide-[var(--separator)]">
@@ -319,26 +311,23 @@ function AdminDashboard({ onLock, onExpired }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>
-                      {u.full_name || "Nom non renseigné"}
+                      {u.full_name || tr("Nom non renseigné")}
                     </div>
                     <div className="mt-0.5 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>
-                      {u.email}, inscrit le {u.created_date ? new Date(u.created_date).toLocaleDateString("fr-FR") : "?"}, {formatBytes(u.storage_used_bytes || 0)} stockés
-                    </div>
+                      {u.email}{tr(", inscrit le")}{" "}{u.created_date ? new Date(u.created_date).toLocaleDateString(LOCALE) : "?"}, {formatBytes(u.storage_used_bytes || 0)}{" "}{tr("stockés")}</div>
                   </div>
                   {u.role === "admin" && (
                     <span className="font-display text-[9px] uppercase tracking-[0.12em] px-2 py-1"
-                      style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>
-                      ADMIN
-                    </span>
+                      style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-pill)" }}>{tr("ADMIN")}</span>
                   )}
-                  <CustomSelect ariaLabel={`Rôle de ${u.email}`} className="w-[150px] flex-shrink-0" value={u.role || "user"} onChange={(v) => changeRole(u.id, v)}
-                    options={[{ value: "user", label: "Utilisateur" }, { value: "admin", label: "Administrateur" }]} />
+                  <CustomSelect ariaLabel={tr("Rôle de {p0}", { p0: u.email })} className="w-[150px] flex-shrink-0" value={u.role || "user"} onChange={(v) => changeRole(u.id, v)}
+                    options={[{ value: "user", label: tr("Utilisateur") }, { value: "admin", label: tr("Administrateur") }]} />
                   <QuotaEditor user={u} onSaved={load} />
                   <button onClick={() => deleteUser(u.id)} disabled={u.id === me?.id}
                     className="p-2 rounded-rv-sm transition-colors hover:bg-[var(--crimson-bg)]"
                     style={{ color: u.id === me?.id ? "var(--text-muted)" : "var(--crimson)", cursor: u.id === me?.id ? "not-allowed" : "pointer" }}
-                    aria-label={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : `Supprimer ${u.email}`}
-                    title={u.id === me?.id ? "Votre propre compte se supprime depuis Configuration" : "Supprimer"}>
+                    aria-label={u.id === me?.id ? tr("Votre propre compte se supprime depuis Configuration") : tr("Supprimer {p0}", { p0: u.email })}
+                    title={u.id === me?.id ? tr("Votre propre compte se supprime depuis Configuration") : tr("Supprimer")}>
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
@@ -352,10 +341,8 @@ function AdminDashboard({ onLock, onExpired }) {
           <div className="flex items-start gap-3">
             <Shield size={16} style={{ color: "var(--gold-dark)", flexShrink: 0, marginTop: 1 }} />
             <div>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>CONFORMITÉ : LOI IVOIRIENNE</p>
-              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                Toutes les actions effectuées depuis ce centre de contrôle sont soumises à la loi ivoirienne de protection des données personnelles (Loi n° 2013-450 du 19 juin 2013). Les données personnelles des utilisateurs ne doivent être consultées que dans le cadre strict de la gestion technique de la plateforme et de l'assistance aux utilisateurs.
-              </p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-1" style={{ color: "var(--gold-dark)" }}>{tr("CONFORMITÉ : LOI IVOIRIENNE")}</p>
+              <p className="font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{tr("Toutes les actions effectuées depuis ce centre de contrôle sont soumises à la loi ivoirienne de protection des données personnelles (Loi n° 2013-450 du 19 juin 2013). Les données personnelles des utilisateurs ne doivent être consultées que dans le cadre strict de la gestion technique de la plateforme et de l'assistance aux utilisateurs.")}</p>
             </div>
           </div>
         </div>
@@ -387,16 +374,16 @@ function QuotaEditor({ user, onSaved }) {
   const dirty = String(value) !== String(user.storage_quota_mb ?? "");
   async function save() {
     setSaving(true);
-    try { await db.admin.setQuota(user.id, value === "" ? null : Number(value)); toast.success("Quota enregistré"); onSaved?.(); }
+    try { await db.admin.setQuota(user.id, value === "" ? null : Number(value)); toast.success(tr("Quota enregistré")); onSaved?.(); }
     catch (e) { toast.error(e.message); }
     setSaving(false);
   }
   return (
     <div className="hidden lg:flex items-center gap-1">
-      <input type="number" min={0} inputMode="numeric" placeholder="Défaut" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Quota de ${user.email} en Mo`}
-        className="rv-input" style={{ width: 96, padding: "6px 8px", fontSize: 12 }} title="Quota en Mo (vide : défaut, 0 : illimité)" />
-      <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>Mo</span>
-      {dirty && <button onClick={save} disabled={saving} className="btn-secondary" style={{ padding: "5px 10px", fontSize: 11 }}>{saving ? <Loader2 size={12} className="animate-spin" aria-label="Enregistrement en cours" /> : "OK"}</button>}
+      <input type="number" min={0} inputMode="numeric" placeholder={tr("Défaut")} value={value} onChange={(e) => setValue(e.target.value)} aria-label={tr("Quota de {p0} en Mo", { p0: user.email })}
+        className="rv-input" style={{ width: 96, padding: "6px 8px", fontSize: 12 }} title={tr("Quota en Mo (vide : défaut, 0 : illimité)")} />
+      <span className="font-body text-[11px]" style={{ color: "var(--text-muted)" }}>{tr("Mo")}</span>
+      {dirty && <button onClick={save} disabled={saving} className="btn-secondary" style={{ padding: "5px 10px", fontSize: 11 }}>{saving ? <Loader2 size={12} className="animate-spin" aria-label={tr("Enregistrement en cours")} /> : tr("OK")}</button>}
     </div>
   );
 }

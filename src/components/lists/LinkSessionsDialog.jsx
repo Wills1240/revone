@@ -13,6 +13,7 @@ import StatusChip from "./StatusChip";
 import RefreshNotice from "./RefreshNotice";
 import { useLoader } from "./useLoader";
 import { plural } from "./batch";
+import { tr } from "@/i18n";
 
 const ACTIVE_MS = 2 * 60 * 1000; // une session vue dans les deux dernières minutes est « en lecture »
 
@@ -30,9 +31,9 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
     try {
       await db.links.revokeSession(link.id, s.id);
       setData((prev) => (prev || []).filter((x) => x.id !== s.id));
-      toast.success(`Session de ${who(s)} fermée : le lecteur est déconnecté.`);
+      toast.success(tr("Session de {p0} fermée : le lecteur est déconnecté.", { p0: who(s) }));
     } catch (err) {
-      toast.error(err?.message || "Fermeture de la session impossible.");
+      toast.error(err?.message || tr("Fermeture de la session impossible."));
     } finally {
       setBusy(null);
     }
@@ -40,10 +41,10 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
 
   async function closeAll() {
     const ok = await confirmAction({
-      title: "FERMER TOUTES LES SESSIONS",
-      message: `${plural(list.length, "session de lecture ouverte", "sessions de lecture ouvertes")} sur ce lien ${list.length > 1 ? "seront fermées" : "sera fermée"}.`,
-      detail: "Chaque lecteur est déconnecté immédiatement et devra s'identifier de nouveau pour rouvrir le document. Le lien lui-même reste actif : révoquez-le pour bloquer tout nouvel accès.",
-      confirmLabel: "FERMER LES SESSIONS",
+      title: tr("FERMER TOUTES LES SESSIONS"),
+      message: tr("{p0} sur ce lien {p1}.", { p0: plural(list.length, "session de lecture ouverte", "sessions de lecture ouvertes"), p1: list.length > 1 ? tr("seront fermées") : tr("sera fermée") }),
+      detail: tr("Chaque lecteur est déconnecté immédiatement et devra s'identifier de nouveau pour rouvrir le document. Le lien lui-même reste actif : révoquez-le pour bloquer tout nouvel accès."),
+      confirmLabel: tr("FERMER LES SESSIONS"),
       variant: "danger",
     });
     if (!ok) return;
@@ -52,10 +53,10 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
       const r = await db.links.revokeAllSessions(link.id);
       const n = Number(r?.revoked) || 0;
       setData([]);
-      toast.success(n > 0 ? `${plural(n, "session fermée", "sessions fermées")} : les lecteurs sont déconnectés.` : "Aucune session n'était encore ouverte.");
+      toast.success(n > 0 ? tr("{p0} : les lecteurs sont déconnectés.", { p0: plural(n, tr("session fermée"), tr("sessions fermées")) }) : tr("Aucune session n'était encore ouverte."));
       load(true);
     } catch (err) {
-      toast.error(err?.message || "Fermeture des sessions impossible.");
+      toast.error(err?.message || tr("Fermeture des sessions impossible."));
     } finally {
       setBusy(null);
     }
@@ -66,20 +67,20 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
       open={open}
       onClose={onClose}
       size="lg"
-      eyebrow="SESSIONS DE LECTURE"
-      title={documentName || "Document protégé"}
-      description="Fermer une session déconnecte immédiatement le lecteur : le document se referme sur son écran et il devra s'identifier de nouveau pour le rouvrir."
+      eyebrow={tr("SESSIONS DE LECTURE")}
+      title={documentName || tr("Document protégé")}
+      description={tr("Fermer une session déconnecte immédiatement le lecteur : le document se referme sur son écran et il devra s'identifier de nouveau pour le rouvrir.")}
       footer={(
         <>
-          <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: "10px 16px" }}>TERMINER</button>
+          <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: "10px 16px" }}>{tr("TERMINER")}</button>
           <button type="button" onClick={closeAll} disabled={!list.length || busy !== null} className="btn-danger inline-flex items-center justify-center gap-2" style={{ padding: "10px 16px", opacity: !list.length || busy !== null ? 0.5 : 1 }}>
-            <LogOut size={14} aria-hidden /> {busy === "all" ? "FERMETURE EN COURS" : "FERMER TOUTES LES SESSIONS"}
+            <LogOut size={14} aria-hidden /> {busy === "all" ? tr("FERMETURE EN COURS") : tr("FERMER TOUTES LES SESSIONS")}
           </button>
         </>
       )}
     >
       {recipient && (
-        <p className="label-tech mb-3">Destinataire du lien : <span style={{ color: "var(--text-primary)" }}>{recipient}</span></p>
+        <p className="label-tech mb-3">{tr("Destinataire du lien :")}{" "}<span style={{ color: "var(--text-primary)" }}>{recipient}</span></p>
       )}
 
       {loading ? (
@@ -93,20 +94,18 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
           ))}
         </ul>
       ) : error ? (
-        <ErrorState compact error={error} onRetry={() => load()} title="SESSIONS INDISPONIBLES" />
+        <ErrorState compact error={error} onRetry={() => load()} title={tr("SESSIONS INDISPONIBLES")} />
       ) : (
         <div className="space-y-3">
           <RefreshNotice error={staleError} onRetry={() => load(true)} />
           {list.length === 0 ? (
             <div className="rv-inset p-6 text-center">
               <Users size={22} aria-hidden className="mx-auto" style={{ color: "var(--text-muted)" }} />
-              <p className="font-display text-[12px] uppercase tracking-[0.12em] mt-3" style={{ color: "var(--text-primary)" }}>Aucune session ouverte</p>
-              <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
-                Personne ne lit ce document en ce moment. Les sessions apparaissent ici dès qu'un lecteur ouvre le lien.
-              </p>
+              <p className="font-display text-[12px] uppercase tracking-[0.12em] mt-3" style={{ color: "var(--text-primary)" }}>{tr("Aucune session ouverte")}</p>
+              <p className="font-body text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>{tr("Personne ne lit ce document en ce moment. Les sessions apparaissent ici dès qu'un lecteur ouvre le lien.")}</p>
             </div>
           ) : (
-            <ul className="space-y-2" aria-label="Sessions ouvertes">
+            <ul className="space-y-2" aria-label={tr("Sessions ouvertes")}>
               {list.map((s) => {
                 const active = Date.now() - new Date(s.last_seen_at).getTime() < ACTIVE_MS;
                 return (
@@ -119,33 +118,33 @@ export default function LinkSessionsDialog({ open, link, documentName, recipient
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-body text-[14px] truncate" style={{ color: "var(--text-primary)" }}>{who(s)}</span>
-                          <StatusChip tone={active ? "emerald" : "muted"}>{active ? "EN LECTURE" : "INACTIVE"}</StatusChip>
+                          <StatusChip tone={active ? "emerald" : "muted"}>{active ? tr("EN LECTURE") : tr("INACTIVE")}</StatusChip>
                         </div>
                         {s.email && s.name && <div className="font-body text-[12px] truncate" style={{ color: "var(--text-secondary)" }}>{s.email}</div>}
                         <dl className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <dt><MonitorSmartphone size={12} aria-hidden /><span className="sr-only">Appareil</span></dt>
-                            <dd className="truncate">{s.device || "Appareil non identifié"}</dd>
+                            <dt><MonitorSmartphone size={12} aria-hidden /><span className="sr-only">{tr("Appareil")}</span></dt>
+                            <dd className="truncate">{s.device || tr("Appareil non identifié")}</dd>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <dt><Globe size={12} aria-hidden /><span className="sr-only">Adresse IP</span></dt>
-                            <dd className="truncate font-mono">{s.ip || "IP non disponible"}</dd>
+                            <dt><Globe size={12} aria-hidden /><span className="sr-only">{tr("Adresse IP")}</span></dt>
+                            <dd className="truncate font-mono">{s.ip || tr("IP non disponible")}</dd>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <dt><Clock size={12} aria-hidden /><span className="sr-only">Ouverture</span></dt>
-                            <dd className="truncate">Ouverte le {formatDateTime(s.created_at)}, active {relativeTime(s.last_seen_at)}</dd>
+                            <dt><Clock size={12} aria-hidden /><span className="sr-only">{tr("Ouverture")}</span></dt>
+                            <dd className="truncate">{tr("Ouverte le")}{" "}{formatDateTime(s.created_at)}{tr(", active")}{" "}{relativeTime(s.last_seen_at)}</dd>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <dt><Hourglass size={12} aria-hidden /><span className="sr-only">Expiration</span></dt>
-                            <dd className="truncate">Expire {relativeTime(s.expires_at)}</dd>
+                            <dt><Hourglass size={12} aria-hidden /><span className="sr-only">{tr("Expiration")}</span></dt>
+                            <dd className="truncate">{tr("Expire")}{" "}{relativeTime(s.expires_at)}</dd>
                           </div>
                         </dl>
                       </div>
                       <button type="button" onClick={() => closeOne(s)} disabled={busy !== null}
                         className="btn-danger inline-flex items-center gap-1.5 w-full sm:w-auto justify-center"
                         style={{ padding: "7px 12px", fontSize: 11, opacity: busy !== null && busy !== s.id ? 0.5 : 1 }}
-                        aria-label={`Fermer la session de ${who(s)}`}>
-                        <LogOut size={13} aria-hidden /> {busy === s.id ? "FERMETURE" : "FERMER"}
+                        aria-label={tr("Fermer la session de {p0}", { p0: who(s) })}>
+                        <LogOut size={13} aria-hidden /> {busy === s.id ? tr("FERMETURE") : tr("FERMER")}
                       </button>
                     </div>
                   </li>

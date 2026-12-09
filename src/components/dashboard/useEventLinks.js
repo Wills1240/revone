@@ -1,6 +1,7 @@
 // Liens protégés (et donc documents et lecteurs) des événements affichés sur la carte : une seule requête par lot
 // d'identifiants, partagée entre la recherche de la carte et la fenêtre de détails.
 import { useMemo } from "react";
+import { tr } from "@/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 
@@ -31,7 +32,7 @@ export function useEventLinks(events) {
 export function documentOf(link) {
   if (!link) return null;
   const cfg = link.config || {};
-  const name = cfg.display_name || cfg.file_name || "Document sans nom";
+  const name = cfg.display_name || cfg.file_name || tr("Document sans nom");
   return { key: link.file_id || cfg.file_url || name, name };
 }
 

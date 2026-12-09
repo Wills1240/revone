@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Modal, { MODAL_CLOSE_MS } from "@/components/revone/Modal";
 import { motion } from "framer-motion";
 import { Check, CheckCircle2, ShieldCheck, MapPin, ArrowRight, Send, KeyRound } from "lucide-react";
+import { tr } from "@/i18n";
+import LanguageSwitcher from "@/components/revone/LanguageSwitcher";
 
 export const SYMBOL_PATH = "M50 7L93 50L50 93L7 50ZM50 19L81 50L50 81L19 50ZM50 31L69 50L50 69L31 50Z";
 export function BrandSymbol({ size = 40, className = "" }) {
@@ -11,7 +13,8 @@ export function BrandSymbol({ size = 40, className = "" }) {
 
 export function Centered({ children }) {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--bg-base)" }}>
+    <main className="relative min-h-screen flex items-center justify-center p-6" style={{ background: "var(--bg-base)" }}>
+      <div className="absolute top-4 end-4 z-10"><LanguageSwitcher className="rv-lang--corner" id="language-viewer" /></div>
       <div className="flex flex-col items-center w-full">{children}</div>
     </main>
   );
@@ -46,33 +49,33 @@ export function ConsentCard({ fileName, onAccept, onRefuse, owner = false }) {
   const [agree, setAgree] = useState(false);
   const [gps, setGps] = useState(true);
   return (
-    <FormCard icon={<BrandSymbol size={44} />} label={owner ? "VOTRE DOCUMENT" : "DOCUMENT CONFIDENTIEL"} title={owner ? "OUVERTURE TRACÉE" : "AVANT D'OUVRIR CE DOCUMENT"}
+    <FormCard icon={<BrandSymbol size={44} />} label={owner ? tr("VOTRE DOCUMENT") : tr("DOCUMENT CONFIDENTIEL")} title={owner ? tr("OUVERTURE TRACÉE") : tr("AVANT D'OUVRIR CE DOCUMENT")}
       subtitle={owner
-        ? <>« <strong style={{ color: "var(--text-primary)" }}>{fileName}</strong> » est sous protection REVONE. Votre ouverture est inscrite dans votre journal de traçabilité, comme celle de tout destinataire.</>
-        : <>« <strong style={{ color: "var(--text-primary)" }}>{fileName}</strong> » est protégé par REVONE. Son ouverture est journalisée et communiquée à l'expéditeur.</>}>
+        ? <>« <strong style={{ color: "var(--text-primary)" }}>{fileName}</strong>{" "}{tr("» est sous protection REVONE. Votre ouverture est inscrite dans votre journal de traçabilité, comme celle de tout destinataire.")}</>
+        : <>« <strong style={{ color: "var(--text-primary)" }}>{fileName}</strong>{" "}{tr("» est protégé par REVONE. Son ouverture est journalisée et communiquée à l'expéditeur.")}</>}>
       <ul className="space-y-2.5 mb-5 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />Date et heure, appareil et navigateur, adresse IP et localisation.</li>
-        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />Localisation précise uniquement si vous l'autorisez ; sinon, approximative (adresse IP), via ipapi.co et BigDataCloud.</li>
+        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{tr("Date et heure, appareil et navigateur, adresse IP et localisation.")}</li>
+        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{tr("Localisation précise uniquement si vous l'autorisez ; sinon, approximative (adresse IP), via ipapi.co et BigDataCloud.")}</li>
         <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{owner
-          ? "Les tentatives de capture et de copie sont bloquées et journalisées ; le téléchargement et l'impression vous restent permis et sont tracés."
-          : "Toute action non autorisée (téléchargement, impression, copie, capture) est bloquée et signalée à l'expéditeur avec votre localisation."}</li>
+          ? tr("Les tentatives de capture et de copie sont bloquées et journalisées ; le téléchargement et l'impression vous restent permis et sont tracés.")
+          : tr("Toute action non autorisée (téléchargement, impression, copie, capture) est bloquée et signalée à l'expéditeur avec votre localisation.")}</li>
       </ul>
       <label className="flex items-center justify-between gap-3 p-3 mb-3 cursor-pointer" style={{ background: "var(--bg-surface)", borderRadius: "var(--r-md)" }}>
-        <span className="flex items-center gap-2 font-body text-[13px]" style={{ color: "var(--text-primary)" }}><MapPin size={15} style={{ color: "var(--gold-dark)" }} aria-hidden /> Partager ma position précise</span>
+        <span className="flex items-center gap-2 font-body text-[13px]" style={{ color: "var(--text-primary)" }}><MapPin size={15} style={{ color: "var(--gold-dark)" }} aria-hidden />{" "}{tr("Partager ma position précise")}</span>
         <input type="checkbox" checked={gps} onChange={(e) => setGps(e.target.checked)} className="w-4 h-4 accent-[var(--gold)]" />
       </label>
       <label className="flex items-start gap-3 mb-5 cursor-pointer font-body text-[13px]" style={{ color: "var(--text-primary)" }}>
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--gold)]" />
-        <span>{owner ? "J'ai compris que cette ouverture est journalisée. " : "J'ai compris et j'accepte que ma consultation soit journalisée. "}<a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "var(--gold-dark)" }}>Politique de confidentialité</a></span>
+        <span>{owner ? tr("J'ai compris que cette ouverture est journalisée. ") : tr("J'ai compris et j'accepte que ma consultation soit journalisée. ")}<a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "var(--gold-dark)" }}>{tr("Politique de confidentialité")}</a></span>
       </label>
-      <button className="btn-primary w-full" disabled={!agree} onClick={() => onAccept({ gps })}><span className="inline-flex items-center justify-center gap-2">ACCEPTER ET CONTINUER <ArrowRight size={14} aria-hidden /></span></button>
-      <button className="btn-secondary w-full mt-2" onClick={onRefuse}>REFUSER</button>
+      <button className="btn-primary w-full" disabled={!agree} onClick={() => onAccept({ gps })}><span className="inline-flex items-center justify-center gap-2">{tr("ACCEPTER ET CONTINUER")}{" "}<ArrowRight size={14} aria-hidden /></span></button>
+      <button className="btn-secondary w-full mt-2" onClick={onRefuse}>{tr("REFUSER")}</button>
     </FormCard>
   );
 }
 
 // Séquence d'entrée : les contrôles franchis s'affichent un à un avant l'ouverture du document.
-const STEPS = ["Identité vérifiée", "Session sécurisée ouverte", "Document déchiffré", "Protection active"];
+const STEPS = [tr("Identité vérifiée"), tr("Session sécurisée ouverte"), tr("Document déchiffré"), "Protection active"];
 export function EntrySequence({ fileName, onDone }) {
   const [done, setDone] = useState(0);
   const finished = useRef(false);
@@ -84,14 +87,14 @@ export function EntrySequence({ fileName, onDone }) {
     return () => timers.forEach(clearTimeout);
   }, [onDone]);
   return (
-    <div className="fixed inset-0 z-[9990] flex items-center justify-center" style={{ background: "#050505" }} role="status" aria-label="Ouverture sécurisée du document">
+    <div className="fixed inset-0 z-[9990] flex items-center justify-center" style={{ background: "#050505" }} role="status" aria-label={tr("Ouverture sécurisée du document")}>
       <div className="text-center px-6">
         <motion.div initial={{ scale: 0.8, opacity: 0, rotate: -45 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="flex justify-center">
           <BrandSymbol size={68} />
         </motion.div>
-        <div className="mt-6 font-display text-[11px] uppercase tracking-[0.3em]" style={{ color: "#C9A84C" }}>OUVERTURE SÉCURISÉE</div>
+        <div className="mt-6 font-display text-[11px] uppercase tracking-[0.3em]" style={{ color: "#C9A84C" }}>{tr("OUVERTURE SÉCURISÉE")}</div>
         <div className="mt-2 font-display text-[15px] max-w-sm truncate mx-auto" style={{ color: "#EDEBE6" }}>{fileName}</div>
-        <ul className="mt-8 space-y-2.5 inline-block text-left">
+        <ul className="mt-8 space-y-2.5 inline-block text-start">
           {STEPS.map((s, i) => (
             <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i < done ? 1 : 0.25, x: 0 }} transition={{ duration: 0.25 }} className="flex items-center gap-3 font-body text-[13px]" style={{ color: "#EDEBE6" }}>
               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full" style={{ border: "1px solid #C9A84C", background: i < done ? "#C9A84C" : "transparent" }}>
@@ -120,7 +123,7 @@ function ViewerModal({ label, title, icon, onClose, children, z = 9998, narrow =
   }, [onClose]);
   return (
     <Modal open={open} onClose={onClose ? close : undefined} eyebrow={label} title={title} icon={icon} z={z} size={narrow ? "sm" : "md"}
-      label={title || label ? undefined : "Information"}>
+      label={title || label ? undefined : tr("Information")}>
       {typeof children === "function" ? children(close) : children}
     </Modal>
   );
@@ -132,30 +135,28 @@ export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, 
       {(close) => (
       <div className="text-center py-4">
         <CheckCircle2 size={40} style={{ color: "var(--emerald)", margin: "0 auto 16px" }} aria-hidden />
-        <div className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>DEMANDE TRANSMISE</div>
-        <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
-          Le propriétaire vous enverra un <strong>code d'autorisation</strong>. Une fois reçu, saisissez-le ici.
-        </p>
-        <button onClick={onEnterCode} className="btn-primary mt-5 w-full"><span>SAISIR MON CODE D'AUTORISATION</span></button>
-        <button onClick={close} className="btn-secondary mt-2 w-full">FERMER</button>
+        <div className="font-display text-[16px]" style={{ color: "var(--text-primary)" }}>{tr("DEMANDE TRANSMISE")}</div>
+        <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{tr("Le propriétaire vous enverra un")}{" "}<strong>{tr("code d'autorisation")}</strong>{tr(". Une fois reçu, saisissez-le ici.")}</p>
+        <button onClick={onEnterCode} className="btn-primary mt-5 w-full"><span>{tr("SAISIR MON CODE D'AUTORISATION")}</span></button>
+        <button onClick={close} className="btn-secondary mt-2 w-full">{tr("FERMER")}</button>
       </div>
       )}
     </ViewerModal>
   );
   return (
-    <ViewerModal label="ACTION PROTÉGÉE" title="DEMANDE D'AUTORISATION" icon={Send} onClose={onClose}>
+    <ViewerModal label={tr("ACTION PROTÉGÉE")} title={tr("DEMANDE D'AUTORISATION")} icon={Send} onClose={onClose}>
       {(close) => (<>
       <div className="rv-callout rv-callout--crimson mb-4">
-        <p className="font-body text-[13px]">L'action « <strong>{label}</strong> » est bloquée par le propriétaire de ce document.</p>
+        <p className="font-body text-[13px]">{tr("L'action «")}{" "}<strong>{label}</strong>{" "}{tr("» est bloquée par le propriétaire de ce document.")}</p>
       </div>
-      <p className="font-body text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>Envoyez une demande : le propriétaire vous transmettra un <strong>code d'autorisation</strong> à usage unique.</p>
+      <p className="font-body text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>{tr("Envoyez une demande : le propriétaire vous transmettra un")}{" "}<strong>{tr("code d'autorisation")}</strong>{" "}{tr("à usage unique.")}</p>
       <form onSubmit={onSubmit} className="space-y-3">
         <div>
-          <label htmlFor="req-motif" className="label-tech block mb-2">MOTIF DE LA DEMANDE (FACULTATIF)</label>
-          <textarea id="req-motif" value={message} onChange={(e) => onMessage(e.target.value)} rows={3} className="rv-input" maxLength={1000} placeholder="Ex. : archivage du document signé" />
+          <label htmlFor="req-motif" className="label-tech block mb-2">{tr("MOTIF DE LA DEMANDE (FACULTATIF)")}</label>
+          <textarea id="req-motif" value={message} onChange={(e) => onMessage(e.target.value)} rows={3} className="rv-input" maxLength={1000} placeholder={tr("Ex. : archivage du document signé")} />
         </div>
-        <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI EN COURS" : "ENVOYER LA DEMANDE"}</span></button>
-        <button type="button" onClick={close} className="btn-secondary w-full">ANNULER</button>
+        <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? tr("ENVOI EN COURS") : tr("ENVOYER LA DEMANDE")}</span></button>
+        <button type="button" onClick={close} className="btn-secondary w-full">{tr("ANNULER")}</button>
       </form>
       </>)}
     </ViewerModal>
@@ -164,20 +165,18 @@ export function RequestModal({ label, sent, busy, message, onMessage, onSubmit, 
 
 export function AuthCodeModal({ label, pending, value, onChange, error, busy, onSubmit, onClose }) {
   return (
-    <ViewerModal label="AUTORISATION REQUISE" title="CODE D'AUTORISATION" icon={KeyRound} onClose={onClose} z={9997} narrow>
+    <ViewerModal label={tr("AUTORISATION REQUISE")} title={tr("CODE D'AUTORISATION")} icon={KeyRound} onClose={onClose} z={9997} narrow>
       {(close) => (<>
-      <p className="font-body text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>Saisissez le code reçu du propriétaire pour : <strong>{label}</strong>.</p>
+      <p className="font-body text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>{tr("Saisissez le code reçu du propriétaire pour :")}{" "}<strong>{label}</strong>.</p>
       {pending && (
-        <div className="mb-3 rv-callout rv-callout--gold font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)" }}>
-          Votre demande est en attente d'approbation
-        </div>
+        <div className="mb-3 rv-callout rv-callout--gold font-display text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)" }}>{tr("Votre demande est en attente d'approbation")}</div>
       )}
       <form onSubmit={onSubmit} className="space-y-3">
-        <input required value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="rv-input text-center w-full" aria-label="Code d'autorisation"
-          style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 700, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" />
+        <input required value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="rv-input text-center w-full" aria-label={tr("Code d'autorisation")}
+          style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 700, userSelect: "text", WebkitUserSelect: "text" }} placeholder={tr("XXXXXXXX")} maxLength={12} autoComplete="one-time-code" />
         {error && <div role="alert" className="rv-callout rv-callout--crimson font-display text-[11px] uppercase tracking-[0.1em]">{error}</div>}
-        <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "VALIDER ET CONTINUER"}</span></button>
-        <button type="button" onClick={close} className="btn-secondary w-full">ANNULER</button>
+        <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? tr("VÉRIFICATION EN COURS") : tr("VALIDER ET CONTINUER")}</span></button>
+        <button type="button" onClick={close} className="btn-secondary w-full">{tr("ANNULER")}</button>
       </form>
       </>)}
     </ViewerModal>
@@ -191,12 +190,12 @@ export function ApprovedActionModal({ type, label, onRun }) {
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3" style={{ background: "var(--emerald-bg)" }}>
           <ShieldCheck size={24} style={{ color: "var(--emerald)" }} aria-hidden />
         </div>
-        <div className="label-tech" style={{ color: "var(--emerald)" }}>CODE VALIDÉ</div>
-        <h2 className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>ACTION AUTORISÉE</h2>
-        <p className="font-body text-[13px] mt-2" style={{ color: "var(--text-secondary)" }}>Cliquez pour effectuer : <strong>{label}</strong></p>
+        <div className="label-tech" style={{ color: "var(--emerald)" }}>{tr("CODE VALIDÉ")}</div>
+        <h2 className="font-display text-[16px] mt-1" style={{ color: "var(--text-primary)" }}>{tr("ACTION AUTORISÉE")}</h2>
+        <p className="font-body text-[13px] mt-2" style={{ color: "var(--text-secondary)" }}>{tr("Cliquez pour effectuer :")}{" "}<strong>{label}</strong></p>
       </div>
       <button onClick={onRun} className="btn-primary w-full">
-        <span>{type === "download" ? "TÉLÉCHARGER" : type === "print" ? "IMPRIMER" : "CONTINUER"}</span>
+        <span>{type === "download" ? tr("TÉLÉCHARGER") : type === "print" ? tr("IMPRIMER") : tr("CONTINUER")}</span>
       </button>
     </ViewerModal>
   );

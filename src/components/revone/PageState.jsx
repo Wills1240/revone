@@ -1,12 +1,13 @@
 // États d'une page ou d'un bloc : chargement (squelettes), erreur (avec « Réessayer »), vide.
 import { AlertTriangle, RefreshCw, Inbox } from "lucide-react";
+import { tr } from "@/i18n";
 
 export function Skeleton({ className = "", style }) {
   return <div className={`rv-skeleton ${className}`} style={style} aria-hidden />;
 }
 
 // Squelette générique d'une page de liste : en-tête, indicateurs, lignes.
-export function PageSkeleton({ stats = 4, rows = 6, label = "Chargement de la page" }) {
+export function PageSkeleton({ stats = 4, rows = 6, label = tr("Chargement de la page") }) {
   return (
     <div className="space-y-6" aria-busy="true" aria-label={label} role="status">
       <div className="space-y-3">
@@ -42,10 +43,10 @@ export function ListSkeleton({ rows = 5 }) {
   );
 }
 
-export function ErrorState({ error, onRetry, title = "CHARGEMENT IMPOSSIBLE", compact = false }) {
+export function ErrorState({ error, onRetry, title = tr("CHARGEMENT IMPOSSIBLE"), compact = false }) {
   const message = error?.status === 0 || error?.code === "network"
-    ? "La connexion au serveur a échoué. Vérifiez votre connexion internet."
-    : error?.message || "Une erreur inattendue est survenue.";
+    ? tr("La connexion au serveur a échoué. Vérifiez votre connexion internet.")
+    : error?.message || tr("Une erreur inattendue est survenue.");
   return (
     <div role="alert" className={`rv-card text-center ${compact ? "p-5" : "p-8 md:p-10"}`} style={{ background: "var(--crimson-bg)" }}>
       <AlertTriangle size={compact ? 20 : 28} className="mx-auto" style={{ color: "var(--crimson)" }} aria-hidden />
@@ -53,8 +54,7 @@ export function ErrorState({ error, onRetry, title = "CHARGEMENT IMPOSSIBLE", co
       <p className="mt-2 font-body text-[13px] max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>{message}</p>
       {onRetry && (
         <button onClick={onRetry} className="btn-secondary mt-5 inline-flex items-center gap-2">
-          <RefreshCw size={14} aria-hidden /> RÉESSAYER
-        </button>
+          <RefreshCw size={14} aria-hidden />{" "}{tr("RÉESSAYER")}</button>
       )}
     </div>
   );

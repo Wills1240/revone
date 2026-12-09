@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 
 import { toast } from "sonner";
 import { Loader2, Building2, Share2, Phone, FileText, CreditCard, Plus, Check } from "lucide-react";
+import { tr } from "@/i18n";
 
 export default function SiteConfigPanel() {
   const [config, setConfig] = useState(null);
@@ -17,13 +18,13 @@ export default function SiteConfigPanel() {
         // Valeurs de repli affichées sur le landing page, pré-remplies pour être réellement éditables
         const DISPLAY_DEFAULTS = {
           company_name: "REVONE",
-          footer_text: "« Chaque fichier a une mémoire. Revone aussi. »",
-          copyright_text: "© 2025 REVONE. TOUS DROITS RÉSERVÉS",
-          footer_description: "STARTUP IVOIRIENNE, CÔTE D'IVOIRE",
+          footer_text: tr("« Chaque fichier a une mémoire. Revone aussi. »"),
+          copyright_text: tr("© 2025 REVONE. TOUS DROITS RÉSERVÉS"),
+          footer_description: tr("STARTUP IVOIRIENNE, CÔTE D'IVOIRE"),
           pricing_plans: [
             { name: "STARTER", classif: "PUBLIC", access: "20 liens/mois", lvl: "NIVEAU 1", cost: "GRATUIT", recommended: false },
-            { name: "PRO", classif: "CONFIDENTIEL", access: "Illimité", lvl: "NIVEAU 3 : TOUTES PROTECTIONS", cost: "29 000 FCFA / mois", recommended: true },
-            { name: "ENTERPRISE", classif: "TOP SECRET", access: "Illimité + API", lvl: "NIVEAU 5 + SLA", cost: "Sur devis", recommended: false },
+            { name: "PRO", classif: "CONFIDENTIEL", access: tr("Illimité"), lvl: "NIVEAU 3 : TOUTES PROTECTIONS", cost: "29 000 FCFA / mois", recommended: true },
+            { name: "ENTERPRISE", classif: "TOP SECRET", access: tr("Illimité + API"), lvl: "NIVEAU 5 + SLA", cost: tr("Sur devis"), recommended: false },
           ],
         };
 
@@ -56,7 +57,7 @@ export default function SiteConfigPanel() {
           });
         }
       } catch {
-        toast.error("Erreur lors du chargement de la configuration");
+        toast.error(tr("Erreur lors du chargement de la configuration"));
       }
       setLoading(false);
     })();
@@ -93,9 +94,9 @@ export default function SiteConfigPanel() {
       } else {
         await db.entities.SiteConfig.create(config);
       }
-      toast.success("Configuration enregistrée, visible par les utilisateurs");
+      toast.success(tr("Configuration enregistrée, visible par les utilisateurs"));
     } catch {
-      toast.error("Erreur lors de l'enregistrement");
+      toast.error(tr("Erreur lors de l'enregistrement"));
     }
     setSaving(false);
   }
@@ -111,65 +112,63 @@ export default function SiteConfigPanel() {
   return (
     <div className="space-y-8">
       {/* Identité de l'entreprise */}
-      <Section icon={<Building2 size={16} />} title="IDENTITÉ DE L'ENTREPRISE" subtitle="Données visibles publiquement sur la page d'accueil">
-        <Field label="NOM DE L'ENTREPRISE" value={config.company_name} onChange={(v) => set("company_name", v)} />
-        <Field label="SLOGAN / TAGLINE" value={config.tagline} onChange={(v) => set("tagline", v)} />
-        <FieldArea label="DESCRIPTION" value={config.description} onChange={(v) => set("description", v)} />
-        <Field label="TEXTE DU FOOTER" value={config.footer_text} onChange={(v) => set("footer_text", v)} />
+      <Section icon={<Building2 size={16} />} title={tr("IDENTITÉ DE L'ENTREPRISE")} subtitle={tr("Données visibles publiquement sur la page d'accueil")}>
+        <Field label={tr("NOM DE L'ENTREPRISE")} value={config.company_name} onChange={(v) => set("company_name", v)} />
+        <Field label={tr("SLOGAN / TAGLINE")} value={config.tagline} onChange={(v) => set("tagline", v)} />
+        <FieldArea label={tr("DESCRIPTION")} value={config.description} onChange={(v) => set("description", v)} />
+        <Field label={tr("TEXTE DU FOOTER")} value={config.footer_text} onChange={(v) => set("footer_text", v)} />
       </Section>
 
       {/* Coordonnées */}
-      <Section icon={<Phone size={16} />} title="COORDONNÉES DE CONTACT" subtitle="Email et téléphone affichés sur la page d'accueil">
+      <Section icon={<Phone size={16} />} title={tr("COORDONNÉES DE CONTACT")} subtitle={tr("Email et téléphone affichés sur la page d'accueil")}>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="EMAIL PRINCIPAL" value={config.email} onChange={(v) => set("email", v)} />
-          <Field label="TÉLÉPHONE" value={config.phone} onChange={(v) => set("phone", v)} />
-          <Field label="EMAIL SUPPORT" value={config.support_email} onChange={(v) => set("support_email", v)} />
-          <Field label="EMAIL COMMERCIAL" value={config.sales_email} onChange={(v) => set("sales_email", v)} />
+          <Field label={tr("EMAIL PRINCIPAL")} value={config.email} onChange={(v) => set("email", v)} />
+          <Field label={tr("TÉLÉPHONE")} value={config.phone} onChange={(v) => set("phone", v)} />
+          <Field label={tr("EMAIL SUPPORT")} value={config.support_email} onChange={(v) => set("support_email", v)} />
+          <Field label={tr("EMAIL COMMERCIAL")} value={config.sales_email} onChange={(v) => set("sales_email", v)} />
         </div>
-        <Field label="ADRESSE" value={config.address} onChange={(v) => set("address", v)} />
+        <Field label={tr("ADRESSE")} value={config.address} onChange={(v) => set("address", v)} />
       </Section>
 
       {/* Réseaux sociaux */}
-      <Section icon={<Share2 size={16} />} title="RÉSEAUX SOCIAUX" subtitle="Liens affichés dans le footer de la page d'accueil">
+      <Section icon={<Share2 size={16} />} title={tr("RÉSEAUX SOCIAUX")} subtitle={tr("Liens affichés dans le footer de la page d'accueil")}>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="LINKEDIN" value={config.linkedin} onChange={(v) => set("linkedin", v)} placeholder="https://linkedin.com/company/..." />
-          <Field label="TWITTER / X" value={config.twitter} onChange={(v) => set("twitter", v)} placeholder="https://twitter.com/..." />
-          <Field label="INSTAGRAM" value={config.instagram} onChange={(v) => set("instagram", v)} placeholder="https://instagram.com/..." />
-          <Field label="FACEBOOK" value={config.facebook} onChange={(v) => set("facebook", v)} placeholder="https://facebook.com/..." />
-          <Field label="YOUTUBE" value={config.youtube} onChange={(v) => set("youtube", v)} placeholder="https://youtube.com/..." />
+          <Field label={tr("LINKEDIN")} value={config.linkedin} onChange={(v) => set("linkedin", v)} placeholder={tr("https://linkedin.com/company/...")} />
+          <Field label={tr("TWITTER / X")} value={config.twitter} onChange={(v) => set("twitter", v)} placeholder={tr("https://twitter.com/...")} />
+          <Field label={tr("INSTAGRAM")} value={config.instagram} onChange={(v) => set("instagram", v)} placeholder={tr("https://instagram.com/...")} />
+          <Field label={tr("FACEBOOK")} value={config.facebook} onChange={(v) => set("facebook", v)} placeholder={tr("https://facebook.com/...")} />
+          <Field label={tr("YOUTUBE")} value={config.youtube} onChange={(v) => set("youtube", v)} placeholder={tr("https://youtube.com/...")} />
         </div>
       </Section>
 
       {/* Pied de page & Copyright */}
-      <Section icon={<FileText size={16} />} title="PIED DE PAGE & COPYRIGHT" subtitle="Texte affiché en bas de la page d'accueil">
-        <Field label="TEXTE DU COPYRIGHT" value={config.copyright_text} onChange={(v) => set("copyright_text", v)} placeholder="© 2025 REVONE. TOUS DROITS RÉSERVÉS" />
-        <Field label="DESCRIPTION (BAS DE PAGE DROIT)" value={config.footer_description} onChange={(v) => set("footer_description", v)} placeholder="STARTUP IVOIRIENNE, CÔTE D'IVOIRE" />
+      <Section icon={<FileText size={16} />} title={tr("PIED DE PAGE & COPYRIGHT")} subtitle={tr("Texte affiché en bas de la page d'accueil")}>
+        <Field label={tr("TEXTE DU COPYRIGHT")} value={config.copyright_text} onChange={(v) => set("copyright_text", v)} placeholder={tr("© 2025 REVONE. TOUS DROITS RÉSERVÉS")} />
+        <Field label={tr("DESCRIPTION (BAS DE PAGE DROIT)")} value={config.footer_description} onChange={(v) => set("footer_description", v)} placeholder={tr("STARTUP IVOIRIENNE, CÔTE D'IVOIRE")} />
       </Section>
 
       {/* Packs d'abonnement */}
-      <Section icon={<CreditCard size={16} />} title="PACKS D'ABONNEMENT" subtitle="Tarifs affichés sur la page d'accueil. Modifiez les prix et les détails ici.">
+      <Section icon={<CreditCard size={16} />} title={tr("PACKS D'ABONNEMENT")} subtitle={tr("Tarifs affichés sur la page d'accueil. Modifiez les prix et les détails ici.")}>
         {(config.pricing_plans || []).map((plan, i) => (
           <div key={i} className="rv-inset p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="label-tech" style={{ color: "var(--gold-dark)" }}>PLAN {i + 1}</span>
-              <button onClick={() => removePlan(i)} className="font-display text-[10px] uppercase tracking-[0.1em] px-2 py-1 transition-colors" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-sm)", cursor: "pointer" }}>
-                SUPPRIMER
-              </button>
+              <span className="label-tech" style={{ color: "var(--gold-dark)" }}>{tr("PLAN")}{" "}{i + 1}</span>
+              <button onClick={() => removePlan(i)} className="font-display text-[10px] uppercase tracking-[0.1em] px-2 py-1 transition-colors" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-sm)", cursor: "pointer" }}>{tr("SUPPRIMER")}</button>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="NOM DU PLAN" value={plan.name} onChange={(v) => updatePlan(i, "name", v)} />
-              <Field label="CLASSIFICATION" value={plan.classif} onChange={(v) => updatePlan(i, "classif", v)} />
-              <Field label="ACCÈS" value={plan.access} onChange={(v) => updatePlan(i, "access", v)} />
-              <Field label="NIVEAU DE PROTECTION" value={plan.lvl} onChange={(v) => updatePlan(i, "lvl", v)} />
-              <Field label="COÛT" value={plan.cost} onChange={(v) => updatePlan(i, "cost", v)} />
+              <Field label={tr("NOM DU PLAN")} value={plan.name} onChange={(v) => updatePlan(i, "name", v)} />
+              <Field label={tr("CLASSIFICATION")} value={plan.classif} onChange={(v) => updatePlan(i, "classif", v)} />
+              <Field label={tr("ACCÈS")} value={plan.access} onChange={(v) => updatePlan(i, "access", v)} />
+              <Field label={tr("NIVEAU DE PROTECTION")} value={plan.lvl} onChange={(v) => updatePlan(i, "lvl", v)} />
+              <Field label={tr("COÛT")} value={plan.cost} onChange={(v) => updatePlan(i, "cost", v)} />
               <div>
-                <label className="label-tech block mb-2">RECOMMANDÉ</label>
+                <label className="label-tech block mb-2">{tr("RECOMMANDÉ")}</label>
                 <button
                   onClick={() => updatePlan(i, "recommended", !plan.recommended)}
                   className="w-full flex items-center justify-between px-3 py-2.5 transition-colors"
                   style={{ background: plan.recommended ? "var(--gold-subtle)" : "var(--fill-input)", boxShadow: plan.recommended ? "inset 0 0 0 1.5px var(--gold)" : "none", borderRadius: "var(--r-sm)", cursor: "pointer" }}
                 >
-                  <span className="font-body text-[12px]" style={{ color: "var(--text-primary)" }}>{plan.recommended ? "OUI" : "NON"}</span>
+                  <span className="font-body text-[12px]" style={{ color: "var(--text-primary)" }}>{plan.recommended ? tr("OUI") : tr("NON")}</span>
                   <span className="inline-flex items-center justify-center" style={{ width: 18, height: 18, background: plan.recommended ? "var(--gold)" : "transparent", boxShadow: plan.recommended ? "none" : "inset 0 0 0 1.5px var(--border-input)", borderRadius: "var(--r-xs)" }}>
                     {plan.recommended && <Check size={12} color="white" />}
                   </span>
@@ -179,14 +178,13 @@ export default function SiteConfigPanel() {
           </div>
         ))}
         <button onClick={addPlan} className="btn-secondary w-full inline-flex items-center justify-center gap-2" style={{ cursor: "pointer" }}>
-          <Plus size={14} /> AJOUTER UN PLAN
-        </button>
+          <Plus size={14} />{" "}{tr("AJOUTER UN PLAN")}</button>
       </Section>
 
       {/* Bouton sauvegarder */}
       <div className="flex justify-end">
         <button onClick={handleSave} disabled={saving} className="btn-primary inline-flex items-center gap-2">
-          <span>{saving ? "ENREGISTREMENT EN COURS" : "ENREGISTRER LA CONFIGURATION"}</span>
+          <span>{saving ? tr("ENREGISTREMENT EN COURS") : tr("ENREGISTRER LA CONFIGURATION")}</span>
         </button>
       </div>
     </div>
