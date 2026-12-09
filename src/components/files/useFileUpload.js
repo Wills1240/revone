@@ -51,7 +51,7 @@ export function useFileUpload() {
   useEffect(() => () => controllerRef.current?.abort(), []);
 
   // Renvoie le TrackedFile créé, ou null (refus, erreur ou annulation : l'état « error » porte le motif).
-  const start = useCallback(async (file) => {
+  const start = useCallback(async (file, folderId = null) => {
     if (!file) return null;
     if (controllerRef.current) {
       toast.info(tr("Un import est déjà en cours : attendez la fin ou annulez-le avant d'en lancer un autre."));
@@ -79,6 +79,7 @@ export function useFileUpload() {
         file_type: file.type || file.name.split(".").pop() || "fichier",
         size_bytes: file.size,
         file_url: uploaded.file_url,
+        folder_id: folderId || null,
       });
       toast.success(tr("{p0} importé et indexé", { p0: file.name }));
       return created;

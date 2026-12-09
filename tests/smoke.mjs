@@ -160,6 +160,47 @@ try {
   r = await ent('GET', 'TrackedFile', { token: T, qs: q({ display_name: { $in: ['Beta.pdf', 'Gamma.pdf'] } }) }); ok('filtre $in', r.data.length === 2);
   r = await ent('GET', 'TrackedFile', { token: T, qs: q({ tags: 'lot-1' }) }); ok('égalité sur champ tableau = appartenance', r.data.length === 3);
   r = await ent('GET', 'TrackedFile', { token: T, qs: q({ $or: [{ display_name: 'Alpha.pdf' }, { tags: 'G' }] }) }); ok('filtre $or', r.data.length === 2);
+  console.log('\nExplorateur : dossiers, déplacement, copie');
+  const filesBefore = new Set((await ent('GET', 'TrackedFile', { token: T })).data.map((f) => f.id));
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'Contrats' } }); ok('dossier créé', r.status === 200 && r.data.parent_id === null, [r.status, r.data]); const dA = r.data;
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'contrats' } }); ok('nom en double rendu unique (style Windows)', r.status === 200 && r.data.name === 'contrats (2)');
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'Clients/2026:*' } }); ok('caractères interdits remplacés', r.status === 200 && !/[\/:*?"<>|]/.test(r.data.name));
+  r = await ent('POST', 'Folder', { token: T, body: { name: '   ' } }); ok('nom vide refusé', r.status === 400);
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'Sous', parent_id: dA.id } }); ok('sous-dossier créé', r.status === 200 && r.data.parent_id === dA.id); const dB = r.data;
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'Profond', parent_id: dB.id } }); const dC = r.data;
+  r = await ent('POST', 'Folder', { token: T, body: { name: 'Intrus', parent_id: dA.id } }); const dI = r.data;
+  r = await ent('POST', 'Folder', { token: T2, body: { name: 'Pirate', parent_id: dA.id } }); ok("créer dans le dossier d'un autre : refusé", r.status === 400);
+  r = await ent('GET', 'Folder', { token: T2 }); ok("isolation : l'autre utilisateur ne voit aucun dossier", r.status === 200 && r.data.length === 0);
+  r = await ent('PUT', 'Folder', { token: T2, id: dA.id, body: { name: 'hack' } }); ok("renommer le dossier d'un autre : refusé", r.status === 404);
+  r = await ent('PUT', 'Folder', { token: T, id: dA.id, body: { parent_id: dC.id } }); ok('cycle refusé (dossier dans son descendant)', r.status === 400);
+  r = await ent('PUT', 'Folder', { token: T, id: dA.id, body: { parent_id: dA.id } }); ok('dossier dans lui-même refusé', r.status === 400);
+  r = await ent('PUT', 'Folder', { token: T, id: dI.id, body: { name: 'Sous' } }); ok('renommage en doublon rendu unique', r.status === 200 && r.data.name === 'Sous (2)');
+  r = await ent('PUT', 'TrackedFile', { token: T, id: file.id, body: { folder_id: dB.id } }); ok('fichier rangé dans un dossier', r.status === 200 && r.data.folder_id === dB.id);
+  r = await ent('PUT', 'TrackedFile', { token: T, id: file.id, body: { folder_id: 'inconnu' } }); ok('rangement dans un dossier inexistant refusé', r.status === 400);
+  r = await ent('POST', 'Folder', { token: T2, body: { name: 'Mien' } }); const dT2 = r.data;
+  r = await ent('PUT', 'TrackedFile', { token: T, id: file.id, body: { folder_id: dT2.id } }); ok("rangement dans le dossier d'un autre refusé", r.status === 400);
+  // Copie : nouveau document, même contenu chiffré
+  r = await api('POST', '/api/explorer/copy', { token: T, body: { file_ids: [file.id], target: dA.id } }); ok('copie de fichier', r.status === 200 && r.data.files === 1); const cp = r.data.created.files[0];
+  r = await ent('GET', 'TrackedFile', { token: T, id: cp }); ok('copie indépendante du même contenu', r.data.id !== file.id && r.data.file_url === fileUrl && r.data.folder_id === dA.id && r.data.content_sha256 === file.content_sha256);
+  r = await api('POST', '/api/explorer/copy', { token: T, body: { file_ids: [file.id], target: dB.id } }); ok('copie dans le même dossier : nom suffixé', r.status === 200);
+  r = await ent('GET', 'TrackedFile', { token: T, id: r.data.created.files[0] }); ok('nom « - copie »', /- copie/.test(r.data.display_name), r.data.display_name);
+  r = await api('POST', '/api/explorer/copy', { token: T, body: { folder_ids: [dA.id], target: dC.id } }); ok('copier un dossier dans son descendant refusé', r.status === 400);
+  r = await api('POST', '/api/explorer/copy', { token: T, body: { folder_ids: [dB.id], target: null } }); ok('copie récursive de dossier', r.status === 200 && r.data.folders === 2 && r.data.files === 2, r.data);
+  r = await api('POST', '/api/explorer/copy', { token: T2, body: { file_ids: [file.id] } }); ok("copier le fichier d'un autre : refusé", r.status === 404);
+  r = await api('POST', '/api/explorer/move', { token: T2, body: { file_ids: [file.id], target: null } }); ok("déplacer le fichier d'un autre : refusé", r.status === 404);
+  r = await api('POST', '/api/explorer/move', { token: T, body: { folder_ids: [dA.id], target: dC.id } }); ok('déplacer un dossier dans son descendant refusé', r.status === 400);
+  r = await api('POST', '/api/explorer/move', { token: T, body: { file_ids: [file.id], folder_ids: [dI.id], target: dC.id } }); ok('déplacement en lot', r.status === 200 && r.data.moved === 2);
+  // Supprimer un dossier ne détruit jamais son contenu ; le fichier copié survit à la suppression de l'original
+  r = await ent('DELETE', 'Folder', { token: T, id: dC.id }); ok('dossier supprimé', r.status === 200);
+  r = await ent('GET', 'TrackedFile', { token: T, id: file.id }); ok('fichier remonté au dossier parent', r.data.folder_id === dB.id);
+  r = await ent('GET', 'Folder', { token: T, id: dI.id }); ok('sous-dossier remonté au dossier parent', r.data.parent_id === dB.id);
+  r = await ent('DELETE', 'TrackedFile', { token: T, id: cp }); r = await api('GET', fileUrl, { token: T }); ok('contenu conservé tant que référencé', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
+  // Nettoyage : le reste de la suite attend l'état initial
+  for (const f of (await ent('GET', 'TrackedFile', { token: T })).data) if (!filesBefore.has(f.id)) await ent('DELETE', 'TrackedFile', { token: T, id: f.id });
+  await ent('PUT', 'TrackedFile', { token: T, id: file.id, body: { folder_id: null } });
+  for (const f of (await ent('GET', 'Folder', { token: T })).data) await ent('DELETE', 'Folder', { token: T, id: f.id });
+  await ent('DELETE', 'Folder', { token: T2, id: dT2.id });
+
   r = await ent('GET', 'TrackedFile', { token: T, qs: q({ display_name: { $ne: 'Alpha.pdf' }, folder: null }) }); ok('filtres $ne et null', r.data.length === 3);
   r = await ent('GET', 'TrackedFile', { token: T2, qs: q({ display_name: 'Alpha.pdf' }) }); ok('le filtre ne sort jamais du périmètre de l\'utilisateur', r.data.length === 0 && r.headers.get('x-total-count') === '0');
   r = await ent('GET', 'TrackedFile', { token: T, qs: `?q=${encodeURIComponent('{"display_name":{"$where":"1"}}')}` }); ok('opérateur inconnu : aucun résultat', r.data.length === 0);
@@ -505,6 +546,7 @@ try {
   g = await google({ sub: 'g-300', email: 'marc@autre.test', hd: 'autre.test' }); ok('compte confirmé sur domaine Google : liaison', !!g.session);
   g = await google({ sub: 'g-999', email: 'marc@autre.test', hd: 'autre.test' }); ok('autre compte Google sur la même adresse refusé', g.back.to.endsWith('google=conflict'));
   fakeGoogle.close();
+
 
   console.log('\nPersistance après redémarrage');
   for (let i = 0; i < 5; i++) await api('POST', '/api/admin/unlock', { token: T3, body: { code: 'mauvais-code' } });

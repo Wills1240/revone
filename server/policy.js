@@ -19,6 +19,48 @@ import { alertMeta } from './alertCategory.js';
 const lc = (s) => String(s || '').trim().toLowerCase();
 /** @param {Record<string, any> | null} u @param {Record<string, any>} r */
 const isOwner = (u, r) => !!u && r.created_by_id === u.id;
+export const MAX_FOLDER_DEPTH = 12;
+export const MAX_FOLDERS = 2000;
+const FOLDER_COLORS = ['gold', 'ice', 'emerald', 'crimson', 'violet', 'slate'];
+
+/** Dossier appartenant à l'utilisateur, ou null. @param {Record<string, any> | null} user @param {unknown} id */
+export function ownFolder(user, id) {
+  if (!user || !id) return null;
+  const f = getEntity('Folder', String(id));
+  return f && f.created_by_id === user.id ? f : null;
+}
+/** Profondeur d'un dossier (la racine vaut 0). @param {Record<string, any> | null} user @param {unknown} id */
+export function folderDepth(user, id) {
+  let d = 0; let cur = ownFolder(user, id);
+  while (cur && d <= MAX_FOLDER_DEPTH + 1) { d++; cur = cur.parent_id ? ownFolder(user, cur.parent_id) : null; }
+  return d;
+}
+/** Le dossier `id` est-il `ancestor` ou l'un de ses descendants ? @param {Record<string, any> | null} user @param {unknown} id @param {string} ancestor */
+export function isInside(user, id, ancestor) {
+  let cur = ownFolder(user, id); let guard = 0;
+  while (cur && guard++ <= MAX_FOLDER_DEPTH + 2) { if (cur.id === ancestor) return true; cur = cur.parent_id ? ownFolder(user, cur.parent_id) : null; }
+  return false;
+}
+/** Valide un dossier de destination (null = racine) et renvoie son id. @param {Record<string, any> | null} user @param {unknown} id */
+export function checkFolderTarget(user, id) {
+  if (id === null || id === undefined || id === '') return null;
+  if (!ownFolder(user, id)) throw badRequest('Dossier introuvable.');
+  return String(id);
+}
+/** @param {unknown} v */
+export function cleanFolderName(v) {
+  const n = String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]/g, '_').trim().replace(/^\.+$/, '').slice(0, 120);
+  if (!n) throw badRequest('Nom du dossier requis (120 caractères maximum).');
+  return n;
+}
+/** Nom libre parmi les dossiers frères (style Windows : « Nom (2) »). */
+export function uniqueFolderName(user, parentId, wanted, exceptId = null) {
+  const taken = new Set(selectEntities('Folder', { created_by_id: user?.id }).filter((f) => (f.parent_id || null) === (parentId || null) && f.id !== exceptId).map((f) => lc(f.name)));
+  let name = wanted; let i = 2;
+  while (taken.has(lc(name))) name = `${wanted} (${i++})`.slice(0, 130);
+  return name;
+}
+
 export const FILE_URL_RE = /^\/api\/files\/[a-f0-9]{24}$/;
 
 /** @type {Scope} */
@@ -80,7 +122,8 @@ export const policies = {
       need(c.user);
       if (!d.original_name || !d.display_name) throw badRequest('Nom du fichier requis.');
       if (d.file_url && !FILE_URL_RE.test(d.file_url)) throw badRequest('file_url doit provenir de l\'import REVONE.');
-      const out = only(d, ['original_name', 'display_name', 'file_type', 'size_bytes', 'folder', 'file_url', 'tags', 'description', 'template_id']);
+      const out = only(d, ['original_name', 'display_name', 'file_type', 'size_bytes', 'folder', 'folder_id', 'file_url', 'tags', 'description', 'template_id']);
+      out.folder_id = checkFolderTarget(c.user, out.folder_id);
       out.original_name = String(out.original_name).slice(0, 255); out.display_name = String(out.display_name).slice(0, 255);
       // Empreinte du contenu : reprise de l'import (calculée par le serveur), jamais fournie par le client.
       // Le fichier importé doit appartenir à l'utilisateur.
@@ -94,7 +137,12 @@ export const policies = {
       return { ...out, content_sha256: contentSha256, status: 'active', risk_level: 'low', steg_sequence: '', steg_map: [] };
     },
     /** @param {Ctx} c @param {Record<string, any>} r @param {Record<string, any>} p */
-    update(c, r, p) { need(isOwner(c.user, r)); return only(p, ['display_name', 'folder', 'tags', 'description', 'status', 'risk_level']); },
+    update(c, r, p) {
+      need(isOwner(c.user, r));
+      const out = only(p, ['display_name', 'folder', 'folder_id', 'tags', 'description', 'status', 'risk_level']);
+      if ('folder_id' in out) out.folder_id = checkFolderTarget(c.user, out.folder_id);
+      return out;
+    },
     /** @param {Ctx} c @param {Record<string, any>} r */ del: (c, r) => isOwner(c.user, r),
   },
 
@@ -278,6 +326,45 @@ export const policies = {
   },
 
   // Modèles de protection réutilisables (paramètres d'un lien enregistrés par l'utilisateur)
+  // Dossiers : arborescence privée du propriétaire. Un fichier y est rangé par folder_id (null = racine) ; les
+  // contenus restent chiffrés et protégés comme avant, le dossier n'est qu'un classement.
+  Folder: {
+    /** @param {Ctx} c */ scope: (c) => (c.user ? { sql: 'created_by_id = ?', args: [c.user.id] } : NONE),
+    /** @param {Ctx} c @param {Record<string, any>} r */ read: (c, r) => isOwner(c.user, r),
+    /** @param {Ctx} c @param {Record<string, any>} d */
+    create(c, d) {
+      need(c.user);
+      const parent = checkFolderTarget(c.user, d.parent_id);
+      if (parent && folderDepth(c.user, parent) >= MAX_FOLDER_DEPTH) throw badRequest(`Profondeur maximale atteinte (${MAX_FOLDER_DEPTH} niveaux).`);
+      if (selectEntities('Folder', { created_by_id: c.user?.id }).length >= MAX_FOLDERS) throw badRequest(`Nombre maximal de dossiers atteint (${MAX_FOLDERS}).`);
+      const color = FOLDER_COLORS.includes(d.color) ? d.color : 'gold';
+      return { name: uniqueFolderName(c.user, parent, cleanFolderName(d.name)), parent_id: parent, color };
+    },
+    /** @param {Ctx} c @param {Record<string, any>} r @param {Record<string, any>} p */
+    update(c, r, p) {
+      need(isOwner(c.user, r));
+      /** @type {Record<string, any>} */
+      const out = {};
+      let parent = r.parent_id || null;
+      if ('parent_id' in p) {
+        const target = checkFolderTarget(c.user, p.parent_id);
+        if (target && isInside(c.user, target, r.id)) throw badRequest('Un dossier ne peut pas être déplacé dans lui-même ou dans un de ses sous-dossiers.');
+        // La profondeur du sous-arbre déplacé reste bornée
+        if (target) {
+          let sub = 0;
+          const walk = (id, lvl) => { sub = Math.max(sub, lvl); for (const ch of selectEntities('Folder', { created_by_id: c.user?.id, parent_id: id })) walk(ch.id, lvl + 1); };
+          walk(r.id, 1);
+          if (folderDepth(c.user, target) + sub > MAX_FOLDER_DEPTH) throw badRequest(`Profondeur maximale atteinte (${MAX_FOLDER_DEPTH} niveaux).`);
+        }
+        out.parent_id = target; parent = target;
+      }
+      if ('name' in p || 'parent_id' in p) out.name = uniqueFolderName(c.user, parent, 'name' in p ? cleanFolderName(p.name) : r.name, r.id);
+      if ('color' in p && FOLDER_COLORS.includes(p.color)) out.color = p.color;
+      return out;
+    },
+    /** @param {Ctx} c @param {Record<string, any>} r */ del: (c, r) => isOwner(c.user, r),
+  },
+
   ProtectionTemplate: {
     /** @param {Ctx} c */ scope: (c) => (c.user ? { sql: 'created_by_id = ?', args: [c.user.id] } : NONE),
     /** @param {Ctx} c @param {Record<string, any>} r */ read: (c, r) => isOwner(c.user, r),

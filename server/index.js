@@ -20,6 +20,7 @@ const { registerAuthRoutes } = await import('./routes/auth.js');
 const { registerGoogleRoutes } = await import('./routes/google.js');
 const { registerEntityRoutes } = await import('./routes/entities.js');
 const { registerFileRoutes } = await import('./routes/files.js');
+const { registerExplorerRoutes } = await import('./routes/explorer.js');
 const { registerLinkRoutes } = await import('./routes/links.js');
 const { registerPublicRoutes } = await import('./routes/public.js');
 const { registerAdminRoutes, ensureAdminCode } = await import('./routes/admin.js');
@@ -67,7 +68,7 @@ async function migratePlaintextUploads() {
 
 // Routes
 const router = new Router();
-registerAuthRoutes(router); registerGoogleRoutes(router); registerEntityRoutes(router); registerFileRoutes(router);
+registerAuthRoutes(router); registerGoogleRoutes(router); registerEntityRoutes(router); registerFileRoutes(router); registerExplorerRoutes(router);
 registerLinkRoutes(router); registerPublicRoutes(router); registerAdminRoutes(router);
 router.get('/api/stream', (ctx, res) => { requireUser(ctx); openStream(ctx, res); return 'raw'; });
 

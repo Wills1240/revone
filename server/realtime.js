@@ -4,7 +4,7 @@
 import { changes } from './db/index.js';
 import { log } from './logger.js';
 
-const LIVE = new Set(['Alert', 'TrackingEvent', 'AccessRequest', 'DocumentCollaborator', 'ProtectedLink', 'TrackedFile']);
+const LIVE = new Set(['Alert', 'TrackingEvent', 'AccessRequest', 'DocumentCollaborator', 'ProtectedLink', 'TrackedFile', 'Folder']);
 const MAX_PER_USER = 8;
 const subscribers = new Map(); // userId -> Set<res>
 

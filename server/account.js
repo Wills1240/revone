@@ -30,6 +30,7 @@ export function exportUserData(user) {
     access_requests: listAll('AccessRequest', u).map(strip),
     collaborations: listAll('DocumentCollaborator', u).map(({ invitation_token, ...rest }) => rest),
     protection_templates: listAll('ProtectionTemplate', u),
+    folders: listAll('Folder', u),
   };
 }
 
@@ -68,7 +69,7 @@ export async function purgeUser(id) {
     summary.alerts = deleteByOwner('Alert', id);
     summary.requests = deleteByOwner(['AccessRequest', 'AccessCode'], id);
     summary.collaborations = deleteByOwner('DocumentCollaborator', id) + deleteWhere('DocumentCollaborator', 'collaborator_user_id', id);
-    db.prepare("DELETE FROM entities WHERE entity IN ('Profile','ProtectionTemplate') AND created_by_id = ?").run(id);
+    db.prepare("DELETE FROM entities WHERE entity IN ('Profile','ProtectionTemplate','Folder') AND created_by_id = ?").run(id);
     // Fichiers importés restants (images publiques, imports non rattachés)
     for (const up of uploadsOf(id)) { if (getUpload(up.id)) { deleteUploadRow(up.id); removedUploads.push(up.id); } }
     deleteOtpsFor(user.email);

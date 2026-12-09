@@ -40,6 +40,16 @@ export function afterDelete(name, rec) {
     removeUploadByUrl(rec.file_url);
   } else if (name === 'ProtectedLink') {
     purgeLink(rec.id);
+  } else if (name === 'Folder') {
+    // Supprimer un dossier ne détruit jamais son contenu : fichiers et sous-dossiers remontent d'un niveau
+    const parent = rec.parent_id || null;
+    for (const f of selectEntities('TrackedFile', { created_by_id: rec.created_by_id, folder_id: rec.id })) updateEntity('TrackedFile', f.id, { folder_id: parent });
+    for (const ch of selectEntities('Folder', { created_by_id: rec.created_by_id, parent_id: rec.id })) {
+      const taken = new Set(selectEntities('Folder', { created_by_id: rec.created_by_id }).filter((x) => (x.parent_id || null) === parent && x.id !== ch.id).map((x) => String(x.name).toLowerCase()));
+      let name = ch.name; let i = 2;
+      while (taken.has(name.toLowerCase())) name = `${ch.name} (${i++})`;
+      updateEntity('Folder', ch.id, { parent_id: parent, name });
+    }
   }
 }
 

@@ -10,22 +10,24 @@ import InviteCollaborator from "@/components/revone/InviteCollaborator";
 import CollaboratorDetails from "@/components/revone/CollaboratorDetails";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/revone/PageState";
 import UploadZone from "@/components/files/UploadZone";
-import FileList from "@/components/files/FileList";
+import FileExplorer from "@/components/explorer/FileExplorer";
 import ProtectionWindow from "@/components/files/ProtectionWindow";
 import ProtectFilePicker from "@/components/files/ProtectFilePicker";
 import { useFileUpload } from "@/components/files/useFileUpload";
-import { matchesFileSearch } from "@/components/files/fileUtils";
 import { tr } from "@/i18n";
 
 // Fichiers tracés : import (limites réelles, progression), inventaire, partage et nouvelles protections.
 // Paramètres d'URL : ?action=upload ouvre l'import, ?action=protect le choix du document à protéger, ?q= la recherche.
 export default function Files() {
   const [rows, setRows] = useState([]);
+  const [folders, setFolders] = useState([]);
+  // Dossier ouvert : conservé le temps de la session, pour retrouver sa place en revenant sur la page
+  const [folderId, setFolderIdState] = useState(() => { try { return sessionStorage.getItem("revone_files_folder") || null; } catch { return null; } });
+  const setFolderId = useCallback((id) => { setFolderIdState(id); try { if (id) sessionStorage.setItem("revone_files_folder", id); else sessionStorage.removeItem("revone_files_folder"); } catch { /* stockage indisponible */ } }, []);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
-  const [expandedId, setExpandedId] = useState(null);
   // Fenêtres : le fichier reste connu pendant le repli ; la session remonte un formulaire vierge à chaque ouverture.
   const [protect, setProtect] = useState({ open: false, file: null, session: 0 });
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -45,8 +47,9 @@ export default function Files() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [data] = await Promise.all([db.entities.TrackedFile.list("-created_date"), refreshLimits()]);
+      const [data, tree] = await Promise.all([db.entities.TrackedFile.list("-created_date", 5000), db.entities.Folder.list("created_date", 5000), refreshLimits()]);
       setRows(Array.isArray(data) ? data : []);
+      setFolders(Array.isArray(tree) ? tree : []);
       setError(null);
       setLoaded(true);
     } catch (err) {
@@ -56,7 +59,7 @@ export default function Files() {
   }, [refreshLimits]);
 
   useEffect(() => { load(); }, [load]);
-  useLiveRefresh(load, ["TrackedFile", "ProtectedLink", "DocumentCollaborator"]);
+  useLiveRefresh(load, ["TrackedFile", "Folder", "ProtectedLink", "DocumentCollaborator"]);
 
   function openImport() {
     if (uploader.busy) { toast.info(tr("Un import est déjà en cours : attendez la fin ou annulez-le.")); return; }
@@ -134,14 +137,13 @@ export default function Files() {
       _shared: true,
     }));
   const visibleRows = me ? [...rows, ...sharedRows] : rows;
-  const filteredRows = visibleRows.filter((r) => matchesFileSearch(r, search));
   const protectableRows = visibleRows.filter((r) => r.created_by_id === me?.id || sharedFileMap[r.id]?.permissions?.can_protect);
 
-  async function importFiles(list, { thenProtect = false } = {}) {
+  async function importFiles(list, { thenProtect = false, target } = {}) {
     const files = Array.from(list || []);
     if (!files.length) return;
     if (files.length > 1) toast.info(tr("Un seul fichier à la fois : seul « {p0} » est importé.", { p0: files[0].name }));
-    const created = await uploader.start(files[0]);
+    const created = await uploader.start(files[0], target === undefined ? folderId : target);
     if (!created) return;
     await load(true);
     // Import lancé depuis « Nouvelle protection » : la protection s'ouvre sur le fichier importé.
@@ -152,6 +154,7 @@ export default function Files() {
   }
 
   async function onDelete(row) {
+    if (!row) return;
     const ok = await confirmAction({
       title: tr("SUPPRIMER LE FICHIER"),
       message: tr("Supprimer définitivement « {p0} » ?", { p0: row.display_name }),
@@ -208,12 +211,13 @@ export default function Files() {
         <>
           {error && <ErrorState compact error={error} onRetry={() => load()} title={tr("ACTUALISATION IMPOSSIBLE")} />}
           {collabError && <ErrorState compact error={collabError} onRetry={() => reloadCollab()} title={tr("FICHIERS PARTAGÉS INDISPONIBLES")} />}
-          {visibleRows.length === 0 ? (
+          {visibleRows.length === 0 && folders.length === 0 ? (
             <EmptyState icon={FileText} title={tr("AUCUN FICHIER")} text={tr("Importez votre premier document pour le protéger et suivre chaque consultation.")} action={importButton} />
           ) : (
-            <FileList rows={filteredRows} total={visibleRows.length} search={search} onSearch={setSearch}
-              expandedId={expandedId} onToggle={(id) => setExpandedId((cur) => (cur === id ? null : id))}
-              rowProps={{ me, sharedFileMap, collaborators, onOpen: openFile, openingId, onInvite: openInvite, onProtect: openProtection, onDelete, onShowCollaborators: setCollabDetailsFile }} />
+            <FileExplorer me={me} folders={folders} files={rows} sharedRows={me ? sharedRows : []} sharedFileMap={sharedFileMap}
+              folderId={folderId} onFolderChange={setFolderId} search={search} onSearch={setSearch} reload={() => load(true)} loading={loading}
+              openingId={openingId} onOpen={openFile} onInvite={openInvite} onProtect={openProtection} onDelete={onDelete}
+              onShowCollaborators={setCollabDetailsFile} onImportFiles={(list, target) => importFiles(list, { target })} onBrowse={openImport} importBusy={busy} />
           )}
         </>
       )}

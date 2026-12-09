@@ -224,6 +224,12 @@ const files = {
   open: (id) => request('POST', `/api/files/${id}/open`),
 };
 
+// Explorateur : déplacement et copie en lot ({ file_ids, folder_ids, target }, target null = racine)
+const explorer = {
+  move: (body) => request('POST', '/api/explorer/move', { body }),
+  copy: (body) => request('POST', '/api/explorer/copy', { body }),
+};
+
 // Lecteur sécurisé (sans compte)
 const viewer = {
   info: (t) => request('GET', `/api/public/links/${t}`, { expectSession: false }),
@@ -267,5 +273,5 @@ const admin = {
   setQuota: (userId, mb) => request('PUT', `/api/admin/users/${userId}`, { body: { storage_quota_mb: mb } }),
 };
 
-export const db = { auth, account, entities, integrations, links, requests, collaborators, files, viewer, admin };
+export const db = { auth, account, entities, integrations, links, requests, collaborators, files, explorer, viewer, admin };
 export default db;
