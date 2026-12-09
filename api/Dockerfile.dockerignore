@@ -1,0 +1,19 @@
+# Contexte de construction Docker (racine du dépôt) : le code nécessaire, jamais de données, de sauvegardes ni de secrets.
+**/node_modules
+**/dist
+api/data
+api/data.*
+api/backups
+api/anchors
+.git
+**/.env
+**/.env.*
+**/*.rvbk
+**/*.rvbk.part
+**/secret.key
+**/*.log
+**/.build-check-*
+api/docs/*.pdf
+api/tests
+**/coverage
+**/.DS_Store

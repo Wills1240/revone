@@ -1,0 +1,17 @@
+{
+  // Vérification TypeScript du cœur de sécurité (sans compilation : le serveur reste en JavaScript natif).
+  // Les fichiers inclus portent « // @ts-check » et des annotations JSDoc : npm run typecheck
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "files": ["src/security.js", "src/policy.js", "src/events.js"]
+}

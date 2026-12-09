@@ -1,25 +1,19 @@
 node_modules
 dist
 # Données, sauvegardes et secrets : jamais dans le dépôt
-/data
-/data.*/
-/backups
+/api/data
+/api/data.*/
+/api/backups
 *.rvbk
 *.rvbk.part
 secret.key
-/anchors/
+/api/anchors/
 .env
 .env.*
 !.env.example
 *.log
 .DS_Store
 coverage
+.vite
 # Compilations de vérification locales
 .build-check-*
-.i18n-keys.json
-.i18n-server-keys.json
-.i18n-all.json
-.i18n-missing.json
-.i18n-left.json
-.i18n-pass2.json
-.i18n-fresh.json

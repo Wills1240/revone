@@ -1,0 +1,37 @@
+{
+  "name": "revone-api",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "description": "REVONE : API Node.js autonome (sécurité, traçabilité, stockage chiffré). Sert aussi le front compilé de ../web.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "start:prod": "cross-env NODE_ENV=production node src/index.js",
+    "test": "node tests/smoke.mjs",
+    "lint": "eslint . --quiet",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "secret": "node scripts/secret.js",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    "verify": "node scripts/verify-data.js",
+    "delete-user": "node scripts/delete-user.js",
+    "reset-admin-code": "node scripts/reset-admin-code.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.11.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^9.19.0",
+    "globals": "^15.14.0",
+    "typescript": "^5.9.3",
+    "cross-env": "^7.0.3"
+  }
+}

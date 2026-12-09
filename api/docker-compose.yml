@@ -1,0 +1,68 @@
+# REVONE : déploiement de production (application et reverse-proxy HTTPS Caddy).
+#
+# Prérequis : fichier .env renseigné (modèle : .env.example), DNS de REVONE_DOMAIN pointant vers ce serveur,
+# ports 80 et 443 ouverts. Guide complet : docs/DEPLOIEMENT.md (dans api/).
+#
+#   docker compose up -d --build     construire et démarrer
+#   docker compose logs -f app       suivre les journaux (JSON)
+#   docker compose exec app npm run backup
+name: revone
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    env_file: .env
+    restart: unless-stopped
+    # Processus init minimal : transmission propre des signaux et arrêt gracieux (SIGTERM).
+    init: true
+    stop_grace_period: 30s
+    # Le port 3001 n'est PAS publié sur l'hôte : seul Caddy y accède, par le réseau interne de Compose.
+    # TRUST_PROXY=true (fixé par l'image) suppose qu'aucun client ne joint l'application directement.
+    expose:
+      - "3001"
+    volumes:
+      - data:/data
+      - backups:/backups
+      # Ancrage externe du journal : idéalement sur un autre support que /data (autre disque, partage réseau).
+      # Exemple avec un disque monté sur l'hôte, appartenant à l'uid 1000 :
+      #   - /mnt/disque-ancrage/revone:/anchors
+      - anchors:/anchors
+      # Copie hors serveur des sauvegardes (BACKUP_COPY_DIR=/backups-externes dans .env) :
+      #   - /mnt/sauvegardes-externes/revone:/backups-externes
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      # HTTP/3 (QUIC)
+      - "443:443/udp"
+    environment:
+      REVONE_DOMAIN: ${REVONE_DOMAIN:?Définissez REVONE_DOMAIN dans le fichier .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificats TLS et état ACME : à conserver, sous peine de redemander des certificats à chaque démarrage.
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:
+  backups:
+  anchors:
+  caddy_data:
+  caddy_config:
