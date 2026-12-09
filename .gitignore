@@ -1,13 +1,13 @@
 node_modules
 dist
 # Données, sauvegardes et secrets : jamais dans le dépôt
-data
-data.*/
-backups
+/data
+/data.*/
+/backups
 *.rvbk
 *.rvbk.part
 secret.key
-anchors/
+/anchors/
 .env
 .env.*
 !.env.example
