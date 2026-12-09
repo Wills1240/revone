@@ -218,11 +218,11 @@ export default function GeoMap({ events, now, className = "" }) {
   if (noDoc) summary = tr("Aucun de vos documents ne correspond à « {p0} ».", { p0: query.trim() });
   else if (filtering) {
     const found = foundName ? `« ${foundName} »` : plural(matchKeys.size, tr("document trouvé"), tr("documents trouvés"));
-    if (!statsReady && !locations.length) summary = `${found} : recherche des lieux d'ouverture.`;
+    if (!statsReady && !locations.length) summary = tr("{p0} : recherche des lieux d'ouverture.", { p0: found });
     else if (noPlace) summary = tr("{p0} : aucune ouverture localisée pour l'instant.", { p0: found });
-    else summary = tr("{p0} : {p1} en {p2}, sur toute la période.", { p0: found, p1: plural(located, "événement localisé", "événements localisés"), p2: plural(locations.length, "lieu", "lieux") });
+    else summary = tr("{p0} : {p1} en {p2}, sur toute la période.", { p0: found, p1: plural(located, tr("événement localisé"), tr("événements localisés")), p2: plural(locations.length, tr("lieu"), tr("lieux")) });
   } else if (empty) summary = tr("Aucun événement géolocalisé sur les 7 derniers jours.");
-  else summary = `${plural(located, tr("événement géolocalisé"), tr("événements géolocalisés"))} en ${plural(locations.length, "lieu", "lieux")} sur les 7 derniers jours.`;
+  else summary = tr("{p0} en {p1} sur les 7 derniers jours.", { p0: plural(located, tr("événement géolocalisé"), tr("événements géolocalisés")), p1: plural(locations.length, tr("lieu"), tr("lieux")) });
 
   return (
     <section className={`rv-card p-4 md:p-6 flex flex-col min-w-0 ${className}`} aria-labelledby={`rvd-map-title-${uid}`}>

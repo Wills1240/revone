@@ -7,7 +7,7 @@ import { tr } from "@/i18n";
 
 // Étapes et champs de l'inscription (extraits de Register.jsx pour garder la page lisible)
 
-// ─── Indicateur d'étapes ──────────────────────────────────────────────────────
+// ---Indicateur d'étapes ---
 export function StepIndicator({ step, total, labels, onStepClick }) {
   const dots = useRef([]);
   const [halo, setHalo] = useState(null);
@@ -81,7 +81,7 @@ export function StepIndicator({ step, total, labels, onStepClick }) {
   );
 }
 
-// ─── Étape 1 — Compte ─────────────────────────────────────────────────────────
+// ---Étape 1, Compte ---
 export function StepCompte({ data, set, emailValid, google, googleExpired }) {
   return (
     <div className="space-y-4">
@@ -109,7 +109,7 @@ export function StepCompte({ data, set, emailValid, google, googleExpired }) {
   );
 }
 
-// ─── Étape 2 — Sécurité ───────────────────────────────────────────────────────
+// ---Étape 2, Sécurité ---
 export function StepSecurite({ data, set, s, pwMatch }) {
   return (
     <div className="space-y-4">
@@ -144,13 +144,13 @@ export function StepSecurite({ data, set, s, pwMatch }) {
         invalid={!!data.password_confirm && !pwMatch}
       />
       {data.password_confirm && !pwMatch && (
-        <p className="font-body text-[12px]" style={{ color: "var(--crimson)" }}>{tr("✕ Les mots de passe ne correspondent pas.")}</p>
+        <p className="font-body text-[12px]" style={{ color: "var(--crimson)" }}>{tr("Les mots de passe ne correspondent pas.")}</p>
       )}
     </div>
   );
 }
 
-// ─── Étape 3 — Profil ─────────────────────────────────────────────────────────
+// ---Étape 3, Profil ---
 export function StepProfil({ data, set }) {
   return (
     <div className="space-y-4">
@@ -173,7 +173,7 @@ export function StepProfil({ data, set }) {
   );
 }
 
-// ─── Étape 4 — Contexte ───────────────────────────────────────────────────────
+// ---Étape 4, Contexte ---
 const USE_CASES = ["Lever des fonds", "Partager des NDA", "Protéger un prototype", "Échanger avec clients", "Documents juridiques", "Recherche & innovation"];
 
 export function StepContexte({ data, set }) {
@@ -220,7 +220,7 @@ export function StepContexte({ data, set }) {
   );
 }
 
-// ─── Étape 5 — Confirmation + soumission ──────────────────────────────────────
+// ---Étape 5, Confirmation + soumission ---
 export function StepConfirmation({ data, set, loading, error, onSubmit }) {
   const roleFinal = data.role === "Autre" ? data.role_other : data.role;
   const sectorFinal = data.sector === "Autre" ? data.sector_other : data.sector;
@@ -233,7 +233,7 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
     ["Rôle", roleFinal],
     ["Secteur", sectorFinal],
     ["Pays", countryFinal],
-    ["Plan", "STARTER — Gratuit"],
+    ["Plan", "STARTER, Gratuit"],
   ].filter(Boolean);
 
   return (
@@ -265,12 +265,12 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
       {/* Erreur */}
       {error && (
         <div className="p-4 font-body text-[13px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
-          ✕ {error}
+          {error}
           {error.includes("existe déjà") && (
             <div className="mt-2">
-              <Link to="/login" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("→ Se connecter avec cet e-mail")}</Link>
-              {" · "}
-              <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("→ Mot de passe oublié")}</Link>
+              <Link to="/login" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("Se connecter avec cet e-mail")}</Link>
+              {" | "}
+              <Link to="/forgot-password" className="font-display text-[11px] uppercase tracking-[0.1em] underline" style={{ color: "var(--crimson)" }}>{tr("Mot de passe oublié")}</Link>
             </div>
           )}
         </div>
@@ -282,13 +282,13 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
         disabled={!data.accepts_terms || !data.accepts_privacy || loading}
         onClick={onSubmit}
       >
-        <span>{loading ? tr("CRÉATION EN COURS… ◈") : tr("CRÉER MON ESPACE DE CONTRÔLE ◈")}</span>
+        <span>{loading ? tr("CRÉATION EN COURS... ") : tr("CRÉER MON ESPACE DE CONTRÔLE ")}</span>
       </button>
     </div>
   );
 }
 
-// ─── Composants helpers ───────────────────────────────────────────────────────
+// ---Composants helpers ---
 function Field({ label, value, onChange, type = "text", valid, invalid, readOnly }) {
   const id = useId();
   return (

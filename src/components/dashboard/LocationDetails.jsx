@@ -25,7 +25,7 @@ function deviceOf(e) {
   const fp = e?.device_fp && typeof e.device_fp === "object" ? e.device_fp : {};
   const browser = fp.browser || "";
   const os = fp.os || "";
-  if (browser && os) return `${browser} sur ${os}`;
+  if (browser && os) return tr("{p0} sur {p1}", { p0: browser, p1: os });
   return browser || os || "";
 }
 

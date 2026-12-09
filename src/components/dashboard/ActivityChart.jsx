@@ -37,9 +37,9 @@ export function summarize(days, truncated) {
   const views = days.reduce((n, d) => n + d.views, 0);
   const blocked = days.reduce((n, d) => n + d.blocked, 0);
   if (!views && !blocked) return { views, blocked, text: tr("Aucune consultation ni tentative bloquée sur les 7 derniers jours.") };
-  let text = `Sur les 7 derniers jours : ${plural(views, "consultation", "consultations")} et ${plural(blocked, tr("incident bloqué"), tr("incidents bloqués"))}.`;
+  let text = tr("Sur les 7 derniers jours : {p0} et {p1}.", { p0: plural(views, tr("consultation"), tr("consultations")), p1: plural(blocked, tr("incident bloqué"), tr("incidents bloqués")) });
   const peak = days.reduce((best, d) => (d.views > (best?.views || 0) ? d : best), null);
-  if (peak && peak.views > 0) text += ` Pic de consultations le ${peak.full} (${formatInt(peak.views)}).`;
+  if (peak && peak.views > 0) text += tr(" Pic de consultations le {p0} ({p1}).", { p0: peak.full, p1: formatInt(peak.views) });
   if (truncated) text += tr(" Calcul établi sur les 5 000 événements les plus récents.");
   return { views, blocked, text };
 }

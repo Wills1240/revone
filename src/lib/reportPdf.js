@@ -22,8 +22,9 @@ export const EVENT_LABELS = {
 };
 
 // Les polices standard du PDF ne couvrent que le jeu WinAnsi : les autres caractères sont remplacés.
-const WIN_EXTRA = new Set([..."€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ"]);
-const safe = (s) => [...String(s ?? "")].map((ch) => {
+const WIN_EXTRA = new Set([..."\u20ac\u201a\u0192\u201e\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u02dc\u2122\u0161\u203a\u0153\u017e\u0178"]);
+const plain = (s) => String(s ?? "").replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/\u2022/g, "*");
+const safe = (s) => [...plain(s)].map((ch) => {
   const c = ch.codePointAt(0);
   return (c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff) || WIN_EXTRA.has(ch) ? ch : c === 0x0a ? " " : "";
 }).join("");

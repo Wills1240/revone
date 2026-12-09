@@ -24,7 +24,7 @@ export function issueCode({ link, recipient_email = '', scope = 'access', action
   const code = randomCode(8);
   const rec = insertEntity('AccessCode', {
     link_id: link.id, owner_id: link.config?.owner_user_id || link.created_by_id, recipient_email: lc(recipient_email),
-    code_hash: codeHash(link.id, code), code_preview: `${code.slice(0, 2)}••${code.slice(-2)}`,
+    code_hash: codeHash(link.id, code), code_preview: `${code.slice(0, 2)}**${code.slice(-2)}`,
     max_uses, used_count: 0, status: 'active', scope, action_type, request_id,
     expires_at: ttl_minutes > 0 ? new Date(Date.now() + ttl_minutes * 60000).toISOString() : null,
   }, null);

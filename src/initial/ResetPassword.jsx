@@ -45,7 +45,7 @@ export default function ResetPassword() {
           <h1 className="font-display text-[18px] mb-2" style={{ color: "var(--text-primary)" }}>{tr("NOUVEAU MOT DE PASSE")}</h1>
           <p className="font-body text-[13px] mb-6" style={{ color: "var(--text-secondary)" }}>{tr("Choisissez un nouveau mot de passe sécurisé.")}</p>
           {success ? (
-            <p className="p-4 font-body text-[13px]" style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: "var(--r-md)" }}>{tr("● Mot de passe mis à jour. Redirection vers la connexion...")}</p>
+            <p className="p-4 font-body text-[13px]" style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: "var(--r-md)" }}>{tr("Mot de passe mis à jour. Redirection vers la connexion...")}</p>
           ) : (
             <form onSubmit={onSubmit} className="space-y-5">
               <div>
@@ -60,9 +60,9 @@ export default function ResetPassword() {
               <div>
                 <label className="label-tech block mb-2">{tr("CONFIRMER LE MOT DE PASSE")}</label>
                 <input type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`rv-input ${confirm && confirm !== password ? "is-invalid" : ""}`} />
-                {confirm && confirm !== password && <p className="mt-2 font-body text-[12px]" style={{ color: "var(--crimson)" }}>{tr("✕ Les mots de passe ne correspondent pas.")}</p>}
+                {confirm && confirm !== password && <p className="mt-2 font-body text-[12px]" style={{ color: "var(--crimson)" }}>{tr("Les mots de passe ne correspondent pas.")}</p>}
               </div>
-              {error && <div className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>✕ {error}</div>}
+              {error && <div className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>{error}</div>}
               <button type="submit" className="btn-primary w-full inline-flex items-center justify-center gap-2" disabled={loading || (!!confirm && confirm !== password)}>
                 <span>{loading ? tr("MISE À JOUR...") : tr("METTRE À JOUR MON MOT DE PASSE")}</span>
                 {!loading && <ArrowRight size={14} style={{ position: "relative", zIndex: 1 }} />}

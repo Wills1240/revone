@@ -77,7 +77,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-[42%_58%]">
-      {/* LEFT — formulaire */}
+      {/* LEFT, formulaire */}
       <div className="flex flex-col items-center justify-center px-5 pt-24 pb-8 md:px-8 md:py-24 relative" style={{ background: "var(--bg-elevated)" }}>
         <BackLink />
         <div className="w-full max-w-md">
@@ -93,7 +93,7 @@ export default function Login() {
           </div>
 
           {welcome && (
-            <div className="mb-6 p-4 font-body text-[13px]" style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: "var(--r-md)" }}>{tr("● Votre compte a été créé. Connectez-vous pour accéder à votre espace.")}</div>
+            <div className="mb-6 p-4 font-body text-[13px]" style={{ background: "var(--emerald-bg)", color: "var(--emerald)", borderRadius: "var(--r-md)" }}>{tr("Votre compte a été créé. Connectez-vous pour accéder à votre espace.")}</div>
           )}
 
           <form onSubmit={onSubmit} className="space-y-5">
@@ -102,7 +102,7 @@ export default function Login() {
                 <label className="label-tech block mb-2">{tr("CODE DE VÉRIFICATION (APPLICATION D'AUTHENTIFICATION)")}</label>
                 <input required autoFocus inputMode="numeric" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} className="rv-input text-center" style={{ letterSpacing: "0.3em", fontSize: 18 }} placeholder="000000" autoComplete="one-time-code" />
                 <p className="mt-2 font-body text-[12px]" style={{ color: "var(--text-muted)" }}>{tr("Saisissez le code à 6 chiffres affiché dans votre application, ou un code de secours.")}</p>
-                <button type="button" className="mt-2 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)" }} onClick={() => { setMfaToken(null); setMfaCode(""); setError(null); }}>{tr("← Changer de compte")}</button>
+                <button type="button" className="mt-2 font-display text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--gold-dark)" }} onClick={() => { setMfaToken(null); setMfaCode(""); setError(null); }}>{tr("Changer de compte")}</button>
               </div>
             ) : (
               <>
@@ -130,7 +130,7 @@ export default function Login() {
 
             {error && (
               <div className="p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
-                ✕ {error}
+                {error}
               </div>
             )}
 
@@ -150,12 +150,12 @@ export default function Login() {
         </div>
       </div>
 
-      {/* RIGHT — visualisation */}
+      {/* RIGHT, visualisation */}
       <div className="hidden lg:flex relative items-center justify-center" style={{ background: "var(--bg-base)" }}>
         <div className="absolute inset-12">
           <NetworkTreeSVG />
         </div>
-        <blockquote className="absolute bottom-12 start-12 end-12 font-body italic text-center" style={{ color: "var(--text-muted)", fontSize: 14, letterSpacing: "0.02em" }}>{tr("« Votre projet mérite une protection à la hauteur de son ambition. »")}<div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">{tr("— REVONE◈")}</div>
+        <blockquote className="absolute bottom-12 start-12 end-12 font-body italic text-center" style={{ color: "var(--text-muted)", fontSize: 14, letterSpacing: "0.02em" }}>{tr("« Votre projet mérite une protection à la hauteur de son ambition. »")}<div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">{tr(", REVONE")}</div>
         </blockquote>
       </div>
     </div>

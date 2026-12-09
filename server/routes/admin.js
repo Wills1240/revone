@@ -187,7 +187,7 @@ export function registerAdminRoutes(r) {
     const from = String(b.from || '').trim() || config.smtp.from;
     if (/[\r\n]/.test(from) || from.length > 200) throw badRequest('Expéditeur invalide.');
     const prev = (() => { try { return JSON.parse(kvGet('smtp') || '{}'); } catch { return {}; } })();
-    const pass = b.pass === undefined || b.pass === '••••••••' ? prev.pass || '' : encrypt(String(b.pass));
+    const pass = b.pass === undefined || b.pass === '********' ? prev.pass || '' : encrypt(String(b.pass));
     kvSet('smtp', JSON.stringify({ host: String(b.host).trim(), port, secure: !!b.secure, user: String(b.user || '').trim(), pass, from }));
     log.info('admin.smtp_updated', { by: ctx.user.id, host: String(b.host).trim(), port });
     return smtpView();

@@ -371,7 +371,7 @@ function DataSection({ user }) {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="font-display text-[12px] uppercase tracking-[0.08em]" style={{ color: "var(--text-primary)" }}>{tr("ESPACE DE STOCKAGE")}</div>
           <div className="font-body text-[13px] tabular-nums" style={{ color: "var(--text-secondary)" }}>
-            {storage ? `${formatBytes(storage.used_bytes)}${storage.quota_bytes ? ` sur ${formatBytes(storage.quota_bytes)}` : tr(" utilisés (illimité)")}` : tr("Calcul en cours")}
+            {storage ? `${formatBytes(storage.used_bytes)}${storage.quota_bytes ? tr(" sur {p0}", { p0: formatBytes(storage.quota_bytes) }) : tr(" utilisés (illimité)")}` : tr("Calcul en cours")}
           </div>
         </div>
         {pct !== null && (

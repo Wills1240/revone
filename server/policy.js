@@ -53,7 +53,7 @@ const only = (obj, keys) => Object.fromEntries(Object.entries(obj || {}).filter(
 /** @param {unknown} cond */
 const need = (cond, msg = 'Accès refusé.') => { if (!cond) throw forbidden(msg); };
 
-const SECRET_MASK = '••••••••';
+const SECRET_MASK = '********';
 const PROFILE_FIELDS = ['first_name', 'last_name', 'company', 'role', 'sector', 'company_size', 'country', 'use_cases', 'main_problem', 'sharing_frequency', 'accepts_marketing'];
 const NOTIFY_FIELDS = ['notify_first_view', 'notify_incidents', 'weekly_digest', 'onboarding_done'];
 

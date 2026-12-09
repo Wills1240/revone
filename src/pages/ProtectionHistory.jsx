@@ -256,7 +256,7 @@ export default function ProtectionHistory() {
                               <span className="truncate" title={name}>{name}</span>
                             </h3>
                             <button type="button" onClick={() => setDeleteTarget(link)} className="rv-iconbtn rv-press flex-shrink-0 -mt-1" style={{ color: "var(--crimson)" }}
-                              aria-label={tr("Supprimer la protection de « {p0} »{p1}", { p0: name, p1: recipientName ? ` pour ${recipientName}` : "" })} title={tr("Supprimer cette protection")}>
+                              aria-label={tr("Supprimer la protection de « {p0} »{p1}", { p0: name, p1: recipientName ? tr(" pour {p0}", { p0: recipientName }) : "" })} title={tr("Supprimer cette protection")}>
                               <Trash2 size={15} aria-hidden />
                             </button>
                           </div>
@@ -384,7 +384,7 @@ export default function ProtectionHistory() {
           busy={deleteBusy}
           title={deleteShown === "all" ? tr("SUPPRIMER L'HISTORIQUE") : tr("SUPPRIMER LA PROTECTION")}
           warningText={deleteShown === "all"
-            ? tr("{p0} avec leurs codes, leurs demandes et leurs sessions de lecture (les lecteurs sont déconnectés). Le journal de traçabilité est conservé comme preuve. Action irréversible.", { p0: plural(links.length, "lien protégé sera supprimé", "liens protégés seront supprimés") })
+            ? tr("{p0} avec leurs codes, leurs demandes et leurs sessions de lecture (les lecteurs sont déconnectés). Le journal de traçabilité est conservé comme preuve. Action irréversible.", { p0: plural(links.length, tr("lien protégé sera supprimé"), tr("liens protégés seront supprimés")) })
             : tr("Ce lien sera supprimé avec ses codes, ses demandes et ses sessions de lecture (le lecteur est déconnecté). Le journal de traçabilité est conservé comme preuve. Action irréversible.")}
         />
       )}

@@ -11,11 +11,11 @@ import { PublicNav } from "@/components/landing/LandingChrome";
 import { tr } from "@/i18n";
 
 const TICKER_ITEMS = [
-"FILE_ID: f7a2-4b8c ◈ EVENT: OPEN ◈ DEVICE: MacBook Pro ◈ IP: 92.168.45.12 ◈ LOCATION: Abidjan, CI ◈ STATUS: AUTHORIZED",
-tr("FILE_ID: a1b3-9c2d ◈ EVENT: COPY_RESTRICTED ◈ DEVICE: Android Phone ◈ IP: 197.210.54.32 ◈ LOCATION: Lagos, NG ◈ STATUS: JOURNALISÉ"),
-tr("FILE_ID: e5d7-2f1a ◈ EVENT: PRINT_ATTEMPT ◈ STATUS: JOURNALISÉ ◈ 14:15:02 UTC"),
-tr("FILE_ID: 3c8b-7e2f ◈ EVENT: CAPTURE_ATTEMPT ◈ LOCATION: Dakar, SN ◈ STATUS: JOURNALISÉ"),
-"FILE_ID: b9d4-1a5c ◈ EVENT: DOWNLOAD_REQUEST ◈ DEVICE: iPhone 14 ◈ STATUS: PENDING"];
+tr("FILE_ID: f7a2-4b8c | EVENT: OPEN | DEVICE: MacBook Pro | IP: 92.168.45.12 | LOCATION: Abidjan, CI | STATUS: AUTHORIZED"),
+tr("FILE_ID: a1b3-9c2d | EVENT: COPY_RESTRICTED | DEVICE: Android Phone | IP: 197.210.54.32 | LOCATION: Lagos, NG | STATUS: JOURNALISÉ"),
+tr("FILE_ID: e5d7-2f1a | EVENT: PRINT_ATTEMPT | STATUS: JOURNALISÉ | 14:15:02 UTC"),
+tr("FILE_ID: 3c8b-7e2f | EVENT: CAPTURE_ATTEMPT | LOCATION: Dakar, SN | STATUS: JOURNALISÉ"),
+tr("FILE_ID: b9d4-1a5c | EVENT: DOWNLOAD_REQUEST | DEVICE: iPhone 14 | STATUS: PENDING")];
 
 const PROTECTIONS = [
 { n: "01", t: tr("Carte de Voyage"), d: tr("Visualisez chaque ouverture, chaque appareil, chaque ville. Graphe interactif en temps réel."), span: "2x1" },
@@ -108,7 +108,7 @@ function RealitySection() {
     <section id="realite" className="py-12 md:py-24 px-5 md:px-10" style={{ background: "var(--bg-surface)" }}>
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-6 md:gap-12 items-start">
         <div>
-          <p className="label-tech mb-6">{tr("◈ LA RÉALITÉ")}</p>
+          <p className="label-tech mb-6">{tr("LA RÉALITÉ")}</p>
           <h2 className="font-display leading-[1.1]" style={{ fontSize: "clamp(1.5rem, 3.2vw, 2.6rem)", color: "var(--text-primary)" }}>{tr("LE FICHIER EST PARTI.")}<br /><span style={{ color: "var(--gold)" }}>{tr("VOUS NE SAVEZ PLUS OÙ.")}</span>
           </h2>
           <p className="mt-4 md:mt-6 font-body text-[14px] md:text-base" style={{ color: "var(--text-secondary)", maxWidth: 480 }}>{tr("Vos NDA, business plans, prototypes, contrats. Une fois envoyés, leur trajet vous échappe. Aucune preuve, aucun retour. Revone change cela.")}</p>
@@ -127,7 +127,7 @@ function IncidentCard({ n, type, file, dest, country, proof, mode }) {
   return (
     <div className="rv-card overflow-hidden" style={{ borderRadius: "var(--r-lg)" }}>
       <div className="p-5">
-        <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>{tr("┌─ INCIDENT #")}{n} ─</p>
+        <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>{tr("INCIDENT #")}{n} </p>
         <Row label={tr("TYPE")} value={type} />
         <Row label={tr("FICHIER")} value={file} />
         <Row label={tr("DESTINATAIRE")} value={dest} />
@@ -136,7 +136,7 @@ function IncidentCard({ n, type, file, dest, country, proof, mode }) {
       </div>
       <div className="px-5 py-3 font-display text-[11px] uppercase tracking-[0.12em]"
       style={{ background: isWith ? "var(--emerald-bg)" : "var(--crimson-bg)", color: isWith ? "var(--emerald)" : "var(--crimson)", borderTop: "1px solid var(--rv-border)" }}>
-        ├─ {isWith ? tr("AVEC REVONE◈") : tr("SANS REVONE")} ─
+        {isWith ? tr("AVEC REVONE") : tr("SANS REVONE")}
       </div>
     </div>);
 
@@ -155,7 +155,7 @@ function ProtectionsGrid() {
   return (
     <section id="protections" className="py-12 md:py-24 px-5 md:px-10">
       <div className="max-w-7xl mx-auto">
-        <p className="label-tech mb-3">{tr("◈ HUIT VERROUS")}</p>
+        <p className="label-tech mb-3">{tr("HUIT VERROUS")}</p>
         <h2 className="font-display mb-8 md:mb-12" style={{ fontSize: "clamp(1.6rem, 3.2vw, 2.6rem)", color: "var(--text-primary)" }}>{tr("PROTECTIONS GRANULAIRES")}</h2>
         <div className="grid md:grid-cols-4 gap-3 md:gap-4 auto-rows-[120px] md:auto-rows-[180px]">
           {PROTECTIONS.map((p) =>
@@ -209,14 +209,14 @@ function PricingSection() {
   }, []);
 
   const displayPlans = plans || [
-  { name: "STARTER", classif: "PUBLIC", access: "20 liens/mois", lvl: "NIVEAU 1", cost: "GRATUIT", recommended: false },
-  { name: "PRO", classif: "CONFIDENTIEL", access: tr("Illimité"), lvl: "NIVEAU 3 — TOUTES PROTECTIONS", cost: "29 000 FCFA / mois", recommended: true },
-  { name: "ENTERPRISE", classif: "TOP SECRET", access: tr("Illimité + API"), lvl: "NIVEAU 5 + SLA", cost: tr("Sur devis"), recommended: false }];
+  { name: "STARTER", classif: tr("PUBLIC"), access: tr("20 liens/mois"), lvl: tr("NIVEAU 1"), cost: tr("GRATUIT"), recommended: false },
+  { name: "PRO", classif: tr("CONFIDENTIEL"), access: tr("Illimité"), lvl: tr("NIVEAU 3, TOUTES PROTECTIONS"), cost: tr("29 000 FCFA / mois"), recommended: true },
+  { name: "ENTERPRISE", classif: tr("TOP SECRET"), access: tr("Illimité + API"), lvl: tr("NIVEAU 5 + SLA"), cost: tr("Sur devis"), recommended: false }];
 
   return (
     <section id="tarifs" className="py-12 md:py-24 px-5 md:px-10">
       <div className="max-w-7xl mx-auto">
-        <p className="label-tech mb-3">{tr("◈ DOSSIERS CLASSIFIÉS")}</p>
+        <p className="label-tech mb-3">{tr("DOSSIERS CLASSIFIÉS")}</p>
         <h2 className="font-display mb-8 md:mb-12" style={{ fontSize: "clamp(1.6rem, 3.2vw, 2.6rem)", color: "var(--text-primary)" }}>{tr("CHOISISSEZ VOTRE NIVEAU")}</h2>
         <div className="grid md:grid-cols-3 gap-4 md:gap-5">
           {displayPlans.map((p) =>
@@ -224,13 +224,13 @@ function PricingSection() {
               {p.recommended &&
             <div className="absolute -top-3 start-4 md:start-6 px-3 py-1 font-display text-[10px] uppercase tracking-[0.15em]" style={{ background: "var(--gold)", color: "var(--bg-base)", borderRadius: "var(--r-xs)" }}>{tr("RECOMMANDÉ")}</div>
             }
-              <div className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("▣ DOSSIER :")}{" "}{p.name}</div>
-              <div className="label-tech mb-5">{tr("CLASSIFICATION :")}{" "}{p.classif}</div>
+              <div className="font-display text-[14px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("DOSSIER :")}{" "}{p.name}</div>
+              <div className="label-tech mb-5">{tr("CLASSIFICATION :")}{" "}{tr(p.classif)}</div>
               <div style={{ borderTop: "1px dashed var(--rv-border)" }} className="my-4" />
               <div className="space-y-2 font-display text-[12px]" style={{ color: "var(--text-primary)" }}>
-                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("ACCÈS")}</span><span>{p.access}</span></div>
-                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("PROTECTION")}</span><span>{p.lvl}</span></div>
-                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("COÛT")}</span><span style={{ color: "var(--gold)" }}>{p.cost}</span></div>
+                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("ACCÈS")}</span><span>{tr(p.access)}</span></div>
+                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("PROTECTION")}</span><span>{tr(p.lvl)}</span></div>
+                <div className="flex justify-between"><span style={{ color: "var(--text-muted)" }}>{tr("COÛT")}</span><span style={{ color: "var(--gold)" }}>{tr(p.cost)}</span></div>
               </div>
               <div style={{ borderTop: "1px dashed var(--rv-border)" }} className="my-4" />
               <Link to="/register" className="btn-secondary w-full inline-flex justify-center items-center gap-2">{tr("OUVRIR LE DOSSIER")}{" "}<ArrowRight size={14} />
@@ -293,8 +293,8 @@ function Footer() {
       </div>
       <div className="max-w-7xl mx-auto mt-8 md:mt-10 pt-4 md:pt-6 font-display text-[10px] uppercase tracking-[0.15em] flex flex-col md:flex-row justify-between gap-2"
       style={{ borderTop: "1px solid var(--rv-border)", color: "var(--text-muted)" }}>
-        <span>{config?.copyright_text || tr("© 2025 REVONE◈ — TOUS DROITS RÉSERVÉS")}</span>
-        <span>{config?.footer_description || tr("◈ STARTUP IVOIRIENNE — CÔTE D'IVOIRE")}</span>
+        <span>{config?.copyright_text || tr("© 2025 REVONE, TOUS DROITS RÉSERVÉS")}</span>
+        <span>{config?.footer_description || tr("STARTUP IVOIRIENNE, CÔTE D'IVOIRE")}</span>
       </div>
     </footer>);
 
@@ -307,7 +307,7 @@ function FooterCol({ title, items }) {
       <ul className="space-y-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
         {items.map((item) => {
           const isObj = typeof item === 'object';
-          const label = isObj ? item.label : item;
+          const label = tr(isObj ? item.label : item);
           const to = isObj ? item.to : '#';
           return (
             <li key={label}>

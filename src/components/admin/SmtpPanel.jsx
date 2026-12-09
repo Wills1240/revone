@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Mail, Send } from "lucide-react";
 import { tr } from "@/i18n";
 
-const MASK = "••••••••";
+const MASK = "********";
 const PRESETS = [
   { label: tr("Soluweb"), host: "mail.soluweb-digital.com", port: 465, secure: true },
   { label: tr("Gmail"), host: "smtp.gmail.com", port: 587, secure: false },

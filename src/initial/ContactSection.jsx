@@ -36,7 +36,7 @@ export default function ContactSection() {
       });
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-      toast.success(tr("◈ Message envoyé — nous vous répondrons rapidement"));
+      toast.success(tr("Message envoyé, nous vous répondrons rapidement"));
     } catch (err) {
       toast.error(err?.message || tr("Erreur lors de l'envoi du message"));
     }
@@ -56,7 +56,7 @@ export default function ContactSection() {
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 md:gap-12">
         {/* Infos de contact */}
         <div>
-          <p className="label-tech mb-3">{tr("◈ CONTACTEZ-NOUS")}</p>
+          <p className="label-tech mb-3">{tr("CONTACTEZ-NOUS")}</p>
           <h2 className="font-display mb-5 md:mb-6" style={{ fontSize: "clamp(1.5rem, 3.2vw, 2.6rem)", color: "var(--text-primary)" }}>{tr("PARLONS DE VOTRE")}<br /><span style={{ color: "var(--gold)" }}>{tr("PROJET")}</span>
           </h2>
           <p className="font-body text-[14px] mb-6 md:mb-8" style={{ color: "var(--text-secondary)", maxWidth: 420 }}>{tr("Une question, une démo, un partenariat ? Notre équipe vous répond sous 24h.")}</p>
@@ -122,7 +122,7 @@ export default function ContactSection() {
                 <textarea required value={form.message} onChange={(e) => set("message", e.target.value)} rows={5} className="rv-input" placeholder={tr("Votre message...")} />
               </div>
               <button type="submit" disabled={sending} className="btn-primary w-full inline-flex items-center justify-center gap-2">
-                <span>{sending ? tr("ENVOI EN COURS…") : tr("◈ ENVOYER LE MESSAGE")}</span>
+                <span>{sending ? tr("ENVOI EN COURS...") : tr("ENVOYER LE MESSAGE")}</span>
                 {!sending && <Send size={14} style={{ position: "relative", zIndex: 1 }} />}
               </button>
             </form>

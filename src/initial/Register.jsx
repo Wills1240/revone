@@ -13,7 +13,7 @@ import { ArrowRight, ArrowLeft } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { tr } from "@/i18n";
 
-// ─── Étapes ──────────────────────────────────────────────────────────────────
+// ---Étapes ---
 const STEPS = ["COMPTE", "SÉCURITÉ", "PROFIL", "CONTEXTE", "CONFIRMATION"];
 // Avec Google, l'identité est déjà vérifiée : ni mot de passe ni code de confirmation
 const GOOGLE_STEPS = STEPS.filter((s) => s !== "SÉCURITÉ");
@@ -27,7 +27,7 @@ function pwStrength(pw) {
   return s;
 }
 
-// ─── Page principale ──────────────────────────────────────────────────────────
+// ---Page principale ---
 export default function Register() {
   const [step, setStep] = useState(1);
   const [registering, setRegistering] = useState(false);
@@ -41,15 +41,15 @@ export default function Register() {
   const total = steps.length;
   const current = steps[step - 1];
 
-  // ─── Phase OTP (après création du compte) ───────────────────────────────────
-  const [showOtp, setShowOtp] = useState(false);
+  // ---Phase OTP (après création du compte) ---
+    const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [otpError, setOtpError] = useState(null);
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  // ─── Données du formulaire (persistées pendant toute la navigation) ──────────
-  const [data, setData] = useState({
+  // ---Données du formulaire (persistées pendant toute la navigation) ---
+    const [data, setData] = useState({
     first_name: "", last_name: "", email: "", company: "",
     password: "", password_confirm: "",
     role: "", role_other: "",
@@ -81,8 +81,8 @@ export default function Register() {
     return () => { alive = false; };
   }, [fromGoogle]);
 
-  // ─── Validations par étape ────────────────────────────────────────────────
-  const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email);
+  // ---Validations par étape ---
+    const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email);
   const canNext1 = data.first_name.trim() && data.last_name.trim() && emailValid;
 
   const s = pwStrength(data.password);
@@ -97,13 +97,13 @@ export default function Register() {
   const canNext4 = data.use_cases.length > 0 && !!data.main_problem && !!data.sharing_frequency && !!data.acquisition_source;
   const canSubmit = data.accepts_terms && data.accepts_privacy;
 
-  // ─── Navigation ───────────────────────────────────────────────────────────
-  const canGoNext = { COMPTE: canNext1, "SÉCURITÉ": canNext2, PROFIL: canNext3, CONTEXTE: canNext4, CONFIRMATION: canSubmit }[current];
+  // ---Navigation ---
+    const canGoNext = { COMPTE: canNext1, "SÉCURITÉ": canNext2, PROFIL: canNext3, CONTEXTE: canNext4, CONFIRMATION: canSubmit }[current];
   const goNext = () => { if (step < total) setStep(step + 1); };
   const goBack = () => { if (step > 1) setStep(step - 1); };
 
-  // ─── Soumission du formulaire — création du compte ────────────────────────
-  async function handleRegister() {
+  // ---Soumission du formulaire, création du compte ---
+    async function handleRegister() {
     setRegistering(true);
     setRegisterError(null);
     try {
@@ -138,8 +138,8 @@ export default function Register() {
     }
   }
 
-  // ─── Vérification OTP ────────────────────────────────────────────────────
-  async function handleVerify() {
+  // ---Vérification OTP ---
+    async function handleVerify() {
     setVerifying(true);
     setOtpError(null);
     try {
@@ -154,8 +154,8 @@ export default function Register() {
     }
   }
 
-  // ─── Renvoi du code ───────────────────────────────────────────────────────
-  async function handleResend() {
+  // ---Renvoi du code ---
+    async function handleResend() {
     setOtpError(null);
     try {
       await db.auth.resendOtp(data.email.trim().toLowerCase());
@@ -176,9 +176,7 @@ export default function Register() {
     }, 1000);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ÉCRAN OTP
-  // ─────────────────────────────────────────────────────────────────────────
+  // Écran OTP
   if (showOtp) {
     return (
       <div className="relative min-h-screen flex items-center justify-center px-6 py-24" style={{ background: "var(--bg-base)" }}>
@@ -190,7 +188,7 @@ export default function Register() {
             {/* Badge securité */}
             <div className="flex justify-center mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 font-display text-[10px] uppercase tracking-[0.2em]"
-                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-xs)" }}>{tr("◈ VÉRIFICATION D'IDENTITÉ")}</span>
+                style={{ background: "var(--gold-subtle)", color: "var(--gold-dark)", borderRadius: "var(--r-xs)" }}>{tr("VÉRIFICATION D'IDENTITÉ")}</span>
             </div>
 
             <h1 className="text-center font-display text-[22px] mb-1" style={{ color: "var(--text-primary)" }}>{tr("CODE DE CONFIRMATION")}</h1>
@@ -220,7 +218,7 @@ export default function Register() {
 
             {otpError && (
               <div className="mb-4 p-3 font-body text-[12px]" style={{ color: "var(--crimson)", background: "var(--crimson-bg)", borderRadius: "var(--r-md)" }}>
-                ✕ {otpError}
+                {otpError}
               </div>
             )}
 
@@ -229,7 +227,7 @@ export default function Register() {
               disabled={verifying || otpCode.length < 6}
               className="btn-primary w-full inline-flex items-center justify-center gap-2 mb-4"
             >
-              <span>{verifying ? tr("VÉRIFICATION EN COURS…") : tr("CONFIRMER MON INSCRIPTION ◈")}</span>
+              <span>{verifying ? tr("VÉRIFICATION EN COURS...") : tr("CONFIRMER MON INSCRIPTION ")}</span>
             </button>
 
             {/* Renvoi du code */}
@@ -243,7 +241,7 @@ export default function Register() {
 
             {/* Note explicative */}
             <div className="mt-6 p-4" style={{ background: "var(--bg-base)", borderRadius: "var(--r-md)" }}>
-              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>{tr("◈ COMMENT ÇA MARCHE")}</p>
+              <p className="font-display text-[10px] uppercase tracking-[0.15em] mb-2" style={{ color: "var(--text-muted)" }}>{tr("COMMENT ÇA MARCHE")}</p>
               <ol className="space-y-1 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>
                 <li>{tr("1. Ouvrez votre boîte e-mail")}</li>
                 <li>{tr("2. Copiez le code à 6 chiffres reçu de Revone")}</li>
@@ -257,9 +255,7 @@ export default function Register() {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // FORMULAIRE EN ÉTAPES
-  // ─────────────────────────────────────────────────────────────────────────
+  // Formulaire en étapes
   return (
     <div className="min-h-screen grid lg:grid-cols-[44%_56%]">
       {/* GAUCHE */}
@@ -314,7 +310,7 @@ export default function Register() {
       {/* DROITE */}
       <div className="hidden lg:flex relative items-center justify-center" style={{ background: "var(--bg-base)" }}>
         <div className="absolute inset-12"><NetworkTreeSVG /></div>
-        <blockquote className="absolute bottom-12 start-12 end-12 text-center font-body italic" style={{ color: "var(--text-muted)", fontSize: 14 }}>{tr("« Votre projet mérite une protection à la hauteur de son ambition. »")}<div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">{tr("— REVONE◈")}</div>
+        <blockquote className="absolute bottom-12 start-12 end-12 text-center font-body italic" style={{ color: "var(--text-muted)", fontSize: 14 }}>{tr("« Votre projet mérite une protection à la hauteur de son ambition. »")}<div className="mt-2 font-display not-italic text-[10px] uppercase tracking-[0.2em]">{tr(", REVONE")}</div>
         </blockquote>
       </div>
     </div>

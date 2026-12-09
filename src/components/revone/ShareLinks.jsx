@@ -34,7 +34,7 @@ export default function ShareLinks({ linkId, url, code, recipientEmail, fileName
     const lines = [
       tr("REVONE : DOCUMENT PROTÉGÉ"),
       "",
-      `Document : ${fileName}`,
+      tr("Document : {p0}", { p0: fileName }),
       "",
       tr("Vous avez reçu un document sécurisé via REVONE."),
       tr("Chaque consultation est tracée et journalisée."),
