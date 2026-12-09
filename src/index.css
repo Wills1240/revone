@@ -846,7 +846,7 @@ html[lang="ar"] * { text-transform: none !important; }
 html[dir="rtl"] .lucide-arrow-right, html[dir="rtl"] .lucide-arrow-left,
 html[dir="rtl"] .lucide-chevron-right, html[dir="rtl"] .lucide-chevron-left,
 html[dir="rtl"] .lucide-arrow-up-right, html[dir="rtl"] .lucide-corner-down-right { transform: scaleX(-1); }
-.rv-lang--corner { width: 150px; }
-.rv-lang--bar { width: 156px; }
-.rv-lang--nav { width: 140px; }
-@media (max-width: 640px) { .rv-lang--nav { width: 112px; } .rv-lang--corner { width: 128px; } }
+.rv-lang--corner, .rv-lang--bar, .rv-lang--nav { width: 176px; }
+.rv-lang--menu { width: 100%; }
+.rv-lang .truncate { overflow: visible; text-overflow: clip; }
+@media (max-width: 640px) { .rv-lang--nav { width: 124px; } .rv-lang--corner { width: 140px; } .rv-lang .rv-select-trigger, .rv-lang button { padding-inline: 10px; gap: 6px; } }

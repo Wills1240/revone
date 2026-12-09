@@ -11,11 +11,11 @@ import { PublicNav } from "@/components/landing/LandingChrome";
 import { tr } from "@/i18n";
 
 const TICKER_ITEMS = [
-tr("FILE_ID: f7a2-4b8c | EVENT: OPEN | DEVICE: MacBook Pro | IP: 92.168.45.12 | LOCATION: Abidjan, CI | STATUS: AUTHORIZED"),
-tr("FILE_ID: a1b3-9c2d | EVENT: COPY_RESTRICTED | DEVICE: Android Phone | IP: 197.210.54.32 | LOCATION: Lagos, NG | STATUS: JOURNALISÉ"),
-tr("FILE_ID: e5d7-2f1a | EVENT: PRINT_ATTEMPT | STATUS: JOURNALISÉ | 14:15:02 UTC"),
-tr("FILE_ID: 3c8b-7e2f | EVENT: CAPTURE_ATTEMPT | LOCATION: Dakar, SN | STATUS: JOURNALISÉ"),
-tr("FILE_ID: b9d4-1a5c | EVENT: DOWNLOAD_REQUEST | DEVICE: iPhone 14 | STATUS: PENDING")];
+tr("ID FICHIER : f7a2-4b8c | ÉVÉNEMENT : OUVERTURE | APPAREIL : MacBook Pro | IP : 92.168.45.12 | LIEU : Abidjan, CI | STATUT : AUTORISÉ"),
+tr("ID FICHIER : a1b3-9c2d | ÉVÉNEMENT : COPIE BLOQUÉE | APPAREIL : Téléphone Android | IP : 197.210.54.32 | LIEU : Lagos, NG | STATUT : JOURNALISÉ"),
+tr("ID FICHIER : e5d7-2f1a | ÉVÉNEMENT : TENTATIVE D'IMPRESSION | STATUT : JOURNALISÉ | 14:15:02 UTC"),
+tr("ID FICHIER : 3c8b-7e2f | ÉVÉNEMENT : TENTATIVE DE CAPTURE | LIEU : Dakar, SN | STATUT : JOURNALISÉ"),
+tr("ID FICHIER : b9d4-1a5c | ÉVÉNEMENT : DEMANDE DE TÉLÉCHARGEMENT | APPAREIL : iPhone 14 | STATUT : EN ATTENTE")];
 
 const PROTECTIONS = [
 { n: "01", t: tr("Carte de Voyage"), d: tr("Visualisez chaque ouverture, chaque appareil, chaque ville. Graphe interactif en temps réel."), span: "2x1" },
@@ -114,8 +114,8 @@ function RealitySection() {
           <p className="mt-4 md:mt-6 font-body text-[14px] md:text-base" style={{ color: "var(--text-secondary)", maxWidth: 480 }}>{tr("Vos NDA, business plans, prototypes, contrats. Une fois envoyés, leur trajet vous échappe. Aucune preuve, aucun retour. Revone change cela.")}</p>
         </div>
         <div className="grid gap-4">
-          <IncidentCard n="001" type={tr("Fuite via WhatsApp")} file="Business Plan v2.pdf" dest={tr("Inconnu")} country={tr("Inconnu")} proof={tr("AUCUNE")} mode="without" />
-          <IncidentCard n="002" type={tr("Consultation tracée")} file={tr("NDA Confidentiel.docx")} dest={tr("Identifié")} country="Abidjan, CI" proof={tr("GÉNÉRÉES")} mode="with" />
+          <IncidentCard n="001" type={tr("Fuite via WhatsApp")} file={tr("Business Plan v2.pdf")} dest={tr("Inconnu")} country={tr("Inconnu")} proof={tr("AUCUNE")} mode="without" />
+          <IncidentCard n="002" type={tr("Consultation tracée")} file={tr("NDA Confidentiel.docx")} dest={tr("Identifié")} country={tr("Abidjan, CI")} proof={tr("GÉNÉRÉES")} mode="with" />
         </div>
       </div>
     </section>);

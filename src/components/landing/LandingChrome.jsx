@@ -47,7 +47,7 @@ export function PublicNav({ links = NAV_LINKS }) {
             <span className="sm:hidden">{tr("S'inscrire")}</span><span className="hidden sm:inline">{tr("Créer un compte")}</span>
             <Plus size={15} aria-hidden />
           </Link>
-          <LanguageSwitcher className="rv-lang--nav" id="language-nav" />
+          <LanguageSwitcher className="rv-lang--nav hidden sm:block" id="language-nav" />
           <button
             type="button"
             className="lg:hidden rv-iconbtn"
@@ -87,6 +87,7 @@ export function PublicNav({ links = NAV_LINKS }) {
               ))}
             </ul>
             <Link to="/login" className="site-btn site-btn--quiet mt-5 w-full">{tr("Se connecter")}{" "}<Lock size={15} aria-hidden /></Link>
+            <LanguageSwitcher className="rv-lang--menu sm:hidden mt-3" id="language-menu" />
           </motion.div>
         )}
       </AnimatePresence>
