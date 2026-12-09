@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, ClipboardPaste, Copy, Eye, FolderInput, FolderOpen, FolderPlus, HardDrive, LayoutGrid, List, Loader2,
-  MoreHorizontal, PanelLeft, Pencil, Scissors, Search, Shield, SlidersHorizontal, Trash2, Upload, UserPlus, Users, X,
+  Maximize2, MoreHorizontal, PanelLeft, Pencil, Scissors, Search, Shield, SlidersHorizontal, Trash2, Upload, UserPlus, Users, X,
 } from "lucide-react";
 import { db } from "@/api/client";
 import { confirmAction } from "@/lib/confirmDialog";
@@ -62,6 +62,10 @@ export default function FileExplorer({
   const [dirn, setDirn] = useState(1);
   const [width, setWidth] = useState(900);
   const paneRef = useRef(null);
+  const wrapRef = useRef(null);
+  // Agrandissement : idle (en place), opening / full (plein écran), closing (retour en place)
+  const [zoom, setZoom] = useState({ phase: "idle", from: null, h: 0 });
+  const fullMode = zoom.phase !== "idle";
   const bodyRef = useRef(null);
   const overRef = useRef(null);
   const expandTimer = useRef(null);
@@ -87,8 +91,11 @@ export default function FileExplorer({
   const entries = useMemo(() => {
     let fl; let fi;
     if (searching) {
-      fl = folders.filter((f) => f.name.toLowerCase().includes(search.trim().toLowerCase()));
-      fi = [...files, ...sharedRows].filter((r) => matchesFileSearch(r, search));
+      // Portée : le dossier ouvert et tous ses sous-dossiers, jamais les dossiers parents ni voisins (à la racine : tout)
+      const scope = folderId ? descendantIds(index, folderId) : null;
+      if (folderId) scope.add(folderId);
+      fl = folders.filter((f) => f.id !== folderId && (!scope || scope.has(f.id)) && f.name.toLowerCase().includes(search.trim().toLowerCase()));
+      fi = [...files.filter((f) => !scope || scope.has(f.folder_id)), ...(folderId ? [] : sharedRows)].filter((r) => matchesFileSearch(r, search));
     } else {
       fl = index.children.get(folderId ?? null) || [];
       fi = [...files.filter((f) => (f.folder_id || null) === (folderId ?? null)), ...(folderId ? [] : sharedRows)];
@@ -463,6 +470,40 @@ export default function FileExplorer({
     ] });
   };
 
+  // ---------- Agrandissement ----------
+  // La section quitte le flux (position fixe) à l'endroit exact où elle se trouvait, puis glisse et s'élargit jusqu'au
+  // bord de l'écran ; au retour elle rejoint l'emplacement réservé, qui n'a pas bougé.
+  function expand() {
+    if (fullMode) return;
+    const r = wrapRef.current.getBoundingClientRect();
+    setZoom({ phase: "opening", from: { top: r.top, left: r.left, width: r.width, height: r.height }, h: r.height });
+    requestAnimationFrame(() => requestAnimationFrame(() => setZoom((z) => (z.phase === "opening" ? { ...z, phase: "full" } : z))));
+  }
+  function collapse() {
+    if (zoom.phase !== "full" && zoom.phase !== "opening") return;
+    const r = wrapRef.current.getBoundingClientRect();
+    setZoom((z) => ({ ...z, phase: "closing", from: { top: r.top, left: r.left, width: r.width, height: r.height } }));
+  }
+  useLayoutEffect(() => {
+    if (!fullMode) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [fullMode]);
+  useEffect(() => {
+    if (zoom.phase !== "full") return undefined;
+    const onKey = (e) => { if (e.key === "Escape" && !menu && !picker.open && !details.open && !renaming) collapse(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom.phase, menu, picker.open, details.open, renaming]);
+  const SLIDE = "560ms cubic-bezier(0.32, 0.72, 0, 1)";
+  const sectionStyle = !fullMode ? undefined : {
+    position: "fixed", zIndex: 9500, margin: 0, display: "flex", flexDirection: "column",
+    ...(zoom.phase === "full" ? { top: 16, left: 16, width: "calc(100vw - 32px)", height: "calc(100dvh - 32px)", borderRadius: 22 } : { ...zoom.from, borderRadius: 20 }),
+    transition: `top ${SLIDE}, left ${SLIDE}, width ${SLIDE}, height ${SLIDE}, border-radius ${SLIDE}, box-shadow ${SLIDE}`,
+    boxShadow: zoom.phase === "full" ? "0 40px 120px rgba(0,0,0,0.35)" : undefined,
+  };
+
   // ---------- Rendu ----------
   const wide = width >= 760;
   const flags = { date: wide, size: width >= 560, risk: width >= 980 };
@@ -475,7 +516,10 @@ export default function FileExplorer({
   const hidden = path.length > 3 ? path.slice(1, -2) : [];
 
   return (
-    <section className="rv-card overflow-hidden" aria-label={tr("Explorateur de fichiers")}>
+    <div ref={wrapRef} style={fullMode ? { height: zoom.h } : undefined}>
+      {fullMode && <div aria-hidden onClick={collapse} style={{ position: "fixed", inset: 0, zIndex: 9400, background: "var(--backdrop)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", opacity: zoom.phase === "full" ? 1 : 0, transition: `opacity ${SLIDE}` }} />}
+    <section className="rv-card overflow-hidden" aria-label={tr("Explorateur de fichiers")} style={sectionStyle}
+      onTransitionEnd={(e) => { if (e.target === e.currentTarget && zoom.phase === "closing" && e.propertyName === "width") setZoom({ phase: "idle", from: null, h: 0 }); }}>
       {/* Barre de navigation */}
       <div className="flex items-center gap-2 px-3 py-2.5 flex-wrap" style={{ borderBottom: "1px solid var(--separator)" }}>
         <button type="button" className="rv-iconbtn md:hidden" aria-label={tr("Afficher les dossiers")} aria-expanded={treeOpen} onClick={() => setTreeOpen((v) => !v)}><PanelLeft size={16} aria-hidden /></button>
@@ -502,6 +546,11 @@ export default function FileExplorer({
             className="rv-input" style={{ paddingInlineStart: 34, paddingInlineEnd: search ? 34 : 12, paddingBlock: 8, fontSize: 13 }} />
           {search && <button type="button" onClick={() => onSearch("")} aria-label={tr("Effacer la recherche")} className="absolute end-1.5 top-1/2 -translate-y-1/2 rv-iconbtn" style={{ width: 26, height: 26 }}><X size={13} aria-hidden /></button>}
         </div>
+        <button type="button" className="rv-iconbtn relative" style={{ width: 36, height: 36 }} onClick={fullMode ? collapse : expand}
+          aria-label={fullMode ? tr("Fermer le plein écran") : tr("Agrandir l'explorateur")} title={fullMode ? tr("Fermer le plein écran") : tr("Agrandir l'explorateur")}>
+          <Maximize2 size={16} aria-hidden style={{ position: "absolute", opacity: fullMode ? 0 : 1, transform: fullMode ? "scale(0.5) rotate(-90deg)" : "none", transition: `all ${SLIDE}` }} />
+          <X size={18} aria-hidden style={{ position: "absolute", opacity: fullMode ? 1 : 0, transform: fullMode ? "none" : "scale(0.5) rotate(90deg)", transition: `all ${SLIDE}` }} />
+        </button>
       </div>
 
       {/* Barre d'actions */}
@@ -529,9 +578,9 @@ export default function FileExplorer({
         </div>
       </div>
 
-      <div className="flex" ref={bodyRef} style={{ minHeight: 420 }}>
+      <div className="flex" ref={bodyRef} style={fullMode ? { flex: 1, minHeight: 0 } : { minHeight: 420 }}>
         {/* Arborescence */}
-        <aside className={`${treeOpen ? "block" : "hidden"} md:block flex-shrink-0 w-full md:w-[236px]`} style={{ background: "var(--bg-surface)", maxHeight: 640, overflowY: "auto" }}>
+        <aside className={`${treeOpen ? "block" : "hidden"} md:block flex-shrink-0 w-full md:w-[236px]`} style={{ background: "var(--bg-surface)", maxHeight: fullMode ? "none" : 640, overflowY: "auto" }}>
           <FolderTree index={index} counts={counts} currentId={folderId ?? null} expanded={expanded} pathIds={pathIds} dnd={dnd} onContext={treeMenu}
             onToggle={(id) => setExpanded((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
             onNavigate={(id) => { go(id); setTreeOpen(false); }} />
@@ -541,7 +590,7 @@ export default function FileExplorer({
         <div ref={paneRef} tabIndex={0} role="listbox" aria-multiselectable="true" aria-label={tr("Contenu du dossier")} onKeyDown={onKeyDown} onPointerDown={paneDown}
           onContextMenu={(e) => { if (e.target.closest("[data-key]")) return; e.preventDefault(); setSelected(new Set()); setMenu({ at: { x: e.clientX, y: e.clientY }, items: backgroundMenu() }); }}
           {...dropHandlers(folderId ?? null, { pane: true })}
-          className={`relative flex-1 min-w-0 p-3 ${treeOpen ? "hidden md:block" : ""}`} style={{ outline: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+          className={`relative flex-1 min-w-0 p-3 ${treeOpen ? "hidden md:block" : ""}`} style={{ outline: "none", userSelect: "none", WebkitUserSelect: "none", ...(fullMode ? { overflowY: "auto" } : {}) }}>
           {view === "list" && !empty && (
             <div className="grid items-center gap-3 px-3 pb-1.5 label-tech" style={{ gridTemplateColumns: cols, fontSize: 9.5 }} aria-hidden>
               {[["name", tr("Nom")], flags.date && ["date", tr("Date d'ajout")], flags.size && ["size", tr("Taille")]].filter(Boolean).map(([id, label]) => (
@@ -626,7 +675,7 @@ export default function FileExplorer({
         <span className="hidden sm:inline">{tr("Contenu chiffré, protection conservée")}</span>
       </div>
 
-      {marquee && <div aria-hidden style={{ position: "fixed", left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height, background: "var(--gold-subtle)", boxShadow: "inset 0 0 0 1px var(--gold)", borderRadius: 4, zIndex: 9000, pointerEvents: "none" }} />}
+      {marquee && <div aria-hidden style={{ position: "fixed", left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height, background: "var(--gold-subtle)", boxShadow: "inset 0 0 0 1px var(--gold)", borderRadius: 4, zIndex: 9600, pointerEvents: "none" }} />}
       <AnimatePresence>{menu && <ContextMenu key="menu" at={menu.at} items={menu.items} label={menu.label} onClose={closeMenu} />}</AnimatePresence>
 
       <FolderPicker open={picker.open} mode={picker.mode} index={index} blocked={pickerBlocked} initialId={folderId ?? null} count={total(picker.items)}
@@ -638,6 +687,7 @@ export default function FileExplorer({
         {details.file && <div className="[&>div]:!px-0 md:[&>div]:!ps-0"><FileDetails row={details.file} /></div>}
       </Modal>
     </section>
+    </div>
   );
 }
 
