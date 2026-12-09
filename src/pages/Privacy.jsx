@@ -148,7 +148,7 @@ export default function Privacy() {
                   [tr("Hébergeur"), tr("Hébergement de la plateforme, des fichiers chiffrés et des sauvegardes"), tr("À préciser")],
                   [tr("Fournisseur d'e-mails"), tr("Envoi des codes de vérification, des alertes et des liens de réinitialisation"), tr("À préciser")],
                   ["ipapi.co", tr("Localisation approximative à partir de l'adresse IP"), tr("Appelé depuis le navigateur du lecteur, après son consentement")],
-                  ["BigDataCloud", tr("Géocodage inverse : conversion de coordonnées en ville et pays"), tr("Appelé depuis le navigateur du lecteur, après son consentement et son autorisation de localisation")],
+                  ["OpenStreetMap (Nominatim)", tr("Géocodage inverse : conversion des coordonnées en pays, ville, commune, quartier et rue"), tr("Appelé depuis nos serveurs, uniquement après le consentement et l'autorisation de localisation du lecteur ; seules les coordonnées sont transmises")],
                   ["Google (connexion)", tr("Vérification de votre identité lorsque vous choisissez « Continuer avec Google »"), tr("Uniquement à votre demande ; vous êtes redirigé vers Google")],
                   ["Google Fonts", tr("Fourniture des polices d'affichage"), tr("Le navigateur contacte les serveurs de Google, qui reçoivent l'adresse IP ; aucun cookie")],
                 ]}

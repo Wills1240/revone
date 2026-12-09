@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { LOCALE } from "@/i18n";
 import { MapPin, Clock, Monitor, Smartphone, Tablet, Shield, Activity, Globe, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { frenchCountry } from "@/lib/geoUtils";
+import { placeLabel } from "@/components/dashboard/eventMeta";
 import { tr } from "@/i18n";
 
 const ACTIVE_MS = 5 * 60 * 1000;
@@ -35,6 +36,8 @@ export default function TraceDiagram({ events, links, ownerName, fileName }) {
       return {
         ...r,
         city: latest.city,
+        commune: latest.commune,
+        neighborhood: latest.neighborhood,
         country: latest.country,
         lat: latest.lat,
         lng: latest.lng,
@@ -172,7 +175,7 @@ function ReaderNode({ reader }) {
       {/* Lieu de la dernière lecture */}
       <div className="flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.06em] mb-1.5" style={{ color: "var(--text-primary)" }}>
         <MapPin size={12} aria-hidden style={{ color: "var(--gold-dark)", flexShrink: 0 }} />
-        <span className="truncate">{reader.city || tr("Ville inconnue")}, {frenchCountry(reader.country)}</span>
+        <span className="truncate">{placeLabel(reader) || `${reader.city || tr("Ville inconnue")}, ${frenchCountry(reader.country)}`}</span>
       </div>
 
       {/* Coordonnées (si disponibles) */}

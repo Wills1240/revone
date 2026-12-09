@@ -96,7 +96,9 @@ export const config = {
   // E-mails d'activité (résumé hebdomadaire le lundi à l'heure indiquée, UTC)
   digestHourUtc: int(env.DIGEST_HOUR_UTC, 7, { min: 0, max: 23 }),
   logLevel: (env.LOG_LEVEL || (isProd ? 'info' : 'debug')).toLowerCase(),
-  geoConsentVersion: '2026-12',
+  geoConsentVersion: '2026-12-1',
+  // Géocodage inverse du lieu (pays, ville, commune, quartier, rue) : vide pour le désactiver
+  geocoder: { url: env.GEOCODER_URL === undefined ? 'https://nominatim.openstreetmap.org' : String(env.GEOCODER_URL).trim(), userAgent: 'REVONE-Geocoder/1.1' },
 };
 
 export const SECRET_MIN_LENGTH = 32;

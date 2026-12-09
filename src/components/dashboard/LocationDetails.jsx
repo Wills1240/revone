@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { MapPin, Search, ChevronLeft, ChevronRight, ArrowRight, User, FileText, Monitor, Navigation } from "lucide-react";
 import Modal from "@/components/revone/Modal";
 import { relativeTime, formatDateTime } from "@/lib/format";
-import { eventMeta, readerOf, TONES, formatInt, plural } from "./eventMeta";
+import { eventMeta, readerOf, TONES, formatInt, plural, placeLevels } from "./eventMeta";
 import { normalize } from "./useEventLinks";
 import { tr } from "@/i18n";
 
@@ -73,6 +73,26 @@ function Itinerary({ point }) {
   );
 }
 
+// Lieu exact, niveau par niveau (pays, région, ville, commune, quartier, rue), tel que déterminé par le serveur
+function PlaceDetail({ point }) {
+  const levels = placeLevels(point);
+  if (!levels.length) return null;
+  return (
+    <section className="rv-inset p-4" aria-labelledby="rv-place-title">
+      <h3 id="rv-place-title" className="label-tech" style={{ color: "var(--text-primary)" }}>{tr("LIEU EXACT")}</h3>
+      <dl className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+        {levels.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="label-tech">{label}</dt>
+            <dd className="mt-1 font-body text-[14px] break-words" style={{ color: "var(--text-primary)" }}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {point?.address && <p className="mt-3 font-body text-[12px]" style={{ color: "var(--text-secondary)" }}>{point.address}</p>}
+    </section>
+  );
+}
+
 function Stat({ label, value, tone }) {
   return (
     <div className="rv-inset px-4 py-3 min-w-0">
@@ -130,6 +150,8 @@ function Body({ loc, now, linksById }) {
           <dd className="mt-1" style={{ color: "var(--text-primary)" }}>{readers ? plural(readers, "personne", "personnes") : tr("Aucun pour l'instant")}</dd>
         </div>
       </dl>
+
+      <PlaceDetail point={routePoint(events)} />
 
       <Itinerary point={routePoint(events)} />
 

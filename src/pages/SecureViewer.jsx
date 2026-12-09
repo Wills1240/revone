@@ -169,11 +169,11 @@ export default function SecureViewer() {
     setStage("entering");
     const consent = consentOverride || storedConsent(link?.id, consentVersion) || {};
     const version = consent.version || consentVersion;
-    // La localisation ne retarde jamais l'ouverture : on ne l'attend que si elle est déjà connue (sauf verrouillage
-    // géographique, qui en a besoin pour décider). Une position qui arrive après est ajoutée au journal juste après.
+    // La localisation ne bloque jamais l'ouverture : on lui laisse le temps de l'écran d'entrée (sauf verrouillage géographique,
+    // qui en a besoin pour décider). Une position qui arrive après est ajoutée au journal juste après.
     const geoPromise = getGeoHint(consent.gps !== false);
     const needsGeo = !!link?.config?.geo_lock;
-    const early = await Promise.race([geoPromise, new Promise((r) => setTimeout(r, needsGeo ? 6000 : 0, null))]);
+    const early = await Promise.race([geoPromise, new Promise((r) => setTimeout(r, needsGeo ? 6000 : consent.gps === false ? 900 : 2200, null))]);
     const geo = early || {};
     const res = await db.viewer.unlock(token, {
       email: email.trim().toLowerCase(), first_name: readerFirstName, last_name: readerLastName, code: code.trim(), geo,

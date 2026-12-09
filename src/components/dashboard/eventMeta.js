@@ -56,11 +56,28 @@ export function countryName(e) {
   return "";
 }
 
+// Niveaux du lieu, du plus fin au plus large : quartier, commune, ville, pays. Un nom identique n'est affiché qu'une fois
+// (cités-États comme Singapour ou Monaco, commune qui porte le nom de la ville).
+export function placeParts(e) {
+  const seen = new Set();
+  return [e?.neighborhood, e?.commune, e?.city, countryName(e)].filter((p) => {
+    const k = String(p || "").trim().toLowerCase();
+    if (!k || seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+}
+
 export function placeLabel(e) {
-  const city = e?.city || "";
+  return placeParts(e).join(", ");
+}
+
+// Détail structuré du lieu pour les fenêtres de précision (niveau, valeur)
+export function placeLevels(e) {
   const country = countryName(e);
-  // Cités-États (Singapour, Monaco) : le nom n'est affiché qu'une fois
-  return (city && country && city.toLowerCase() === country.toLowerCase() ? [city] : [city, country]).filter(Boolean).join(", ");
+  return [
+    [tr("Pays"), country], [tr("Région"), e?.region || ""], [tr("Ville"), e?.city || ""], [tr("Commune"), e?.commune || ""],
+    [tr("Quartier"), e?.neighborhood || ""], [tr("Rue"), e?.street || ""], [tr("Code postal"), e?.postcode || ""],
+  ].filter(([, v]) => v);
 }
 
 // Lecteur : destinataire déclaré sur le lien protégé

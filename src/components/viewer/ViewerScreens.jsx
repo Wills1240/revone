@@ -55,7 +55,7 @@ export function ConsentCard({ fileName, onAccept, onRefuse, owner = false }) {
         : <>« <strong style={{ color: "var(--text-primary)" }}>{fileName}</strong>{" "}{tr("» est protégé par REVONE. Son ouverture est journalisée et communiquée à l'expéditeur.")}</>}>
       <ul className="space-y-2.5 mb-5 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>
         <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{tr("Date et heure, appareil et navigateur, adresse IP et localisation.")}</li>
-        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{tr("Localisation précise uniquement si vous l'autorisez ; sinon, approximative (adresse IP), via ipapi.co et BigDataCloud.")}</li>
+        <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{tr("Localisation précise uniquement si vous l'autorisez : le quartier, la commune et la ville sont déduits de votre position via OpenStreetMap ; sinon, approximative (adresse IP), via ipapi.co.")}</li>
         <li className="flex gap-2.5"><span aria-hidden className="mt-[7px] w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: "var(--gold)" }} />{owner
           ? tr("Les tentatives de capture et de copie sont bloquées et journalisées ; le téléchargement et l'impression vous restent permis et sont tracés.")
           : tr("Toute action non autorisée (téléchargement, impression, copie, capture) est bloquée et signalée à l'expéditeur avec votre localisation.")}</li>

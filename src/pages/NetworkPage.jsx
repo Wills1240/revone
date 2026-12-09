@@ -7,6 +7,7 @@ import { db } from "@/api/client";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
 import { useLiveRefresh } from "@/lib/realtime";
 import { frenchCountry } from "@/lib/geoUtils";
+import { placeLabel } from "@/components/dashboard/eventMeta";
 import { formatDateTime } from "@/lib/format";
 import { TabBar, SlideSwitch } from "@/components/revone/SlideTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/revone/PageState";
@@ -348,7 +349,7 @@ function Journal({ events }) {
                     </div>
                     <div className="flex items-center gap-3 flex-wrap font-body text-[12px]" style={{ color: "var(--text-muted)" }}>
                       {(e.city || e.country) && (
-                        <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden /> {[e.city, e.country && frenchCountry(e.country)].filter(Boolean).join(", ")}</span>
+                        <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden /> {placeLabel(e) || [e.city, e.country && frenchCountry(e.country)].filter(Boolean).join(", ")}</span>
                       )}
                       {e.ip_address && <span className="font-mono">{tr("IP :")}{" "}{e.ip_address}</span>}
                     </div>

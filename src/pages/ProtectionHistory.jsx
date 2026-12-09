@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/api/client";
+import { placeLabel } from "@/components/dashboard/eventMeta";
 import { useCollaboratorFiles } from "@/hooks/useCollaboratorFiles";
 import { useLiveRefresh } from "@/lib/realtime";
 import { confirmAction } from "@/lib/confirmDialog";
@@ -346,7 +347,7 @@ export default function ProtectionHistory() {
                                     <div className="flex items-center gap-2 flex-wrap">
                                       {(v.city || v.country) && (
                                         <span className={chip} style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>
-                                          <MapPin size={11} aria-hidden /> {[v.city, v.country].filter(Boolean).join(", ")}
+                                          <MapPin size={11} aria-hidden /> {placeLabel(v) || [v.city, v.country].filter(Boolean).join(", ")}
                                         </span>
                                       )}
                                       {v.ip_address && <span className="font-mono text-[11px] px-2 py-1" style={{ background: "var(--bg-elevated)", borderRadius: "var(--r-xs)", color: "var(--text-secondary)" }}>{tr("IP :")}{" "}{v.ip_address}</span>}

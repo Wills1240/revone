@@ -11,12 +11,15 @@ import { alertMeta } from './alertCategory.js';
 import { notifyIncident } from './mail/notify.js';
 import { config } from './config.js';
 
-export const HASH_VERSION = 2;
+export const HASH_VERSION = 3;
 export const HASHED_FIELDS = /** @type {const} */ ([
   'link_id', 'file_id', 'event_type', 'chain_seq', 'prev_hash', 'server_timestamp', 'action_blocked',
   'ip_address', 'country', 'country_code', 'city', 'region', 'lat', 'lng', 'geo_source', 'geo_accuracy_m',
   'device_fp', 'session_token', 'consent_version',
 ]);
+
+/** Version 3 : version 2 + le lieu précis (commune, quartier, rue, code postal, adresse) */
+export const HASHED_FIELDS_V3 = /** @type {const} */ ([...HASHED_FIELDS, 'commune', 'neighborhood', 'street', 'postcode', 'address']);
 
 /** Formule historique (version 1) @param {string} prev @param {number} seq @param {string} type @param {string} linkId @param {string} ts */
 export function eventHashV1(prev, seq, type, linkId, ts) { return sha256([prev, seq, type, linkId, ts].join('|')); }
@@ -30,7 +33,16 @@ export function eventHashV2(ev) {
 }
 
 /** @param {Record<string, any>} ev */
+export function eventHashV3(ev) {
+  /** @type {Record<string, unknown>} */
+  const picked = {};
+  for (const f of HASHED_FIELDS_V3) picked[f] = ev[f] === undefined ? null : ev[f];
+  return sha256(`revone-event-v3|${canonicalJson(picked)}`);
+}
+
+/** @param {Record<string, any>} ev */
 export function computeEventHash(ev) {
+  if ((ev.hash_v || 1) >= 3) return eventHashV3(ev);
   return (ev.hash_v || 1) >= 2 ? eventHashV2(ev) : eventHashV1(ev.prev_hash, ev.chain_seq, ev.event_type, ev.link_id, ev.server_timestamp);
 }
 
@@ -90,9 +102,11 @@ export function resolveGeo(req, hint = {}) {
 }
 /** @param {Record<string, any>} g */
 export const geoLabel = (g) => {
-  const place = [g.city, g.country].filter(Boolean).join(', ');
+  const parts = [g.neighborhood, g.commune, g.city, g.country].filter(Boolean);
+  const place = parts.filter((p, i) => parts.findIndex((q) => String(q).toLowerCase() === String(p).toLowerCase()) === i).join(', ');
   if (!place) return '';
-  return g.geo_source === 'gps' ? `${place} (position GPS)` : `${place} (approximatif, via IP)`;
+  const acc = typeof g.accuracy_m === 'number' && g.accuracy_m > 0 ? `, précision ${g.accuracy_m < 1000 ? Math.round(g.accuracy_m) + ' m' : (g.accuracy_m / 1000).toFixed(1) + ' km'}` : '';
+  return g.geo_source === 'gps' ? `${place} (position GPS${acc})` : `${place} (approximatif, via IP)`;
 };
 
 // Évite d'inonder le tableau de bord : une même alerte (clé identique) n'est créée qu'une fois par fenêtre.
@@ -124,17 +138,18 @@ export function recordEvent({ link, event_type, blocked = false, geo = {}, devic
       link_id: link.id, file_id: link.file_id ?? null, owner_id: owner, authorized_viewer_ids: link.authorized_viewer_ids || [],
       event_type, session_token: session_id, device_fp: device_fp ?? null, ip_address: geo.ip_address || null,
       country: geo.country || null, city: geo.city || null, region: geo.region || null, country_code: geo.country_code || null,
+      commune: geo.commune || null, neighborhood: geo.neighborhood || null, street: geo.street || null, postcode: geo.postcode || null, address: geo.address || null,
       lat: geo.lat ?? null, lng: geo.lng ?? null, geo_source: geo.geo_source || 'none', geo_accuracy_m: geo.accuracy_m ?? null,
       consent_version, action_blocked: !!blocked, prev_hash: prev, chain_seq: seq, server_timestamp: new Date().toISOString(), hash_v: HASH_VERSION,
     };
-    ev.event_hash = eventHashV2(ev);
+    ev.event_hash = eventHashV3(ev);
     const saved = insertEntity('TrackingEvent', ev, null);
     if (alert && (link?.kind !== 'owner' || ownerToo)) {
       insertEntity('Alert', {
         link_id: link.id, file_id: link.file_id, owner_id: owner, authorized_viewer_ids: link.authorized_viewer_ids || [],
         type: alert.type || event_type, severity: alert.severity || 'info', ...alertMeta(alert.type || event_type, alert.severity || 'info'),
         target_url: alert.target_url || null, title: alert.title || 'Événement de traçabilité', message: alert.message || '', is_read: false,
-        ip_address: geo.ip_address || null, country: geo.country || null, city: geo.city || null, geo_source: geo.geo_source || 'none',
+        ip_address: geo.ip_address || null, country: geo.country || null, city: geo.city || null, commune: geo.commune || null, neighborhood: geo.neighborhood || null, geo_source: geo.geo_source || 'none',
         event_id: saved?.id || null,
       }, null);
     }

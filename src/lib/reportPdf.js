@@ -147,7 +147,8 @@ export async function buildTraceReport({ file, links, events, verifications, aut
       if (y < 90) { newPage(); drawHead(); }
       if (i % 2 === 0) page.drawRectangle({ x: M, y: y - 4, width: A4[0] - 2 * M, height: 14, color: PANEL });
       const who = [e.ip_address].filter(Boolean).join(" ");
-      const place = [e.city, e.country].filter(Boolean).join(", ") + (e.geo_source === "gps" ? " (GPS)" : e.geo_source === "ip" ? " (IP)" : "");
+      const parts = [e.neighborhood, e.commune, e.city, e.country].filter(Boolean);
+      const place = parts.filter((p, k) => parts.findIndex((q) => String(q).toLowerCase() === String(p).toLowerCase()) === k).join(", ") + (e.geo_source === "gps" ? (e.geo_accuracy_m ? ` (GPS, ${Math.round(e.geo_accuracy_m)} m)` : " (GPS)") : e.geo_source === "ip" ? " (IP)" : "");
       const color = e.action_blocked ? RED : INK;
       text(String(e.chain_seq ?? i + 1), xs[0] + 4, y, { size: 7.5, color: MUTED });
       text(fmtDate(e.server_timestamp || e.created_date).replace(" UTC", ""), xs[1] + 4, y, { size: 7.5, maxWidth: widths[1] - 6 });

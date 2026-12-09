@@ -12,6 +12,7 @@ import { HttpError, badRequest, notFound, parseCookies, serializeCookie, appendC
 import { signToken, verifyToken, safeEqual, sha256, newId } from '../security.js';
 import { rateLimit, limited } from '../limits.js';
 import { recordEvent, resolveGeo, createAlert, shouldAlert, geoLabel } from '../events.js';
+import { enrichGeo } from '../geocode.js';
 import { codeHash } from './links.js';
 import { streamUpload } from './files.js';
 import { config } from '../config.js';
@@ -63,6 +64,12 @@ function assertOwnerAccess(ctx, link) {
   if (!ctx.user || ctx.user.id !== link.config?.owner_user_id) {
     throw new HttpError(403, 'Cet accès est personnel : il est réservé au propriétaire du document, connecté à son compte REVONE.', 'owner_only');
   }
+}
+
+// Lieu précis arrivé après l'enregistrement (géocodage plus lent que l'ouverture) : ajouté au journal, sans alerte
+function lateFix(link, s, fix) {
+  if (!fix?.late) return;
+  fix.late.then((g) => { if (g) recordEvent({ link, event_type: 'location_update', geo: g, session_id: s.id, consent_version: s.consent_version, alert: null, notice: null }); }).catch(() => {});
 }
 
 // Accès refusé hors du formulaire (lien fermé, session détournée) : journalisé et signalé, une fois par minute et par origine
@@ -244,7 +251,7 @@ export function registerPublicRoutes(r) {
   });
 
   // Déverrouillage : consentement, e-mail et code vérifiés, compteur de vues, journal, géoverrouillage, session de lecture
-  r.post('/api/public/links/:token/unlock', (ctx) => {
+  r.post('/api/public/links/:token/unlock', async (ctx) => {
     limited(`unl:${ctx.ip}`, 40, 15 * 60_000);
     let link = loadLink(ctx, { forView: true });
     assertOwnerAccess(ctx, link);
@@ -256,7 +263,8 @@ export function registerPublicRoutes(r) {
     if (b.consent_version !== config.geoConsentVersion) {
       throw new HttpError(428, 'Votre accord sur la journalisation de la consultation est requis pour ouvrir ce document.', 'consent_required', { consent_version: config.geoConsentVersion });
     }
-    const geo = resolveGeo(ctx.req, b.geo);
+    const placed = await enrichGeo(resolveGeo(ctx.req, b.geo), 1500);
+    const geo = placed.geo;
     const device_fp = safeDevice(b.device_fp);
     const deny = () => new HttpError(401, DENIED_MESSAGE, 'access_denied');
 
@@ -309,6 +317,7 @@ export function registerPublicRoutes(r) {
       link, event_type: 'view', geo, device_fp, session_id: session.id, consent_version: b.consent_version,
       alert: { type: 'view', severity: 'info', title: 'Document consulté', message: `${label}${name && email ? ` (${email})` : ''}${dev ? `, ${dev}` : ''}${device_fp?.browser ? `, ${device_fp.browser}` : ''}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}` },
     });
+    lateFix(link, session, placed);
     if (firstView && !isOwnerAccess(link)) notifyFirstView(link, { label: `${label}${name && email ? ` (${email})` : ''}`, geo, device: dev });
     const vt = sessionToken(link, session);
     const ttlSec = Math.floor((session.expires_at - Date.now()) / 1000);
@@ -339,7 +348,7 @@ export function registerPublicRoutes(r) {
   });
 
   // Événements client (tentatives bloquées, actions autorisées) : horodatés et chaînés par le serveur
-  r.post('/api/public/links/:token/event', (ctx) => {
+  r.post('/api/public/links/:token/event', async (ctx) => {
     const link = loadLink(ctx);
     const s = viewerSession(ctx, link);
     if (!rateLimit(`ev:${s.id}`, 120, 60_000).ok) throw new HttpError(429, 'Trop d\'événements.', 'rate_limited');
@@ -347,17 +356,21 @@ export function registerPublicRoutes(r) {
     // Position précisée après l'ouverture (la localisation n'a pas retardé l'accès) : chaînée au journal, sans alerte
     if (ctx.body.event_type === 'location_update') {
       if (!shouldAlert(`ev:${link.id}:${s.id}:location_update`, 30_000)) return { ok: true, deduped: true };
-      recordEvent({ link, event_type: 'location_update', geo: resolveGeo(ctx.req, ctx.body.geo), session_id: s.id, consent_version: s.consent_version, alert: null, notice: null });
+      const fix = await enrichGeo(resolveGeo(ctx.req, ctx.body.geo), 2500);
+      recordEvent({ link, event_type: 'location_update', geo: fix.geo, session_id: s.id, consent_version: s.consent_version, alert: null, notice: null });
+      lateFix(link, s, fix);
       return { ok: true };
     }
     const def = Object.prototype.hasOwnProperty.call(CLIENT_EVENTS, ctx.body.event_type) ? CLIENT_EVENTS[ctx.body.event_type] : null;
     if (!def) throw badRequest('Type d\'événement inconnu.');
     const win = DEDUPE_MS[ctx.body.event_type];
     if (win && !shouldAlert(`ev:${link.id}:${s.id}:${ctx.body.event_type}`, win)) return { ok: true, deduped: true };
-    const geo = resolveGeo(ctx.req, ctx.body.geo);
+    const fix = await enrichGeo(resolveGeo(ctx.req, ctx.body.geo), 1200);
+    const geo = fix.geo;
     const who = `${s.name || 'Lecteur anonyme'}${s.email ? ` (${s.email})` : ''}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}`;
     const blocked = ctx.body.event_type.endsWith('_attempt') || ctx.body.event_type === 'devtools_open';
     recordEvent({ link, event_type: ctx.body.event_type, blocked, geo, session_id: s.id, consent_version: s.consent_version, alert: { type: ctx.body.event_type, severity: def[0], title: def[1], message: who, device: s.device } });
+    lateFix(link, s, fix);
     return { ok: true };
   });
 

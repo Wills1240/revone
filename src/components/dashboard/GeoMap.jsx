@@ -20,7 +20,7 @@ import { tr } from "@/i18n";
 
 const RECENT_MS = 5 * 60_000;
 const MAX_LOCATIONS = 400;
-const locKey = (e) => `${e.lat.toFixed(2)},${e.lng.toFixed(2)}`;
+const locKey = (e) => `${e.lat.toFixed(3)},${e.lng.toFixed(3)}`; // maille d'environ 100 m
 const MAX_SEARCH_DOCS = 60;
 const asList = (r) => (Array.isArray(r) ? r : r?.items || []);
 
@@ -31,7 +31,7 @@ function useDebounced(value, ms) {
   return v;
 }
 
-// Un point par position géolocalisée (les événements au même endroit, à 1 km près, se superposent en un seul repère).
+// Un point par position géolocalisée (les événements au même endroit, à 100 m près, se superposent en un seul repère).
 export function groupLocations(events) {
   const map = new Map();
   for (const e of events || []) {

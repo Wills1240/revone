@@ -16,9 +16,9 @@ const anchorFile = path.join(tmpRoot, 'anchors', 'journal.log');
 const BACKUP_KEY = 'test-backup-key-0123456789-abcdefghijklmnop';
 const BASE = `http://127.0.0.1:${PORT}`;
 const ORIGIN = 'http://localhost:5173';
-const CONSENT = '2026-12';
+const CONSENT = '2026-12-1';
 const ENV = {
-  ...process.env, SMTP_HOST: '', GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', GOOGLE_REDIRECT_URI: '', GOOGLE_TOKEN_URL: `http://127.0.0.1:${PORT + 100}/token`, PORT: String(PORT), DATA_DIR: dataDir, ADMIN_ACCESS_CODE: 'TESTADMIN1', MAX_FILE_SIZE_MB: '5', NODE_ENV: 'development',
+  ...process.env, SMTP_HOST: '', GEOCODER_URL: `http://127.0.0.1:${PORT + 101}`, GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', GOOGLE_REDIRECT_URI: '', GOOGLE_TOKEN_URL: `http://127.0.0.1:${PORT + 100}/token`, PORT: String(PORT), DATA_DIR: dataDir, ADMIN_ACCESS_CODE: 'TESTADMIN1', MAX_FILE_SIZE_MB: '5', NODE_ENV: 'development',
   APP_URL: ORIGIN, BACKUP_DIR: backupDir, BACKUP_KEY, ANCHOR_FILE: anchorFile, REVONE_DISABLE_JOBS: '1', LOG_LEVEL: 'warn', ADMIN_EMAILS: '',
 };
 
@@ -53,7 +53,20 @@ function totp(secret, t = Date.now()) { const b = Buffer.alloc(8); b.writeBigUIn
 // Empreinte v2 du journal recalculée indépendamment (JSON canonique)
 const canon = (v) => (v === null || typeof v !== 'object' ? JSON.stringify(v ?? null) : Array.isArray(v) ? `[${v.map(canon).join(',')}]` : `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`);
 const HASHED = ['link_id', 'file_id', 'event_type', 'chain_seq', 'prev_hash', 'server_timestamp', 'action_blocked', 'ip_address', 'country', 'country_code', 'city', 'region', 'lat', 'lng', 'geo_source', 'geo_accuracy_m', 'device_fp', 'session_token', 'consent_version'];
-const hashV2 = (e) => crypto.createHash('sha256').update(`revone-event-v2|${canon(Object.fromEntries(HASHED.map((f) => [f, e[f] === undefined ? null : e[f]])))}`).digest('hex');
+const HASHED_V3 = [...HASHED, 'commune', 'neighborhood', 'street', 'postcode', 'address'];
+const hashV2 = (e) => crypto.createHash('sha256').update(`revone-event-v3|${canon(Object.fromEntries(HASHED_V3.map((f) => [f, e[f] === undefined ? null : e[f]])))}`).digest('hex');
+
+// Faux Nominatim : renvoie un lieu détaillé selon les coordonnées demandées
+const geocodeCalls = [];
+const fakeNominatim = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x'); const lat = Number(u.searchParams.get('lat')); geocodeCalls.push(req.headers['user-agent']);
+  const korhogo = Math.abs(lat - 9.458) < 0.01;
+  const body = korhogo
+    ? { display_name: 'Rue 12, Soba, Korhogo, Savanes, Côte d\'Ivoire', address: { road: 'Rue 12', suburb: 'Soba', city: 'Korhogo', state: 'Savanes', country: 'Côte d\'Ivoire', country_code: 'ci' } }
+    : { display_name: 'Boulevard Latrille, Riviera Palmeraie, Cocody, Abidjan, Côte d\'Ivoire', address: { house_number: '4', road: 'Boulevard Latrille', neighbourhood: 'Riviera Palmeraie', city_district: 'Cocody', city: 'Abidjan', state: 'Abidjan', postcode: '00225', country: 'Côte d\'Ivoire', country_code: 'ci' } };
+  res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body));
+});
+await new Promise((resolve) => fakeNominatim.listen(PORT + 101, '127.0.0.1', resolve));
 
 startServer();
 try {
@@ -218,12 +231,14 @@ try {
   const evs = r.data;
   const viewEv = evs.find((e) => e.event_type === 'view');
   ok('géolocalisation précise : Korhogo (GPS)', viewEv.city === 'Korhogo' && viewEv.country_code === 'CI' && viewEv.geo_source === 'gps' && viewEv.lat === 9.458);
+  ok('lieu fin déterminé par le serveur : quartier, ville, région, rue', viewEv.neighborhood === 'Soba' && viewEv.region === 'Savanes' && viewEv.street === 'Rue 12' && viewEv.country === "Côte d'Ivoire" && /Soba/.test(viewEv.address || ''));
+  ok('le géocodeur est appelé avec une identité neutre', geocodeCalls.length >= 1 && geocodeCalls.every((ua) => /^REVONE-Geocoder\//.test(ua)));
   ok('appareil : champs déclarés filtrés et bornés', viewEv.device_fp.device === 'Test' && !('junk' in viewEv.device_fp));
   ok('consultation rattachée à sa session et à la version du consentement', !!viewEv.session_token && viewEv.consent_version === CONSENT);
   ok('aucun événement « visibility_hidden »', !evs.some((e) => e.event_type === 'visibility_hidden'));
   ok('2 captures distinctes = 2 signalements', evs.filter((e) => e.event_type === 'screenshot_attempt').length === 2);
   let prev = 'GENESIS', chainOk = true;
-  evs.forEach((e, i) => { if (e.hash_v !== 2 || hashV2(e) !== e.event_hash || e.prev_hash !== prev || e.chain_seq !== i + 1) chainOk = false; prev = e.event_hash; });
+  evs.forEach((e, i) => { if (e.hash_v !== 3 || hashV2(e) !== e.event_hash || e.prev_hash !== prev || e.chain_seq !== i + 1) chainOk = false; prev = e.event_hash; });
   ok('chaîne v2 intègre, recalculée indépendamment (IP, lieu, appareil, session inclus)', chainOk && evs.length >= 5);
   const forged = { ...viewEv, city: 'Abidjan' };
   ok('une modification du lieu change l\'empreinte (preuve d\'altération)', hashV2(forged) !== viewEv.event_hash);
