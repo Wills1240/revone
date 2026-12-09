@@ -436,6 +436,8 @@ Configurez une sonde **hors du serveur** (UptimeRobot, Better Stack, Uptime Kuma
 - alerte par e-mail et SMS après deux échecs consécutifs (code différent de 200 ou délai dépassé) ;
 - surveillance de l'expiration du certificat TLS (Caddy le renouvelle, la sonde le confirme).
 
+Le dépôt GitHub embarque une première sonde : le workflow `Surveillance` (`.github/workflows/surveillance.yml`) interroge `/api/health` toutes les 15 minutes depuis les serveurs de GitHub, avec trois tentatives. En cas d'échec, GitHub envoie un e-mail aux personnes qui suivent le dépôt. L'adresse surveillée se change par la variable de dépôt `REVONE_URL`. Elle ne remplace pas une sonde à la minute avec SMS.
+
 ### Journaux
 
 En production, chaque ligne est un objet JSON (`ts`, `level`, `msg` et champs associés) ; mots de passe, jetons, cookies et codes sont masqués.

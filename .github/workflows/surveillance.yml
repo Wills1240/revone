@@ -1,0 +1,33 @@
+# Surveillance externe (QUA-03) : toutes les 15 minutes, GitHub interroge la route de santé publique.
+# Si le site ne répond plus, l'exécution échoue et GitHub prévient par e-mail les personnes qui suivent le dépôt.
+name: Surveillance
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sante:
+    name: Le site répond
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Interroger la route de santé
+        env:
+          URL: ${{ vars.REVONE_URL || 'https://revone.soluweb-digital.com' }}
+        run: |
+          set -eu
+          for essai in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 20 "$URL/api/health" > sante.json; then
+              cat sante.json
+              exit 0
+            fi
+            echo "Essai $essai sans réponse, nouvelle tentative dans 20 secondes"
+            sleep 20
+          done
+          echo "::error::REVONE ne répond pas sur $URL/api/health"
+          exit 1
