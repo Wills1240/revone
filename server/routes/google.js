@@ -87,7 +87,7 @@ export function registerGoogleRoutes(r) {
     }
     setSessionCookie(ctx.res, issueAccessToken(user));
     recordLogin(user.id);
-    return redirect(ctx, next);
+    return redirect(ctx, `/login?google=ok&redirect=${encodeURIComponent(next)}`); // la page de connexion joue la transition d'entrée
   });
 
   const pendingSignup = (ctx) => verifyToken(parseCookies(ctx.req.headers.cookie)[SIGNUP], 'google_signup');

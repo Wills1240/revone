@@ -2,7 +2,9 @@ import { db } from '@/api/client';
 import { safeReturnTo } from '@/lib/authReturnTo';
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/AuthContext";
+import { playLoginTransition } from "@/components/revone/LoginTransition";
 
 import Logo from "@/initial/Logo";
 import BackLink from "@/initial/BackLink";
@@ -29,6 +31,8 @@ function pwStrength(pw) {
 
 // ---Page principale ---
 export default function Register() {
+  const navigate = useNavigate();
+  const { checkUserAuth } = useAuth();
   const [step, setStep] = useState(1);
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState(null);
@@ -103,6 +107,11 @@ export default function Register() {
   const goBack = () => { if (step > 1) setStep(step - 1); };
 
   // ---Soumission du formulaire, création du compte ---
+    // Compte ouvert : transition d'entrée, session lue puis navigation sous le voile (aucun rechargement)
+    function enterApp(to, name) {
+      playLoginTransition({ kind: "login", name: String(name || "").trim().split(/\s+/)[0], run: async () => { await checkUserAuth(); navigate(to, { replace: true }); } });
+    }
+
     async function handleRegister() {
     setRegistering(true);
     setRegisterError(null);
@@ -116,7 +125,7 @@ export default function Register() {
       };
       if (google) {
         await db.auth.googleComplete({ ...identity, profile, accept_terms: data.accepts_terms && data.accepts_privacy });
-        window.location.href = "/dashboard";
+        enterApp("/dashboard", identity.first_name);
         return;
       }
       await db.auth.register({ email: data.email.trim().toLowerCase(), password: data.password, ...identity, profile });
@@ -146,7 +155,7 @@ export default function Register() {
       const result = await db.auth.verifyOtp({ email: data.email.trim().toLowerCase(), otpCode });
       // Le navigateur reçoit la session dans un cookie : la réponse contient le compte, pas de jeton
       if (!result?.user) throw new Error(tr("Vérification impossible."));
-      window.location.href = safeReturnTo("/dashboard");
+      enterApp(safeReturnTo("/dashboard"), data.first_name);
     } catch (err) {
       setOtpError(err?.message ?? tr("Code invalide. Vérifiez votre e-mail et réessayez."));
     } finally {

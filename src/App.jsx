@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { lazyPage } from "@/lib/lazyPage";
 import LanguageSwitcher from "@/components/revone/LanguageSwitcher";
 import ActivityBar from "@/components/revone/ActivityBar";
+import LoginTransitionHost from "@/components/revone/LoginTransition";
 import ToTop from "@/components/revone/ToTop";
 import RouteSlide from "@/components/revone/RouteSlide";
 import BrandToaster from "@/components/revone/BrandToaster";
@@ -151,6 +152,7 @@ function App() {
               <ScrollToTop />
             <Preloader />
             <ActivityBar />
+            <LoginTransitionHost />
             <PublicLanguage />
             <ToTop />
               <AppRoutes />

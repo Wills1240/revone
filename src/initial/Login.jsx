@@ -1,7 +1,9 @@
 import { db } from '@/api/client';
 
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/AuthContext";
+import { playLoginTransition } from "@/components/revone/LoginTransition";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 import Logo from "@/initial/Logo";
@@ -32,6 +34,22 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { checkUserAuth } = useAuth();
+
+  function showError(err) {
+    if (err.code === "email_not_verified") {
+      setError(tr("E-mail non vérifié. Un nouveau code vient de vous être envoyé : terminez l'inscription pour l'activer."));
+    } else if (err.status === 429 || err.status === 0 || err.code === "google_account") {
+      setError(err.message);
+    } else if (mfaToken) {
+      setError(err.status === 401 && /expir/i.test(err.message) ? tr("Session expirée. Reconnectez-vous.") : tr("Code invalide. Réessayez."));
+      if (/expir/i.test(err.message)) { setMfaToken(null); setMfaCode(""); }
+    } else {
+      setError(tr("E-mail ou mot de passe incorrect. Vérifiez vos informations."));
+    }
+    setLoading(false);
+  }
   const [error, setError] = useState(GOOGLE_MESSAGES[urlParams.get("google")] || null);
   // Après Google, un compte protégé par la double authentification arrive avec son jeton dans le fragment
   const [mfaToken, setMfaToken] = useState(() => /^#mfa=([\w.-]+)$/.exec(window.location.hash)?.[1] || null);
@@ -40,39 +58,51 @@ export default function Login() {
   // Le message de retour et le jeton ne restent pas dans l'adresse : une actualisation repart d'une page propre
   useEffect(() => {
     const url = new URL(window.location.href);
+    // Retour de Google réussi : la session est déjà ouverte, on joue la transition d'entrée puis on rejoint l'application
+    if (url.searchParams.get("google") === "ok") {
+      playLoginTransition({
+        kind: "login",
+        onError: () => setError(tr("Session expirée. Reconnectez-vous.")),
+        run: async (update) => {
+          const me = await checkUserAuth();
+          if (!me) throw new Error("session");
+          update({ name: String(me.first_name || me.full_name || "").trim().split(/\s+/)[0] });
+          navigate(redirect, { replace: true });
+          return undefined;
+        },
+      });
+    }
     if (!url.searchParams.has("google") && !url.hash.startsWith("#mfa=")) return;
     url.searchParams.delete("google");
     if (url.hash.startsWith("#mfa=")) url.hash = "";
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, []);
 
-  async function onSubmit(e) {
+  // Le voile de transition s'installe à l'instant du clic ; la connexion, la lecture de la session et la navigation
+  // se font dessous (aucun rechargement de page). Erreur ou double authentification : le voile se retire aussitôt.
+  function onSubmit(e) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    try {
-      if (mfaToken) {
-        await db.auth.loginMfa(mfaToken, mfaCode.trim());
-        window.location.href = redirect;
-        return;
-      }
-      const result = await db.auth.loginViaEmailPassword(email, password);
-      if (result.mfa_required) { setMfaToken(result.mfa_token); setLoading(false); return; }
-      window.location.href = redirect;
-    } catch (err) {
-      if (err.code === "email_not_verified") {
-        setError(tr("E-mail non vérifié. Un nouveau code vient de vous être envoyé : terminez l'inscription pour l'activer."));
-      } else if (err.status === 429 || err.status === 0 || err.code === "google_account") {
-        setError(err.message);
-      } else if (mfaToken) {
-        setError(err.status === 401 && /expir/i.test(err.message) ? tr("Session expirée. Reconnectez-vous.") : tr("Code invalide. Réessayez."));
-        if (/expir/i.test(err.message)) { setMfaToken(null); setMfaCode(""); }
-      } else {
-        setError(tr("E-mail ou mot de passe incorrect. Vérifiez vos informations."));
-      }
-    } finally {
-      setLoading(false);
-    }
+    const firstName = (u) => String(u?.first_name || u?.full_name || "").trim().split(/\s+/)[0];
+    playLoginTransition({
+      kind: "login",
+      onError: showError,
+      run: async (update) => {
+        let user;
+        if (mfaToken) {
+          user = (await db.auth.loginMfa(mfaToken, mfaCode.trim()))?.user;
+        } else {
+          const result = await db.auth.loginViaEmailPassword(email, password);
+          if (result.mfa_required) { setMfaToken(result.mfa_token); setLoading(false); return { cancel: true }; }
+          user = result.user;
+        }
+        update({ name: firstName(user) });
+        await checkUserAuth();
+        navigate(redirect, { replace: true });
+        return undefined;
+      },
+    });
   }
 
   return (

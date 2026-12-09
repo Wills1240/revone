@@ -482,8 +482,8 @@ try {
   r = await api('POST', '/api/auth/google/complete', { cookie: signup, body: { accept_terms: true } }); ok('création Google refusée sans en-tête client (CSRF)', r.status === 401);
   r = await api('POST', '/api/auth/google/complete', { cookie: signup, web: true, body: { accept_terms: true, profile: { country: 'Bénin' } } });
   ok('compte Google créé et connecté', r.status === 200 && r.data.user.email === 'nina@gmail.com' && r.data.user.has_password === false && r.data.user.google_linked === true && !!cookieValue(r.cookies, 'revone_session'));
-  g = await google(nina, { redirect: '/files' }); ok('retour : session ouverte et page demandée', g.back.to === `${ORIGIN}/files` && !!g.session);
-  g = await google(nina, { redirect: '//evil.example' }); ok('redirection externe ignorée', g.back.to === `${ORIGIN}/dashboard`);
+  g = await google(nina, { redirect: '/files' }); ok('retour : session ouverte et page demandée', g.back.to === `${ORIGIN}/login?google=ok&redirect=%2Ffiles` && !!g.session);
+  g = await google(nina, { redirect: '//evil.example' }); ok('redirection externe ignorée', g.back.to === `${ORIGIN}/login?google=ok&redirect=%2Fdashboard`);
   g = await google(nina, { state: 'faux' }); ok('état falsifié refusé', g.back.to.endsWith('google=expired') && !g.session);
   g = await google(nina, { nonce: 'faux' }); ok('nonce falsifié refusé', g.back.to.endsWith('google=failed') && !g.session);
   g = await google({ ...nina, aud: 'autre-client' }); ok('jeton destiné à une autre application refusé', g.back.to.endsWith('google=failed'));

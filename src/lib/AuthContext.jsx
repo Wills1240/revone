@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { db } from '@/api/client';
 import { queryClientInstance } from '@/lib/query-client';
 import { tr } from "@/i18n";
+import { playLoginTransition } from "@/components/revone/LoginTransition";
 
 const AuthContext = createContext(null);
 
@@ -34,6 +35,7 @@ export const AuthProvider = ({ children }) => {
   // Session expirée pendant l'utilisation : retour à la connexion, puis à la page en cours après reconnexion.
   useEffect(() => {
     const onExpired = () => {
+      if (window.__revoneLoggingOut) return; // déconnexion voulue : la transition s'en charge
       setUser(null);
       queryClientInstance.clear();
       const here = window.location.pathname + window.location.search;
@@ -48,10 +50,28 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback((shouldRedirect = true) => {
-    setUser(null);
-    queryClientInstance.clear();
-    return db.auth.logout(shouldRedirect ? '/' : undefined);
-  }, []);
+    if (!shouldRedirect) {
+      setUser(null);
+      queryClientInstance.clear();
+      return db.auth.logout(undefined);
+    }
+    // Déconnexion avec transition : la session est fermée sous le voile, puis retour à l'accueil sans rechargement
+    const name = String(user?.first_name || user?.full_name || '').trim().split(/\s+/)[0];
+    playLoginTransition({
+      kind: 'logout', name,
+      run: async () => {
+        window.__revoneLoggingOut = true;
+        await db.auth.logout(undefined);
+        window.history.pushState(null, '', '/');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        await new Promise((r) => setTimeout(r, 650)); // la page quittée a fini sa sortie : plus aucune garde de route ne se déclenche
+        setUser(null);
+        queryClientInstance.clear();
+        window.setTimeout(() => { window.__revoneLoggingOut = false; }, 1500);
+      },
+    });
+    return undefined;
+  }, [user]);
 
   const navigateToLogin = useCallback(() => db.auth.redirectToLogin(window.location.pathname + window.location.search), []);
 
