@@ -32,6 +32,7 @@ const int = (v, d, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) => {
 export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const nodeEnv = env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
+const appUrl = (env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
 
 export const config = {
   version: VERSION,
@@ -39,7 +40,16 @@ export const config = {
   host: env.HOST || '0.0.0.0',
   nodeEnv,
   isProd,
-  appUrl: (env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  appUrl,
+  // Connexion Google (identifiants créés dans la console Google Cloud). Les adresses de Google ne sont
+  // remplaçables qu'hors production, pour les tests automatiques.
+  google: {
+    clientId: (env.GOOGLE_CLIENT_ID || '').trim(),
+    clientSecret: (env.GOOGLE_CLIENT_SECRET || '').trim(),
+    redirectUri: (env.GOOGLE_REDIRECT_URI || '').trim() || `${appUrl}/api/auth/google/callback`,
+    authUrl: (!isProd && env.GOOGLE_AUTH_URL) || 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: (!isProd && env.GOOGLE_TOKEN_URL) || 'https://oauth2.googleapis.com/token',
+  },
   dataDir: path.resolve(ROOT, env.DATA_DIR || 'data'),
   trustProxy: bool(env.TRUST_PROXY, false),
   // Nombre de proxys de confiance devant le serveur (Caddy seul : 1 ; CDN puis Caddy : 2). L'IP du client est lue à

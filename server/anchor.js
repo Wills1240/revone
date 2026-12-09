@@ -2,7 +2,7 @@
 //
 // Périodiquement, le serveur calcule une empreinte globale de l'état de TOUTES les chaînes (tête de chaîne de chaque lien),
 // chaînée avec l'ancrage précédent, puis la publie HORS du serveur : fichier sur un autre volume, webhook (coffre,
-// horodatage tiers, Slack…) et/ou e-mail. Une modification ultérieure de la base, même par un administrateur disposant
+// horodatage tiers, Slack, etc.) et/ou e-mail. Une modification ultérieure de la base, même par un administrateur disposant
 // d'un accès complet au serveur, devient alors détectable par simple comparaison avec la copie externe.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { config } from './config.js';
 import { sha256 } from './security.js';
 import { chainHeads, countAllEvents, lastAnchor, insertAnchor, setAnchorPublished, listAnchors, chainEventAt } from './db/index.js';
 import { log } from './logger.js';
-import { sendMail } from './mailer.js';
+import { sendMail, anchorMail } from './mailer.js';
 
 export function computeAnchorDigest({ prevDigest, createdAt, heads }) {
   const body = heads.map((h) => `${h.link_id}:${h.seq}:${h.hash}`).join(',');
@@ -39,13 +39,11 @@ async function publish(anchor) {
       if (!r.ok) log.error('anchor.webhook_rejected', { status: r.status });
     } catch (e) { results.webhook = `erreur : ${e.message}`; log.error('anchor.webhook_failed', { error: e }); }
   }
-  if (config.anchor.email) {
+  // Sans adresse dédiée, l'empreinte part par e-mail vers les administrateurs : la copie vit hors du serveur
+  const emailTo = config.anchor.email || config.adminEmails.join(',');
+  if (emailTo) {
     try {
-      await sendMail({
-        to: config.anchor.email,
-        subject: `REVONE, ancrage du journal n° ${anchor.id}`,
-        text: `Empreinte d'ancrage du journal de traçabilité REVONE.\n\nAncrage : ${anchor.id}\nDate : ${anchor.created_at}\nEmpreinte : ${anchor.digest}\nPrécédente : ${anchor.prev_digest}\nLiens : ${anchor.links_count}\nÉvénements : ${anchor.events_count}\n\nConservez ce message : il permet de prouver que le journal n'a pas été modifié depuis cette date.`,
-      });
+      await sendMail({ to: emailTo, ...anchorMail(anchor) });
       results.email = 'ok';
     } catch (e) { results.email = `erreur : ${e.message}`; log.error('anchor.email_failed', { error: e }); }
   }
@@ -88,4 +86,4 @@ export function verifyAnchors(limit = 500) {
   return { ok: problems.length === 0, anchors: list.length, problems: problems.slice(0, 100) };
 }
 
-export const anchorTargets = () => ({ file: !!config.anchor.file, webhook: !!config.anchor.webhookUrl, email: !!config.anchor.email });
+export const anchorTargets = () => ({ file: !!config.anchor.file, webhook: !!config.anchor.webhookUrl, email: !!(config.anchor.email || config.adminEmails.length) });

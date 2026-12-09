@@ -1,5 +1,6 @@
 // CRUD générique des entités, protégé par les règles de policy.js.
 // Le filtrage, le tri et la pagination sont faits dans la base, dans le périmètre d'accès de l'utilisateur.
+import { notifyContact, notifyInviteAnswer } from '../mail/notify.js';
 import {
   getEntity, insertEntity, updateEntity, deleteEntity, listEntities, selectEntities, deleteWhere, getUpload,
   deleteUploadRow, uploadStillReferenced, deleteLinkSessions, revokeLinkSessions,
@@ -80,6 +81,7 @@ export function registerEntityRoutes(r) {
     if (!ctx.body || typeof ctx.body !== 'object' || Array.isArray(ctx.body)) throw badRequest('Corps invalide.');
     const data = pol.create(ctx, ctx.body);
     const rec = insertEntity(name, data, ctx.user);
+    if (name === 'ContactMessage') notifyContact(rec);
     return present(pol, ctx, rec);
   });
 
@@ -90,6 +92,8 @@ export function registerEntityRoutes(r) {
     if (!rec || !pol.read(ctx, rec)) throw notFound();
     const patch = pol.update(ctx, rec, ctx.body || {});
     const updated = updateEntity(name, rec.id, patch);
+    // Réponse à une invitation : le propriétaire est prévenu
+    if (name === 'DocumentCollaborator' && rec.status === 'pending' && ['accepted', 'rejected'].includes(patch.status) && rec.owner_id !== ctx.user.id) notifyInviteAnswer(updated, patch.status === 'accepted');
     // Révocation d'un lien : les sessions de lecture ouvertes sont fermées immédiatement
     if (name === 'ProtectedLink' && patch.is_revoked === true && !rec.is_revoked) revokeLinkSessions(rec.id, 'link_revoked');
     return present(pol, ctx, updated);

@@ -99,7 +99,7 @@ export function deleteByOwner(entities, userId) {
   return db.prepare(`DELETE FROM entities WHERE entity IN (${ph}) AND (created_by_id = ? OR json_extract(data, '$.owner_id') = ?)`).run(...list, userId, userId).changes;
 }
 
-// ── Requêtes spécialisées ────────────────────────────────────────────────────
+// Requêtes spécialisées
 export function findLinkByToken(token) {
   const row = db.prepare("SELECT * FROM entities WHERE entity = 'ProtectedLink' AND json_extract(data, '$.access_token') = ?").get(String(token));
   return rowToRecord(row);
@@ -141,8 +141,8 @@ export function platformCounts() {
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   return {
     files: count("SELECT COUNT(*) n FROM entities WHERE entity = 'TrackedFile'"),
-    links: count("SELECT COUNT(*) n FROM entities WHERE entity = 'ProtectedLink'"),
-    active_links: count("SELECT COUNT(*) n FROM entities WHERE entity = 'ProtectedLink' AND COALESCE(json_extract(data, '$.is_revoked'), 0) = 0"),
+    links: count("SELECT COUNT(*) n FROM entities WHERE entity = 'ProtectedLink' AND COALESCE(json_extract(data, '$.kind'), '') != 'owner'"),
+    active_links: count("SELECT COUNT(*) n FROM entities WHERE entity = 'ProtectedLink' AND COALESCE(json_extract(data, '$.kind'), '') != 'owner' AND COALESCE(json_extract(data, '$.is_revoked'), 0) = 0"),
     alerts: count("SELECT COUNT(*) n FROM entities WHERE entity = 'Alert'"),
     events: count("SELECT COUNT(*) n FROM entities WHERE entity = 'TrackingEvent'"),
     events_24h: count("SELECT COUNT(*) n FROM entities WHERE entity = 'TrackingEvent' AND created_date >= ?", since),

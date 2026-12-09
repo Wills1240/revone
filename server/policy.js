@@ -71,7 +71,7 @@ function sanitizeProfile(p) {
 }
 
 export const policies = {
-  // ── Fichiers suivis : strictement privés au propriétaire ─────────────────────
+  // Fichiers suivis : strictement privés au propriétaire
   TrackedFile: {
     /** @param {Ctx} c */ scope: (c) => (c.user ? { sql: 'created_by_id = ?', args: [c.user.id] } : NONE),
     /** @param {Ctx} c @param {Record<string, any>} r */ read: (c, r) => isOwner(c.user, r),
@@ -98,7 +98,7 @@ export const policies = {
     /** @param {Ctx} c @param {Record<string, any>} r */ del: (c, r) => isOwner(c.user, r),
   },
 
-  // ── Liens protégés : jeton et configuration de confiance générés ou forcés côté serveur ──
+  // Liens protégés : jeton et configuration de confiance générés ou forcés côté serveur
   ProtectedLink: {
     /** @param {Ctx} c */
     scope: (c) => {
@@ -174,7 +174,7 @@ export const policies = {
     del(c, r) { const f = getEntity('TrackedFile', r.file_id); return isOwner(c.user, r) || !!(f && f.created_by_id === c.user?.id); },
   },
 
-  // ── Codes d'accès : jamais accessibles via le CRUD ──────────────────────────
+  // Codes d'accès : jamais accessibles via le CRUD
   AccessCode: {
     scope: () => NONE,
     read: () => false,
@@ -183,7 +183,7 @@ export const policies = {
     del: () => false,
   },
 
-  // ── Demandes d'accès : créées par le lecteur (endpoint public), traitées par les approbateurs ──
+  // Demandes d'accès : créées par le lecteur (endpoint public), traitées par les approbateurs
   AccessRequest: {
     /** @param {Ctx} c */
     scope: (c) => (c.user ? { sql: `${jf('owner_id')} = ? OR created_by_id = ? OR ${jsonHas('authorized_approver_ids')}`, args: [c.user.id, c.user.id, c.user.id] } : NONE),
@@ -220,7 +220,7 @@ export const policies = {
     del: (c, r) => !!c.user && (r.owner_id === c.user.id || isOwner(c.user, r)),
   },
 
-  // ── Journal de traçabilité : écriture serveur uniquement, immuable ──────────
+  // Journal de traçabilité : écriture serveur uniquement, immuable
   TrackingEvent: {
     /** @param {Ctx} c */
     scope: (c) => (c.user ? { sql: `${jf('owner_id')} = ? OR ${jsonHas('authorized_viewer_ids')}`, args: [c.user.id, c.user.id] } : NONE),

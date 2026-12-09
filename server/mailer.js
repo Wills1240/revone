@@ -8,6 +8,9 @@ import { config } from './config.js';
 import { kvGet } from './db/index.js';
 import { log } from './logger.js';
 import { decrypt } from './security.js';
+import { esc, LOGO_CID } from './mail/templates.js';
+
+const EMAIL_RE = /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
 
 export const outbox = []; // derniers messages (visibles en dev via /api/dev/outbox)
 // Réglages SMTP : ceux enregistrés depuis l'administration priment sur le fichier .env
@@ -24,27 +27,49 @@ export function getSmtp() {
 export const mailerMode = () => (getSmtp().host ? 'smtp' : 'console');
 
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
-const encHeader = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export { esc };
+const wrap = (s) => s.replace(/(.{76})/g, '$1\r\n');
+// En-têtes non ASCII : mots encodés courts (RFC 2047) ; aucun retour à la ligne possible dans une valeur
+const encHeader = (value) => {
+  const s = String(value ?? '').replace(/[\r\n]+/g, ' ');
+  if (/^[\x20-\x7e]*$/.test(s)) return s;
+  const chars = Array.from(s); const words = [];
+  for (let k = 0; k < chars.length; k += 12) words.push(`=?UTF-8?B?${b64(chars.slice(k, k + 12).join(''))}?=`);
+  return words.join('\r\n ');
+};
+const addressOf = (from) => from.match(/<([^>]+)>/)?.[1] || from.trim();
+const fromHeader = (from) => {
+  const found = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
+  return found && found[1] ? `${encHeader(found[1])} <${found[2]}>` : `REVONE <${addressOf(from)}>`;
+};
 
-function buildMime({ from, to, subject, html, text }) {
-  const boundary = `rv_${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-  const fromAddr = from.match(/<([^>]+)>/)?.[1] || from;
-  const lines = [
-    `From: ${from}`, `To: ${to}`, `Subject: ${encHeader(subject)}`, `Date: ${new Date().toUTCString()}`,
-    `Message-ID: <${boundary}@${fromAddr.split('@')[1] || 'revone.local'}>`, 'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
-    `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(text || '').replace(/(.{76})/g, '$1\r\n'),
-    `--${boundary}`, 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(html || esc(text || '')).replace(/(.{76})/g, '$1\r\n'),
-    `--${boundary}--`, '',
-  ];
-  return lines.join('\r\n');
+let logoPart = null;
+const logo = () => (logoPart ??= wrap(fs.readFileSync(new URL('./mail/logo.png', import.meta.url)).toString('base64')));
+
+function buildMime({ from, to, subject, html, text, replyTo, messageId }) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+  const alt = `rv_alt_${id}`, rel = `rv_rel_${id}`;
+  const body = html || `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${esc(text || '')}</pre>`;
+  const htmlPart = ['Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(body))];
+  return [
+    `From: ${fromHeader(from)}`, `To: ${to}`, `Subject: ${encHeader(subject)}`, `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+    `Message-ID: ${messageId}`, ...(replyTo && EMAIL_RE.test(replyTo) ? [`Reply-To: ${replyTo}`] : []), 'Auto-Submitted: auto-generated', 'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${alt}"`, '',
+    `--${alt}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text || '')),
+    `--${alt}`,
+    ...(body.includes(`cid:${LOGO_CID}`) ? [
+      `Content-Type: multipart/related; boundary="${rel}"`, '', `--${rel}`, ...htmlPart,
+      `--${rel}`, 'Content-Type: image/png; name="revone.png"', 'Content-Transfer-Encoding: base64', `Content-ID: <${LOGO_CID}>`, 'Content-Disposition: inline; filename="revone.png"', '', logo(),
+      `--${rel}--`,
+    ] : htmlPart),
+    `--${alt}--`, '',
+  ].join('\r\n');
 }
 
-function smtpSend({ to, subject, html, text }, smtp) {
+function smtpSend(message, smtp) {
+  const { to } = message;
   const { host, port, secure, user, pass, from } = smtp;
-  const fromAddr = from.match(/<([^>]+)>/)?.[1] || from;
+  const fromAddr = addressOf(from);
+  const ehloName = fromAddr.split('@')[1] || os.hostname() || 'revone.local';
   return new Promise((resolve, reject) => {
     let socket; let buffer = ''; let waiter = null; let done = false;
     const fail = (e) => { if (!done) { done = true; try { socket?.destroy(); } catch {} reject(e); } };
@@ -68,25 +93,27 @@ function smtpSend({ to, subject, html, text }, smtp) {
     (async () => {
       try {
         await new Promise((res, rej) => {
-          const s = secure ? tls.connect({ host, port, servername: host }, res) : net.connect({ host, port }, res);
+          const s = secure ? tls.connect({ host, port, servername: host, rejectUnauthorized: true }, res) : net.connect({ host, port }, res);
           s.once('error', rej); attach(s);
         });
         await read(); // 220
-        let ehlo = await cmd(`EHLO ${os.hostname() || 'revone.local'}`, '250');
+        let ehlo = await cmd(`EHLO ${ehloName}`, '250');
         if (!secure && /STARTTLS/i.test(ehlo)) {
           await cmd('STARTTLS', '220');
           socket.removeAllListeners('data');
-          await new Promise((res, rej) => { const t = tls.connect({ socket, servername: host }, res); t.once('error', rej); attach(t); });
-          ehlo = await cmd(`EHLO ${os.hostname() || 'revone.local'}`, '250');
+          await new Promise((res, rej) => { const t = tls.connect({ socket, servername: host, rejectUnauthorized: true }, res); t.once('error', rej); attach(t); });
+          ehlo = await cmd(`EHLO ${ehloName}`, '250');
         }
         if (user) {
+          // Jamais de mot de passe en clair sur le réseau
+          if (!socket.encrypted && !['localhost', '127.0.0.1'].includes(host)) throw new Error('SMTP: le serveur ne propose pas de connexion chiffrée.');
           if (/AUTH[^\n]*PLAIN/i.test(ehlo)) await cmd(`AUTH PLAIN ${b64(`\0${user}\0${pass}`)}`, '235');
           else { await cmd('AUTH LOGIN', '334'); await cmd(b64(user), '334'); await cmd(b64(pass), '235'); }
         }
         await cmd(`MAIL FROM:<${fromAddr}>`, '250');
         await cmd(`RCPT TO:<${to}>`, '250');
         await cmd('DATA', '354');
-        const body = buildMime({ from, to, subject, html, text }).replace(/^\./gm, '..');
+        const body = buildMime({ ...message, from }).replace(/^\./gm, '..');
         await cmd(body + '\r\n.', '250');
         await cmd('QUIT');
         clearTimeout(timer); done = true; socket.end(); resolve();
@@ -95,117 +122,43 @@ function smtpSend({ to, subject, html, text }, smtp) {
   });
 }
 
-export async function sendMail({ to, subject, html, text }) {
-  const entry = { to, subject, text: text || '', html: html || '', at: new Date().toISOString() };
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(to))) throw new Error('Adresse e-mail destinataire invalide.');
+// Journal des envois (date, type, destinataire, objet, statut), sans contenu ni code
+function trace(entry) {
+  try { fs.appendFileSync(path.join(config.dataDir, 'mail.log'), `${JSON.stringify(entry)}\n`); } catch { /* journal facultatif */ }
+}
+
+export async function sendMail({ to, subject, html, text, replyTo, type = 'other' }) {
+  if (!EMAIL_RE.test(String(to))) throw new Error('Adresse e-mail destinataire invalide.');
+  const entry = { to, subject, text: text || '', html: html || '', type, at: new Date().toISOString() };
   const smtp = getSmtp();
-  if (smtp.host) { await smtpSend({ to, subject, html, text }, smtp); return { delivered: true, mode: 'smtp' }; }
+  if (smtp.host) {
+    const messageId = `<${Date.now().toString(36)}.${Math.random().toString(36).slice(2)}@${addressOf(smtp.from).split('@')[1] || 'revone.local'}>`;
+    const message = { to, subject, html, text, replyTo, messageId };
+    try {
+      // Un second essai en cas de panne passagère (réseau ou réponse 4xx)
+      try { await smtpSend(message, smtp); } catch (e) {
+        if (!/reçu 4\d\d|délai|ECONN|ETIMEDOUT|EAI_AGAIN/.test(e.message)) throw e;
+        await new Promise((res) => setTimeout(res, 1500));
+        await smtpSend(message, smtp);
+      }
+    } catch (e) {
+      trace({ at: entry.at, type, to, subject, status: 'failed', error: String(e.message).slice(0, 300) });
+      throw e;
+    }
+    trace({ at: entry.at, type, to, subject, status: 'sent', message_id: messageId });
+    log.info('mail.sent', { type, to });
+    return { delivered: true, mode: 'smtp' };
+  }
+  trace({ at: entry.at, type, to, subject, status: 'not_sent', error: 'SMTP non configuré' });
   if (!config.isProd) {
     outbox.push(entry); if (outbox.length > 50) outbox.shift();
     try { fs.appendFileSync(path.join(config.dataDir, 'outbox.log'), `\n=== ${entry.at} à ${to}\n${subject}\n${text}\n`); } catch { /* journal de développement facultatif */ }
   }
   // Le contenu (codes à usage unique) n'est affiché qu'en développement ; en production seule la trace est journalisée.
   if (config.isProd) log.warn('mail.not_delivered', { to, subject, reason: 'SMTP non configuré' });
-  else process.stdout.write(`\n✉  [e-mail simulé, SMTP non configuré] à ${to} : ${subject}\n${text}\n\n`);
+  else process.stdout.write(`\n[e-mail simulé, SMTP non configuré] à ${to} : ${subject}\n${text}\n\n`);
   return { delivered: false, mode: 'console' };
 }
 
-// ── Gabarits ────────────────────────────────────────────────────────────────
-const shell = (title, inner) => `<!doctype html><html><body style="margin:0;background:#f4f1ea;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #d9d2c0">
-<tr><td style="padding:20px 28px;background:#14130f;color:#c9a24a;letter-spacing:.25em;font-size:12px;font-weight:bold">◈ REVONE</td></tr>
-<tr><td style="padding:28px"><h1 style="font-size:18px;margin:0 0 16px;letter-spacing:.04em">${esc(title)}</h1>${inner}</td></tr>
-<tr><td style="padding:14px 28px;background:#faf8f3;color:#8a8372;font-size:11px">Message automatique REVONE — ne pas répondre.</td></tr>
-</table></td></tr></table></body></html>`;
-
-export function otpMail(code, kind) {
-  const verify = kind === 'verify';
-  const subject = verify ? 'REVONE — votre code de vérification' : 'REVONE — réinitialisation du mot de passe';
-  const intro = verify ? 'Voici votre code de vérification pour activer votre compte :' : 'Voici votre code pour réinitialiser votre mot de passe :';
-  return {
-    subject,
-    text: `${intro}\n\n${code}\n\nCe code expire dans 15 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.`,
-    html: shell(subject, `<p style="font-size:14px">${intro}</p><p style="font-size:32px;letter-spacing:.35em;font-weight:bold;margin:20px 0;color:#14130f">${esc(code)}</p><p style="font-size:12px;color:#6b6556">Ce code expire dans 15 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>`),
-  };
-}
-export function inviteMail({ ownerName, fileName, inviteUrl, permissions = {} }) {
-  const perms = [permissions.can_protect && 'protéger le document', permissions.can_approve_requests && 'approuver les demandes d\'accès', permissions.can_view_combination && 'consulter la combinaison forensique'].filter(Boolean);
-  const subject = `REVONE — ${ownerName} vous invite à collaborer`;
-  return {
-    subject,
-    text: `${ownerName} vous invite à collaborer sur « ${fileName} ».\nPermissions : ${perms.join(', ') || 'consultation du suivi'}.\n\nAccepter l'invitation : ${inviteUrl}`,
-    html: shell('Invitation à collaborer', `<p style="font-size:14px"><strong>${esc(ownerName)}</strong> vous invite à collaborer sur le document <strong>« ${esc(fileName)} »</strong>.</p><p style="font-size:13px;color:#4a4639">Permissions accordées : ${esc(perms.join(', ') || 'consultation du suivi')}.</p><p style="margin:24px 0"><a href="${esc(inviteUrl)}" style="background:#c9a24a;color:#14130f;padding:12px 22px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:.1em">ACCEPTER L'INVITATION</a></p><p style="font-size:11px;color:#8a8372;word-break:break-all">${esc(inviteUrl)}</p>`),
-  };
-}
-export function accessCodeMail({ fileName, code, purpose, link }) {
-  const subject = 'REVONE — votre code d\'autorisation';
-  return {
-    subject,
-    text: `Votre demande concernant « ${fileName} » (${purpose}) a été approuvée.\n\nCode : ${code}\n\n${link ? `Document : ${link}\n` : ''}Ce code est à usage limité. Ne le partagez pas.`,
-    html: shell('Demande approuvée', `<p style="font-size:14px">Votre demande concernant <strong>« ${esc(fileName)} »</strong> (${esc(purpose)}) a été approuvée.</p><p style="font-size:30px;letter-spacing:.3em;font-weight:bold;margin:20px 0">${esc(code)}</p>${link ? `<p style="font-size:12px"><a href="${esc(link)}">Ouvrir le document</a></p>` : ''}<p style="font-size:12px;color:#6b6556">Ce code est à usage limité. Ne le partagez pas.</p>`),
-  };
-}
-export function shareMail({ ownerName, fileName, url, code, message }) {
-  const subject = `REVONE — ${ownerName} partage « ${fileName} » avec vous`;
-  return {
-    subject,
-    text: `${ownerName} partage un document protégé avec vous : « ${fileName} ».\n${message ? `\n${message}\n` : ''}\nLien : ${url}\n${code ? `Code d'accès : ${code}\n` : ''}`,
-    html: shell('Document protégé partagé', `<p style="font-size:14px"><strong>${esc(ownerName)}</strong> partage avec vous le document protégé <strong>« ${esc(fileName)} »</strong>.</p>${message ? `<p style="font-size:13px;color:#4a4639">${esc(message)}</p>` : ''}<p style="margin:24px 0"><a href="${esc(url)}" style="background:#c9a24a;color:#14130f;padding:12px 22px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:.1em">OUVRIR LE DOCUMENT</a></p>${code ? `<p style="font-size:13px">Code d'accès : <strong style="letter-spacing:.2em">${esc(code)}</strong></p>` : ''}`),
-  };
-}
-
-const button = (url, label) => `<p style="margin:24px 0"><a href="${esc(url)}" style="background:#c9a24a;color:#14130f;padding:12px 22px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:.1em">${esc(label)}</a></p>`;
-const row = (label, value) => `<tr><td style="padding:6px 0;color:#8a8372;font-size:12px;width:140px">${esc(label)}</td><td style="padding:6px 0;font-size:13px">${esc(value)}</td></tr>`;
-
-export function resetMail(url) {
-  const subject = 'REVONE — réinitialisation du mot de passe';
-  return {
-    subject,
-    text: `Pour définir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.`,
-    html: shell('Réinitialisation du mot de passe', `<p style="font-size:14px">Pour définir un nouveau mot de passe, utilisez le bouton ci-dessous. Le lien est valable 1 heure et ne peut servir qu'une fois.</p>${button(url, 'DÉFINIR UN NOUVEAU MOT DE PASSE')}<p style="font-size:12px;color:#6b6556">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p>`),
-  };
-}
-
-// Première ouverture d'un document protégé (activée par défaut, désactivable dans Paramètres)
-export function firstViewMail({ fileName, viewer, place, device, at, url }) {
-  const subject = `REVONE — « ${fileName} » vient d'être ouvert`;
-  const when = new Date(at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
-  return {
-    subject,
-    text: `Votre document « ${fileName} » a été ouvert pour la première fois.\n\nLecteur : ${viewer}\nLieu : ${place || 'non déterminé'}\nAppareil : ${device || 'non déterminé'}\nDate : ${when}\n\nSuivre l'activité : ${url}`,
-    html: shell('Première consultation', `<p style="font-size:14px">Votre document <strong>« ${esc(fileName)} »</strong> vient d'être ouvert pour la première fois.</p><table cellpadding="0" cellspacing="0" style="margin:16px 0;width:100%">${row('Lecteur', viewer)}${row('Lieu', place || 'non déterminé')}${row('Appareil', device || 'non déterminé')}${row('Date', when)}</table>${button(url, 'SUIVRE L\'ACTIVITÉ')}<p style="font-size:11px;color:#8a8372">Vous pouvez désactiver cet e-mail dans Paramètres, rubrique Notifications.</p>`),
-  };
-}
-
-// Résumé hebdomadaire d'activité (le lundi)
-export function weeklyDigestMail({ name, views, incidents, pending, topDocuments, url }) {
-  const subject = 'REVONE — votre semaine en un coup d\'œil';
-  const lines = topDocuments.map((d) => `  ${d.name} : ${d.views} consultation${d.views > 1 ? 's' : ''}`).join('\n');
-  const stat = (v, l) => `<td align="center" style="padding:14px;background:#faf8f3;border:1px solid #ece6d6"><div style="font-size:24px;font-weight:bold;color:#14130f">${esc(v)}</div><div style="font-size:10px;letter-spacing:.15em;color:#8a8372;margin-top:4px">${esc(l)}</div></td>`;
-  return {
-    subject,
-    text: `Bonjour ${name},\n\nVoici l'activité de vos documents protégés sur les 7 derniers jours.\n\nConsultations : ${views}\nIncidents bloqués : ${incidents}\nDemandes en attente : ${pending}\n${lines ? `\nDocuments les plus consultés :\n${lines}\n` : ''}\nTableau de bord : ${url}`,
-    html: shell('Votre semaine', `<p style="font-size:14px">Bonjour ${esc(name)}, voici l'activité de vos documents protégés sur les 7 derniers jours.</p><table cellpadding="0" cellspacing="6" style="width:100%;margin:12px 0"><tr>${stat(views, 'CONSULTATIONS')}${stat(incidents, 'INCIDENTS BLOQUÉS')}${stat(pending, 'DEMANDES EN ATTENTE')}</tr></table>${topDocuments.length ? `<p style="font-size:12px;letter-spacing:.12em;color:#8a8372;margin-top:20px">DOCUMENTS LES PLUS CONSULTÉS</p><table cellpadding="0" cellspacing="0" style="width:100%">${topDocuments.map((d) => row(d.name, `${d.views} consultation${d.views > 1 ? 's' : ''}`)).join('')}</table>` : ''}${button(url, 'OUVRIR LE TABLEAU DE BORD')}<p style="font-size:11px;color:#8a8372">Vous pouvez désactiver ce résumé dans Paramètres, rubrique Notifications.</p>`),
-  };
-}
-
-// Alerte d'exploitation adressée aux administrateurs (espace disque, intégrité, sauvegarde)
-export function opsAlertMail({ title, details }) {
-  const subject = `REVONE — alerte d'exploitation : ${title}`;
-  return {
-    subject,
-    text: `${title}\n\n${details}\n\nServeur : ${config.appUrl}`,
-    html: shell('Alerte d\'exploitation', `<p style="font-size:14px"><strong>${esc(title)}</strong></p><p style="font-size:13px;white-space:pre-line">${esc(details)}</p><p style="font-size:11px;color:#8a8372">Serveur : ${esc(config.appUrl)}</p>`),
-  };
-}
-
-// Confirmation de suppression de compte (RGPD)
-export function accountDeletedMail() {
-  const subject = 'REVONE — votre compte a été supprimé';
-  return {
-    subject,
-    text: 'Votre compte REVONE et l\'ensemble des données associées (fichiers, liens, journaux, alertes) ont été supprimés définitivement, conformément à votre demande.\n\nLes sauvegardes chiffrées contenant ces données sont écrasées dans le délai de rotation indiqué dans la politique de confidentialité.',
-    html: shell('Compte supprimé', '<p style="font-size:14px">Votre compte REVONE et l\'ensemble des données associées (fichiers, liens, journaux, alertes) ont été supprimés définitivement, conformément à votre demande.</p><p style="font-size:12px;color:#6b6556">Les sauvegardes chiffrées contenant ces données sont écrasées dans le délai de rotation indiqué dans la politique de confidentialité.</p>'),
-  };
-}
+// Les modèles sont dans mail/templates.js
+export * from './mail/templates.js';

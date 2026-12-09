@@ -2,6 +2,7 @@
 // Démarre un serveur isolé (dossier de données temporaire), exerce l'API comme le feraient le front, le mobile et un
 // attaquant, puis redémarre le serveur pour vérifier la persistance (limites de débit, données chiffrées).
 import { spawn, spawnSync } from 'node:child_process';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +18,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ORIGIN = 'http://localhost:5173';
 const CONSENT = '2026-12';
 const ENV = {
-  ...process.env, PORT: String(PORT), DATA_DIR: dataDir, ADMIN_ACCESS_CODE: 'TESTADMIN1', MAX_FILE_SIZE_MB: '5', NODE_ENV: 'development',
+  ...process.env, SMTP_HOST: '', GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret', GOOGLE_REDIRECT_URI: '', GOOGLE_TOKEN_URL: `http://127.0.0.1:${PORT + 100}/token`, PORT: String(PORT), DATA_DIR: dataDir, ADMIN_ACCESS_CODE: 'TESTADMIN1', MAX_FILE_SIZE_MB: '5', NODE_ENV: 'development',
   APP_URL: ORIGIN, BACKUP_DIR: backupDir, BACKUP_KEY, ANCHOR_FILE: anchorFile, REVONE_DISABLE_JOBS: '1', LOG_LEVEL: 'warn', ADMIN_EMAILS: '',
 };
 
@@ -32,7 +33,7 @@ function stopServer() {
 }
 
 let pass = 0, fail = 0;
-const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  ✓ ${name}`); } else { fail++; console.log(`  ✗ ${name} ${typeof extra === 'string' ? extra : JSON.stringify(extra)}`); } };
+const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  ok     ${name}`); } else { fail++; console.log(`  ÉCHEC  ${name} ${typeof extra === 'string' ? extra : JSON.stringify(extra)}`); } };
 async function api(method, url, { body, token, admin, headers = {}, raw, cookie, web } = {}) {
   const h = { ...(raw ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(admin ? { 'X-Admin-Grant': admin } : {}), ...(cookie ? { Cookie: cookie } : {}), ...(web ? { 'X-Revone-Client': 'web' } : {}), ...headers };
   const res = await fetch(BASE + url, { method, headers: h, body: raw ? body : body !== undefined ? JSON.stringify(body) : undefined });
@@ -57,7 +58,7 @@ const hashV2 = (e) => crypto.createHash('sha256').update(`revone-event-v2|${cano
 startServer();
 try {
   await waitUp();
-  console.log('\n● Authentification');
+  console.log('\nAuthentification');
   let r = await api('POST', '/api/auth/register', { body: { email: 'Owner@Test.com', password: 'abc', first_name: 'A', last_name: 'B' } });
   ok('mot de passe faible refusé', r.status === 400);
   r = await api('POST', '/api/auth/register', { body: { email: 'owner@test.com', password: 'Str0ng!Pass', first_name: 'Awa', last_name: 'Koné', profile: { company: 'Raven', country: 'Côte d\'Ivoire', use_cases: ['x'] } } });
@@ -81,7 +82,7 @@ try {
   const T2 = r.data.access_token; const other = r.data.user;
   ok('2e compte = user', other.role === 'user');
 
-  console.log('\n● Session web (cookie HttpOnly) et protection CSRF');
+  console.log('\nSession web (cookie HttpOnly) et protection CSRF');
   r = await api('POST', '/api/auth/login', { web: true, body: { email: 'owner@test.com', password: 'Str0ng!Pass' } });
   const sessionCookie = cookieValue(r.cookies, 'revone_session');
   ok('connexion web : aucun jeton dans le corps JSON', r.status === 200 && !('access_token' in r.data) && r.data.user.email === 'owner@test.com');
@@ -92,7 +93,7 @@ try {
   r = await ent('POST', 'Alert', { cookie: sessionCookie, web: true, headers: { Origin: ORIGIN }, body: { type: 'note', title: 'ok' } }); ok('écriture par cookie, même origine et en-tête client : acceptée', r.status === 200);
   r = await api('POST', '/api/auth/logout', { cookie: sessionCookie, web: true }); ok('déconnexion : cookie effacé', r.cookies.some((c) => c.startsWith('revone_session=;') && /Max-Age=0/.test(c)));
 
-  console.log('\n● Fichiers chiffrés au repos');
+  console.log('\nFichiers chiffrés au repos');
   const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), crypto.randomBytes(200)]);
   r = await api('POST', '/api/files/upload', { token: T, raw: true, body: pdf, headers: { 'X-File-Name': encodeURIComponent('Contrat.pdf'), 'Content-Type': 'application/pdf' } });
   ok('upload', r.status === 200 && /^\/api\/files\/[a-f0-9]{24}$/.test(r.data.file_url));
@@ -139,7 +140,7 @@ try {
   r = await api('POST', `/api/files/${file.id}/fingerprint`, { token: T, body: { sequence: 'ZZZZZZZZ2222', map: [] } });
   ok('empreinte permanente (non écrasée)', r.data.steg_sequence === 'ABCDEFGH2345');
 
-  console.log('\n● Filtrage et pagination dans la base');
+  console.log('\nFiltrage et pagination dans la base');
   for (const n of ['Alpha.pdf', 'Beta.pdf', 'Gamma.pdf']) await ent('POST', 'TrackedFile', { token: T, body: { original_name: n, display_name: n, file_type: 'application/pdf', tags: ['lot-1', n[0]] } });
   r = await ent('GET', 'TrackedFile', { token: T, qs: '?limit=2&sort=display_name' }); ok('page 1 (limit=2) et total', r.data.length === 2 && r.headers.get('x-total-count') === '4' && r.data[0].display_name === 'Alpha.pdf');
   r = await ent('GET', 'TrackedFile', { token: T, qs: '?limit=2&offset=2&sort=display_name' }); ok('page 2 (offset=2)', r.data.length === 2 && r.data[0].display_name === 'Contrat.pdf');
@@ -151,7 +152,7 @@ try {
   r = await ent('GET', 'TrackedFile', { token: T, qs: `?q=${encodeURIComponent('{"display_name":{"$where":"1"}}')}` }); ok('opérateur inconnu : aucun résultat', r.data.length === 0);
   r = await ent('GET', 'TrackedFile', { token: T, qs: `?q=${encodeURIComponent('{"a) OR 1=1 --":1}')}` }); ok('nom de champ malveillant neutralisé', r.status === 200 && r.data.length === 0);
 
-  console.log('\n● Lien protégé et lecteur public');
+  console.log('\nLien protégé et lecteur public');
   r = await ent('POST', 'ProtectedLink', { token: T, body: { file_id: file.id, access_token: 'forced', code_required: true, config: { recipient_email: 'Reader@Mail.com', require_email: true, stego_combination: true, block_download: true, block_print: true, allow_request: true, max_views: 2, file_url: 'https://evil', owner_user_id: 'x', geo_pin: 'FR' } } });
   ok('lien créé', r.status === 200); const link = r.data;
   ok('jeton généré par le serveur (le client ne le choisit pas)', link.access_token !== 'forced' && link.access_token.length === 48);
@@ -189,6 +190,11 @@ try {
   r = await api('GET', FURL, { cookie: VC }); ok('flux du fichier avec session', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
   ok('PDF intégrable par le site uniquement (frame-ancestors self)', r.headers.get('content-security-policy') === "frame-ancestors 'self'");
   r = await api('GET', FURL); ok('flux du fichier sans session : 401', r.status === 401);
+  const incidents = async () => (await api('GET', '/api/dev/outbox')).data.messages.filter((m) => m.type === 'incident');
+  const MAPS = 'https://www.google.com/maps/search/?api=1&query=9.458%2C-5.629';
+  const mailOf = async (type) => (await api('GET', '/api/dev/outbox')).data.messages.find((m) => m.type === type);
+  let mail = await mailOf('first_view');
+  ok('e-mail de première consultation : lien Google Maps vers la position GPS', !!mail && mail.text.includes(MAPS) && mail.html.includes('Voir la position sur Google Maps') && /précise à environ 40 m/.test(mail.text));
   r = await api('GET', FURL, { cookie: VC, headers: { 'User-Agent': 'Autre-Navigateur/1.0' } }); ok('session liée à l\'appareil : autre navigateur refusé', r.status === 401 && r.data.error.code === 'session_device_mismatch');
   r = await api('GET', FURL, { cookie: VC, headers: { Range: 'bytes=0-9' } }); ok('Range : 206', r.status === 206 && r.data.length === 10);
   r = await api('POST', `/api/public/links/${tk}/session/refresh`, { body: { viewer_token: VT } }); ok('session de lecture prolongée tant que la page est ouverte', r.status === 200 && r.data.expires_in > 60 && !!cookieValue(r.cookies, 'rv_viewer'));
@@ -199,6 +205,11 @@ try {
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'screenshot_attempt' } }); ok('capture signalée instantanément', r.status === 200 && !r.data.deduped);
   await new Promise((z) => setTimeout(z, 1300));
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'screenshot_attempt' } }); ok('2e capture distincte également signalée', r.status === 200 && !r.data.deduped);
+  let before = (await incidents()).length;
+  for (const event_type of ['download_attempt', 'copy_attempt', 'context_menu_attempt', 'drag_attempt']) await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type, geo } });
+  const sent = await incidents();
+  ok('un e-mail pour CHAQUE action non autorisée (aucun regroupement horaire)', sent.length - before === 4, String(sent.length - before));
+  ok('e-mail d\'incident : action nommée, appareil et lien Google Maps', sent.some((m) => /Téléchargement restreint/.test(m.subject) && m.text.includes(MAPS) && /Appareil : Test/.test(m.text)));
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'visibility_hidden' } }); ok('changer de fenêtre n\'est ni journalisé ni signalé', r.data.ignored === true);
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'view' } }); ok('événement « view » falsifié refusé', r.status === 400);
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'constructor' } }); ok('type d\'événement hérité du prototype refusé', r.status === 400);
@@ -226,9 +237,11 @@ try {
   const S1 = r.data[0].id;
   r = await api('GET', `/api/links/${link.id}/sessions`, { token: T2 }); ok('sessions invisibles pour un tiers', r.status === 403);
 
-  console.log('\n● Demande d\'autorisation d\'action (impression)');
-  r = await api('POST', `/api/public/links/${tk}/request`, { body: { viewer_token: VT, type: 'print', message: 'besoin', email: 'usurpation@x.com', first_name: 'Rita' } });
+  console.log('\nDemande d\'autorisation d\'action (impression)');
+  r = await api('POST', `/api/public/links/${tk}/request`, { body: { viewer_token: VT, type: 'print', message: 'besoin', email: 'usurpation@x.com', first_name: 'Rita', geo } });
   ok('demande d\'impression créée', r.status === 200);
+  mail = await mailOf('access_request');
+  ok('e-mail de demande d\'autorisation : lieu et lien Google Maps', !!mail && mail.text.includes(MAPS) && /Korhogo/.test(mail.text));
   r = await ent('GET', 'AccessRequest', { token: T, qs: q({ status: 'pending' }) });
   const preq = r.data.find((x) => x.request_type === 'print'); ok('demande visible, e-mail pris de la session (pas du formulaire)', !!preq && preq.requester_email === 'reader@mail.com');
   r = await api('POST', `/api/requests/${preq.id}/approve`, { token: T2 }); ok('un tiers ne peut pas approuver', r.status === 403);
@@ -240,7 +253,7 @@ try {
   r = await api('POST', `/api/public/links/${tk}/authorize`, { body: { viewer_token: VT, action: 'print', code: ACODE } }); ok('code d\'action valide', r.status === 200);
   r = await api('POST', `/api/public/links/${tk}/authorize`, { body: { viewer_token: VT, action: 'print', code: ACODE } }); ok('code d\'action à usage unique', r.status === 401);
 
-  console.log('\n● Sessions, limite de consultations et révocation');
+  console.log('\nSessions, limite de consultations et révocation');
   r = await api('POST', `/api/links/${link.id}/sessions/${S1}/revoke`, { token: T }); ok('le propriétaire ferme une session de lecture', r.status === 200);
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT, event_type: 'print_attempt' } }); ok('session fermée : le lecteur est déconnecté immédiatement', r.status === 401 && r.data.error.code === 'session_revoked');
   r = await api('GET', FURL, { cookie: VC }); ok('session fermée : fichier inaccessible', r.status === 401);
@@ -249,11 +262,38 @@ try {
   r = await ent('PUT', 'ProtectedLink', { token: T, id: link.id, body: { is_revoked: true, revocation_message: 'Retiré', view_count: 0, access_token: 'z' } });
   ok('révocation (champs protégés ignorés)', r.status === 200 && r.data.is_revoked && r.data.view_count === 2 && r.data.access_token === tk);
   r = await api('GET', `/api/public/links/${tk}`); ok('lien révoqué : 410 et message', r.status === 410 && r.data.error.code === 'revoked');
+  ok("ouverture d'un lien révoqué : signalée par e-mail", (await incidents()).some((m) => /Ouverture d'un lien révoqué/.test(m.subject) && /Adresse IP/.test(m.text)));
   r = await api('GET', FURL, { cookie: VC2 }); ok('fichier inaccessible après révocation', r.status === 410);
   r = await api('GET', `/api/links/${link.id}/sessions`, { token: T }); ok('révocation : toutes les sessions fermées', r.data.length === 0);
   r = await api('POST', `/api/public/links/${tk}/event`, { body: { viewer_token: VT2, event_type: 'print_attempt' } }); ok('aucun événement accepté sur un lien révoqué', r.status === 410);
 
-  console.log('\n● Collaboration');
+  console.log('\nOuverture par le propriétaire (accès personnel tracé)');
+  r = await api('POST', `/api/files/${file.id}/open`, { token: T2 }); ok('ouverture refusée à un autre utilisateur', r.status === 403);
+  r = await api('POST', `/api/files/${file.id}/open`); ok('ouverture refusée sans compte', r.status === 401);
+  r = await api('POST', `/api/files/${file.id}/open`, { token: T }); ok('accès personnel créé pour le propriétaire', r.status === 200 && /^\/v\/[a-f0-9]{48}$/.test(r.data.path)); const OTK = r.data.token;
+  r = await api('POST', `/api/files/${file.id}/open`, { token: T }); ok('accès personnel réutilisé à chaque ouverture', r.data.token === OTK);
+  r = await api('GET', `/api/public/links/${OTK}`); ok('lien personnel inutilisable sans être connecté', r.status === 403 && r.data.error.code === 'owner_only');
+  r = await api('GET', `/api/public/links/${OTK}`, { token: T2 }); ok('lien personnel inutilisable par un autre compte', r.status === 403);
+  r = await api('GET', `/api/public/links/${OTK}`, { token: T }); ok('lecteur sécurisé en accès propriétaire, sans e-mail ni code', r.status === 200 && r.data.owner_access === true && !r.data.requires_email && !r.data.requires_code);
+  r = await api('POST', `/api/public/links/${OTK}/unlock`, { body: { consent_version: CONSENT } }); ok('déverrouillage refusé sans compte', r.status === 403);
+  r = await api('POST', `/api/public/links/${OTK}/unlock`, { token: T }); ok('consentement à la journalisation exigé du propriétaire aussi', r.status === 428);
+  const alertsBefore = (await ent('GET', 'Alert', { token: T, qs: '?limit=500' })).data.length;
+  const ogeo = { source: 'gps', lat: 5.3364, lng: -4.0267, accuracy: 20, city: 'Abidjan', country: "Côte d'Ivoire", country_code: 'CI' };
+  r = await api('POST', `/api/public/links/${OTK}/unlock`, { token: T, body: { consent_version: CONSENT, geo: ogeo, email: 'intrus@x.com', first_name: 'Faux' } });
+  ok('propriétaire : lecture ouverte, session de lecture émise', r.status === 200 && !!r.data.viewer_token); const OVT = r.data.viewer_token;
+  r = await api('POST', `/api/public/links/${OTK}/event`, { body: { viewer_token: OVT, event_type: 'screenshot_attempt', geo: ogeo } }); ok('tentative de capture du propriétaire journalisée', r.status === 200);
+  const ownerLink = (await ent('GET', 'ProtectedLink', { token: T, qs: q({ kind: 'owner' }) })).data[0];
+  ok('accès personnel marqué « owner », sans filigrane ni empreinte', !!ownerLink && ownerLink.config.watermark === false && !ownerLink.config.steg_sequence && ownerLink.config.block_download === false);
+  const oev = (await ent('GET', 'TrackingEvent', { token: T, qs: q({ link_id: ownerLink.id }) })).data;
+  ok('consultation du propriétaire chaînée et géolocalisée', oev.some((e) => e.event_type === 'view' && e.city === 'Abidjan' && e.event_hash && e.file_id === file.id) && oev.some((e) => e.event_type === 'screenshot_attempt'));
+  r = await api('GET', `/api/links/${ownerLink.id}/sessions`, { token: T }); ok('session de lecture au nom du compte, jamais de la saisie', (r.data.items || r.data).some((x) => x.email === owner.email.toLowerCase()) && !(r.data.items || r.data).some((x) => x.email === 'intrus@x.com'));
+  r = await api('GET', `/api/links/${ownerLink.id}/verify`, { token: T }); ok('chaîne de l\'accès personnel intègre', r.status === 200 && (r.data.valid === true || r.data.ok === true));
+  ok('aucune alerte envers soi-même', (await ent('GET', 'Alert', { token: T, qs: '?limit=500' })).data.length === alertsBefore);
+  r = await ent('POST', 'ProtectedLink', { token: T, body: { file_id: file.id, kind: 'owner', code_required: false, config: {} } });
+  ok('accès propriétaire impossible à forger par le CRUD', r.status === 200 && r.data.kind === undefined);
+  await ent('DELETE', 'ProtectedLink', { token: T, id: r.data.id });
+
+  console.log('\nCollaboration');
   r = await api('POST', '/api/collaborators/invite', { token: T2, body: { file_id: file.id, email: 'x@y.com' } }); ok('invitation par un non-propriétaire refusée', r.status === 403);
   r = await api('POST', '/api/collaborators/invite', { token: T, body: { file_id: file.id, email: 'other@test.com', permissions: { can_protect: true, can_approve_requests: true } } });
   ok('invitation', r.status === 200 && r.data.record.invitation_token); const inv = r.data.record;
@@ -282,12 +322,12 @@ try {
   r = await ent('GET', 'ProtectedLink', { token: T }); ok('périmètre SQL : le propriétaire du fichier voit tous les liens de son fichier', r.data.some((l) => l.id === collabLink.id) && r.data.some((l) => l.id === link.id));
   r = await api('GET', fileUrl, { token: T2 }); ok('l\'associé accepté peut lire le fichier', r.status === 200);
 
-  console.log('\n● Modèles de protection');
+  console.log('\nModèles de protection');
   r = await ent('POST', 'ProtectionTemplate', { token: T, body: { name: 'Juridique strict', settings: { block_download: 1, max_views: '3', watermark: true, evil: '<script>' } } });
   ok('modèle créé, paramètres assainis (types forcés, champs inconnus retirés)', r.status === 200 && r.data.settings.block_download === true && r.data.settings.max_views === 3 && !('evil' in r.data.settings));
   r = await ent('GET', 'ProtectionTemplate', { token: T2 }); ok('modèles privés à leur auteur', r.data.length === 0);
 
-  console.log('\n● Administration et secrets');
+  console.log('\nAdministration et secrets');
   r = await ent('GET', 'SiteConfig'); ok('SiteConfig lisible en anonyme', r.status === 200);
   r = await ent('POST', 'SiteConfig', { token: T, body: { company_name: 'Raven' } }); ok('écriture SiteConfig sans grant admin refusée', r.status === 403);
   r = await api('POST', '/api/admin/unlock', { token: T2, body: { code: 'TESTADMIN1' } }); ok('non-admin ne peut pas déverrouiller', r.status === 403);
@@ -321,13 +361,13 @@ try {
   r = await api('POST', '/api/admin/unlock', { web: true, cookie: (await api('POST', '/api/auth/login', { web: true, body: { email: 'owner@test.com', password: 'Str0ng!Pass' } })).cookies.map((c) => c.split(';')[0]).join('; '), body: { code: 'Revone-2027' } });
   ok('grant admin web dans un cookie HttpOnly (jamais dans le corps)', r.status === 200 && !r.data.grant && r.cookies.some((c) => c.startsWith('revone_admin=') && /HttpOnly/.test(c) && /SameSite=Strict/.test(c)));
 
-  console.log('\n● Quotas de stockage');
+  console.log('\nQuotas de stockage');
   r = await api('PUT', `/api/admin/users/${other.id}`, { token: T, admin: G, body: { storage_quota_mb: 1 } }); ok('quota personnalisé (1 Mo) fixé par l\'admin', r.status === 200 && r.data.storage_quota_mb === 1);
   r = await api('POST', '/api/files/upload', { token: T2, raw: true, body: crypto.randomBytes(1_500_000), headers: { 'X-File-Name': 'q.bin' } }); ok('import au-delà du quota refusé (413 quota_exceeded)', r.status === 413 && r.data.error.code === 'quota_exceeded');
   r = await api('POST', '/api/files/upload', { token: T2, raw: true, body: crypto.randomBytes(500_000), headers: { 'X-File-Name': 'q.bin' } }); ok('import dans le quota accepté', r.status === 200);
   r = await api('GET', '/api/account/storage', { token: T2 }); ok('espace restant calculé', r.data.quota_bytes === 1024 * 1024 && r.data.remaining_bytes === 1024 * 1024 - 500_000);
 
-  console.log('\n● Ancrage externe du journal et sauvegarde chiffrée');
+  console.log('\nAncrage externe du journal et sauvegarde chiffrée');
   r = await api('POST', '/api/admin/anchors', { token: T, admin: G }); ok('ancrage créé et publié hors base', r.status === 200 && r.data.created && r.data.anchor.published.file === 'ok');
   const anchorLine = fs.existsSync(anchorFile) ? JSON.parse(fs.readFileSync(anchorFile, 'utf8').trim().split('\n').pop()) : {};
   ok('copie externe de l\'empreinte d\'ancrage', anchorLine.digest === r.data.anchor.digest && anchorLine.events >= 5);
@@ -343,7 +383,7 @@ try {
   rr = spawnSync(process.execPath, ['scripts/restore.js', archive, restoreDir], { env: { ...process.env, BACKUP_KEY }, encoding: 'utf8' });
   ok('restauration complète et vérifiée (base, fichiers authentifiés, chaînes, ancrages)', rr.status === 0 && /Vérification réussie/.test(rr.stdout), rr.stdout + rr.stderr);
 
-  console.log('\n● SMTP');
+  console.log('\nSMTP');
   r = await api('GET', '/api/admin/smtp', { token: T2 }); ok('SMTP interdit aux non-admins', r.status === 403);
   r = await api('PUT', '/api/admin/smtp', { token: T, admin: G, body: { host: 'smtp.exemple.com', port: 587, user: 'u', pass: 'secret!', from: 'REVONE <a@b.com>' } });
   ok('SMTP enregistré, mot de passe jamais renvoyé', r.status === 200 && r.data.has_password && !JSON.stringify(r.data).includes('secret!') && r.data.mode === 'smtp');
@@ -353,7 +393,7 @@ try {
   r = await api('PUT', '/api/admin/smtp', { token: T, admin: G, body: { host: '' } }); ok('retour au mode console', r.data.mode === 'console');
   r = await api('POST', '/api/admin/smtp/test', { token: T, admin: G, body: {} }); ok('test SMTP (mode console)', r.status === 200 && r.data.delivered === false);
 
-  console.log('\n● MFA TOTP, mot de passe oublié');
+  console.log('\nMFA TOTP, mot de passe oublié');
   r = await api('POST', '/api/auth/mfa/setup', { token: T2 }); ok('MFA : configuration', !!r.data.secret); const secret = r.data.secret;
   r = await api('POST', '/api/auth/mfa/enable', { token: T2, body: { code: '000000' } }); ok('MFA : mauvais code refusé', r.status === 400);
   r = await api('POST', '/api/auth/mfa/enable', { token: T2, body: { code: totp(secret) } }); ok('MFA activée et codes de secours', r.data.enabled && r.data.backup_codes.length === 8); const backup = r.data.backup_codes[0];
@@ -362,7 +402,7 @@ try {
   r = await api('POST', '/api/auth/mfa/login', { body: { mfa_token: mt, code: totp(secret) } }); ok('MFA : code valide, jeton', !!r.data.access_token); const T2b = r.data.access_token;
   r = await api('POST', '/api/auth/mfa/login', { body: { mfa_token: mt, code: backup } }); ok('code de secours accepté', !!r.data.access_token);
   r = await api('POST', '/api/auth/mfa/login', { body: { mfa_token: mt, code: backup } }); ok('code de secours à usage unique', r.status === 401);
-  r = await api('POST', '/api/auth/reset-request', { body: { email: 'nobody@nowhere.com' } }); ok('reset : réponse identique pour un e-mail inconnu', r.status === 200);
+  r = await api('POST', '/api/auth/reset-request', { body: { email: 'nobody@nowhere.com' } }); ok('reset : e-mail inconnu signalé (404)', r.status === 404 && r.data.error.code === 'account_not_found');
   r = await api('POST', '/api/auth/reset-request', { body: { email: 'owner@test.com' } });
   await new Promise((z) => setTimeout(z, 200));
   const mailTxt = (await api('GET', '/api/dev/outbox')).data.messages[0].text; const rtoken = /token=([a-f0-9]+)/.exec(mailTxt)[1];
@@ -374,7 +414,7 @@ try {
   for (let i = 0; i < 5; i++) await api('POST', '/api/auth/login', { body: { email: 'owner@test.com', password: 'bad' } });
   r = await api('POST', '/api/auth/login', { body: { email: 'owner@test.com', password: 'N3w!Passw0rd' } }); ok('verrouillage après 5 échecs', r.status === 429);
 
-  console.log('\n● Droits RGPD : export et suppression du compte');
+  console.log('\nDroits RGPD : export et suppression du compte');
   r = await api('GET', '/api/account/export', { token: T3 });
   const exported = Buffer.isBuffer(r.data) ? JSON.parse(r.data.toString('utf8')) : r.data;
   ok('export complet au format JSON (pièce jointe)', r.status === 200 && /attachment/.test(r.headers.get('content-disposition')) && exported.format === 'revone-export-v1' && exported.files.length >= 4 && exported.tracking_events.length >= 5);
@@ -389,7 +429,7 @@ try {
   r = await api('POST', '/api/auth/login', { body: { email: 'other@test.com', password: 'Str0ng!Pass' } }); ok('le compte supprimé ne peut plus se connecter', r.status === 401);
   r = await api('GET', `/api/entities/DocumentCollaborator/${inv.id}`, { token: T3 }); ok('collaborations du compte supprimé effacées', r.status === 404);
 
-  console.log('\n● Santé, référencement, en-têtes');
+  console.log('\nSanté, référencement, en-têtes');
   r = await api('GET', '/api/health'); ok('santé : base et disque', r.status === 200 && r.data.ok && r.data.checks.database === 'ok' && !!r.data.version);
   ok('en-têtes : Permissions-Policy autorise la géolocalisation du site uniquement', /geolocation=\(self\)/.test(r.headers.get('permissions-policy')) && r.headers.get('x-content-type-options') === 'nosniff');
   ok('identifiant de requête renvoyé', /^[\w-]{8,}$/.test(r.headers.get('x-request-id') || ''));
@@ -398,14 +438,67 @@ try {
   r = await api('DELETE', '/api/auth/me', { token: T3 }); ok('méthode non autorisée : 405', r.status === 405);
   r = await api('POST', '/api/entities/Alert', { token: T3, raw: true, body: '{"type":', headers: { 'Content-Type': 'application/json' } }); ok('JSON invalide : 400', r.status === 400);
 
-  console.log('\n● Persistance après redémarrage');
+  console.log('\nConnexion avec Google');
+  // Faux serveur de jetons : le « code » transporte les attributs que Google renverrait
+  const fakeGoogle = http.createServer((req, res) => {
+    let body = ''; req.on('data', (d) => (body += d)); req.on('end', () => {
+      const claims = JSON.parse(Buffer.from(new URLSearchParams(body).get('code'), 'base64url').toString());
+      const idToken = `x.${Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'test-client', exp: Math.floor(Date.now() / 1000) + 600, email_verified: true, ...claims })).toString('base64url')}.y`;
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ id_token: idToken }));
+    });
+  });
+  await new Promise((resolve) => fakeGoogle.listen(PORT + 100, '127.0.0.1', resolve));
+  const hop = async (url, cookie) => { const res = await fetch(BASE + url, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} }); return { status: res.status, to: res.headers.get('location') || '', cookies: res.headers.getSetCookie() }; };
+  async function google(claims, { redirect, state, nonce } = {}) {
+    const start = await hop(`/api/auth/google/start${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`);
+    const auth = new URL(start.to);
+    const code = Buffer.from(JSON.stringify({ nonce: nonce || auth.searchParams.get('nonce'), ...claims })).toString('base64url');
+    const back = await hop(`/api/auth/google/callback?code=${code}&state=${state || auth.searchParams.get('state')}`, cookieValue(start.cookies, 'revone_oauth'));
+    return { start, auth, back, session: cookieValue(back.cookies, 'revone_session') };
+  }
+  r = await api('GET', '/api/auth/providers'); ok('fournisseur Google annoncé', r.data.google === true);
+  const nina = { sub: 'g-100', email: 'nina@gmail.com', given_name: 'Nina', family_name: 'Bamba' };
+  let g = await google(nina);
+  ok('départ vers Google avec état, nonce et PKCE', g.start.status === 302 && g.auth.host === 'accounts.google.com' && g.auth.searchParams.get('code_challenge_method') === 'S256' && !!g.auth.searchParams.get('state') && g.auth.searchParams.get('redirect_uri').endsWith('/api/auth/google/callback'));
+  ok('première visite : finalisation demandée, aucune session', g.back.to === `${ORIGIN}/register?google=1` && !g.session);
+  const signup = cookieValue(g.back.cookies, 'revone_google_signup');
+  r = await api('GET', '/api/auth/google/pending', { cookie: signup }); ok('identité en attente relue', r.data.pending?.email === 'nina@gmail.com' && r.data.pending.first_name === 'Nina');
+  r = await api('POST', '/api/auth/google/complete', { cookie: signup, web: true, body: {} }); ok('création Google refusée sans acceptation des conditions', r.status === 400);
+  r = await api('POST', '/api/auth/google/complete', { cookie: signup, body: { accept_terms: true } }); ok('création Google refusée sans en-tête client (CSRF)', r.status === 401);
+  r = await api('POST', '/api/auth/google/complete', { cookie: signup, web: true, body: { accept_terms: true, profile: { country: 'Bénin' } } });
+  ok('compte Google créé et connecté', r.status === 200 && r.data.user.email === 'nina@gmail.com' && r.data.user.has_password === false && r.data.user.google_linked === true && !!cookieValue(r.cookies, 'revone_session'));
+  g = await google(nina, { redirect: '/files' }); ok('retour : session ouverte et page demandée', g.back.to === `${ORIGIN}/files` && !!g.session);
+  g = await google(nina, { redirect: '//evil.example' }); ok('redirection externe ignorée', g.back.to === `${ORIGIN}/dashboard`);
+  g = await google(nina, { state: 'faux' }); ok('état falsifié refusé', g.back.to.endsWith('google=expired') && !g.session);
+  g = await google(nina, { nonce: 'faux' }); ok('nonce falsifié refusé', g.back.to.endsWith('google=failed') && !g.session);
+  g = await google({ ...nina, aud: 'autre-client' }); ok('jeton destiné à une autre application refusé', g.back.to.endsWith('google=failed'));
+  g = await google({ sub: 'g-101', email: 'x@gmail.com', email_verified: false }); ok('adresse Google non vérifiée refusée', g.back.to.endsWith('google=unverified'));
+  r = await api('POST', '/api/auth/login', { body: { email: 'nina@gmail.com', password: 'Str0ng!Pass' } }); ok('compte sans mot de passe : invitation à utiliser Google', r.status === 401 && r.data.error.code === 'google_account');
+  g = await google(nina); const gs = g.session;
+  r = await api('POST', '/api/account/delete', { cookie: gs, web: true, body: { confirm: 'SUPPRIMER' } }); ok('action sensible : mot de passe à définir d\'abord', r.status === 400 && r.data.error.code === 'password_not_set');
+  r = await api('POST', '/api/auth/mfa/setup', { cookie: gs, web: true });
+  await api('POST', '/api/auth/mfa/enable', { cookie: gs, web: true, body: { code: totp(r.data.secret) } });
+  g = await google(nina); ok('double authentification exigée après Google', g.back.to.includes('/login?redirect=') && g.back.to.includes('#mfa=') && !g.session);
+
+  await api('POST', '/api/auth/register', { body: { email: 'paul@societe.test', password: 'Str0ng!Pass', first_name: 'Paul', last_name: 'A' } });
+  g = await google({ sub: 'g-200', email: 'paul@societe.test', hd: 'societe.test' });
+  ok('inscription non confirmée reprise par Google', !!g.session);
+  r = await api('POST', '/api/auth/login', { body: { email: 'paul@societe.test', password: 'Str0ng!Pass' } }); ok('mot de passe posé avant confirmation effacé', r.status === 401);
+  await api('POST', '/api/auth/register', { body: { email: 'marc@autre.test', password: 'Str0ng!Pass', first_name: 'Marc', last_name: 'B' } });
+  await api('POST', '/api/auth/verify-otp', { body: { email: 'marc@autre.test', otpCode: await lastOtp() } });
+  g = await google({ sub: 'g-300', email: 'marc@autre.test' }); ok('compte confirmé hors Google : pas de liaison automatique', g.back.to.endsWith('google=use_password') && !g.session);
+  g = await google({ sub: 'g-300', email: 'marc@autre.test', hd: 'autre.test' }); ok('compte confirmé sur domaine Google : liaison', !!g.session);
+  g = await google({ sub: 'g-999', email: 'marc@autre.test', hd: 'autre.test' }); ok('autre compte Google sur la même adresse refusé', g.back.to.endsWith('google=conflict'));
+  fakeGoogle.close();
+
+  console.log('\nPersistance après redémarrage');
   for (let i = 0; i < 5; i++) await api('POST', '/api/admin/unlock', { token: T3, body: { code: 'mauvais-code' } });
   r = await api('POST', '/api/admin/unlock', { token: T3, body: { code: 'mauvais-code' } }); ok('limite de débit atteinte sur le code admin', r.status === 429);
   await stopServer(); startServer(); await waitUp();
   r = await api('POST', '/api/admin/unlock', { token: T3, body: { code: 'Revone-2027' } }); ok('limite de débit conservée après redémarrage', r.status === 429);
   r = await api('GET', fileUrl, { token: T3 }); ok('fichiers chiffrés lisibles après redémarrage', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
-} catch (e) { fail++; console.error('\n✖ Exception du test :', e.stack || e, '\n--- logs serveur ---\n', logs); }
+} catch (e) { fail++; console.error('\nException du test :', e.stack || e, '\n--- logs serveur ---\n', logs); }
 await stopServer();
-console.log(`\n${fail === 0 ? '✅' : '❌'}  ${pass} réussis, ${fail} échecs\n`);
+console.log(`\n${fail === 0 ? 'Succès' : 'Échec'} : ${pass} réussis, ${fail} échecs\n`);
 try { fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.warn(`(nettoyage du dossier temporaire incomplet : ${e.code})`); }
 process.exit(fail ? 1 : 0);

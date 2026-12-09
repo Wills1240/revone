@@ -4,10 +4,10 @@ import fsp from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import {
-  getEntity, updateEntity, getUpload, insertUpload, storageUsedBy, userById, acceptedCollaborationsForUrl,
+  getEntity, updateEntity, insertEntity, selectEntities, getUpload, insertUpload, storageUsedBy, userById, acceptedCollaborationsForUrl,
 } from '../db/index.js';
 import { config } from '../config.js';
-import { newId } from '../security.js';
+import { newId, randomToken } from '../security.js';
 import { HttpError, badRequest, forbidden, notFound, unauthorized } from '../http.js';
 import { acceptedCollab } from '../policy.js';
 import { EncryptStream, newFileKey, ENC_ALG, uploadPath, openDecryptedStream, diskFreeBytes, IntegrityError } from '../storage.js';
@@ -180,6 +180,40 @@ export function registerFileRoutes(r) {
   r.get('/api/account/storage', (ctx) => {
     if (!ctx.user) throw unauthorized();
     return storageInfo(userById(ctx.user.id));
+  });
+
+  // Ouverture d'un document par son propriétaire. Elle passe par le lecteur sécurisé, exactement comme pour un
+  // destinataire (consentement, géolocalisation, détection des captures, journal chaîné, carte, rapports), sans
+  // filigrane, via un accès personnel au document (kind « owner ») que seul le propriétaire connecté peut ouvrir :
+  // le lien seul ne donne accès à rien. Téléchargement et impression lui restent permis, et sont journalisés.
+  r.post('/api/files/:id/open', (ctx) => {
+    if (!ctx.user) throw unauthorized();
+    const user = ctx.user;
+    const file = getEntity('TrackedFile', ctx.params.id); if (!file) throw notFound();
+    if (file.created_by_id !== user.id) throw forbidden('Seul le propriétaire du document peut l\'ouvrir depuis son espace.');
+    if (!file.file_url) throw badRequest('Ce document n\'a pas de contenu enregistré.');
+    const email = String(user.email || '').trim().toLowerCase();
+    const config = {
+      owner_user_id: user.id, collaborator_user_id: null, collaborator_name: null,
+      recipient_name: user.full_name || '', recipient_email: email, require_email: false,
+      file_url: file.file_url, file_type: file.file_type, display_name: file.display_name, original_name: file.original_name,
+      // Le propriétaire lit son propre document tel quel : ni filigrane, ni empreinte sur ses copies
+      watermark: false, watermark_text: '',
+      block_screenshot: true, block_copy: true, block_devtools: true, block_download: false, block_print: false,
+      allow_request: false, geo_lock: false, geo_pin: null, max_views: 0,
+      stego_combination: false, steg_sequence: '', fingerprint_sequence: [],
+    };
+    const existing = selectEntities('ProtectedLink', { file_id: file.id, kind: 'owner' })
+      .find((l) => !l.is_revoked && l.config?.owner_user_id === user.id);
+    const link = existing
+      ? updateEntity('ProtectedLink', existing.id, { config: { ...existing.config, ...config } })
+      : insertEntity('ProtectedLink', {
+        kind: 'owner', file_id: file.id, access_token: randomToken(24), config,
+        is_revoked: false, revocation_message: '', view_count: 0, expires_at: null,
+        code_required: false, code_max_uses: 1, code_ttl_minutes: 0,
+        authorized_viewer_ids: [], authorized_approver_ids: [user.id],
+      }, user);
+    return { token: link.access_token, path: `/v/${link.access_token}` };
   });
 
   // Empreinte forensique permanente : générée une seule fois par fichier, partagée entre propriétaire et associés autorisés.

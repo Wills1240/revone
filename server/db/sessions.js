@@ -2,7 +2,7 @@
 import { db } from './connection.js';
 import { sha256 } from '../security.js';
 
-// ── Limitation de débit (survit aux redémarrages) ────────────────────────────
+// Limitation de débit (survit aux redémarrages)
 // Les clés sont hachées : aucune adresse e-mail ni IP n'est stockée en clair dans cette table.
 const rateStmt = db.prepare(`
   INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
@@ -19,7 +19,7 @@ export function hitRateLimit(key, max, windowMs) {
 export const resetRateLimit = (key) => db.prepare('DELETE FROM rate_limits WHERE key = ?').run(sha256(`rl:${key}`));
 export const purgeRateLimits = () => db.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').run(Date.now()).changes;
 
-// ── Sessions de lecture ──────────────────────────────────────────────────────
+// Sessions de lecture
 export function createViewerSession(s) {
   db.prepare(`INSERT INTO viewer_sessions (id, link_id, email, name, ip, ua_hash, device, consent_version, created_at, last_seen_at, expires_at)
     VALUES (@id, @link_id, @email, @name, @ip, @ua_hash, @device, @consent_version, @created_at, @last_seen_at, @expires_at)`).run(s);
@@ -42,7 +42,7 @@ export const deleteLinkSessions = (linkId) => db.prepare('DELETE FROM viewer_ses
 // Les sessions expirées depuis plus de 30 jours n'ont plus d'utilité
 export const purgeViewerSessions = () => db.prepare('DELETE FROM viewer_sessions WHERE expires_at < ?').run(Date.now() - 30 * 86400_000).changes;
 
-// ── Ancrages du journal ─────────────────────────────────────────────────────
+// Ancrages du journal
 export const lastAnchor = () => db.prepare('SELECT * FROM anchors ORDER BY id DESC LIMIT 1').get() || null;
 export const listAnchors = (limit = 50) => db.prepare('SELECT * FROM anchors ORDER BY id DESC LIMIT ?').all(limit);
 export function insertAnchor(a) {

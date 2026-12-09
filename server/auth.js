@@ -75,7 +75,7 @@ export function authenticate(req) {
 
 export function requireUser(ctx) { if (!ctx.user) throw unauthorized(); return ctx.user; }
 
-// ── Accès administrateur : rôle + code d'accès validé (grant de 1 h) ─────────
+// Accès administrateur : rôle + code d'accès validé (grant de 1 h)
 export function issueAdminGrant(user) { return signToken({ kind: 'admin', sub: user.id, tv: user.token_version }, ADMIN_GRANT_TTL); }
 export function adminGrantFor(req, user, via) {
   if (!user || user.role !== 'admin') return null;

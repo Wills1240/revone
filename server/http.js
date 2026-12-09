@@ -105,7 +105,7 @@ export function sendJson(res, status, body, headers = {}) {
   res.end(data);
 }
 
-// ── En-têtes de sécurité ─────────────────────────────────────────────────────
+// En-têtes de sécurité
 // Services tiers appelés depuis le navigateur, uniquement après consentement explicite du lecteur (géolocalisation).
 export const GEO_PROVIDERS = ['https://ipapi.co', 'https://api.bigdatacloud.net'];
 export function baseSecurityHeaders(res) {

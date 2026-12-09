@@ -131,7 +131,7 @@ export function listBackups() {
 }
 export const lastBackupInfo = () => { try { return JSON.parse(kvGet('last_backup') || 'null'); } catch { return null; } };
 
-// ── Lecture d'une archive ────────────────────────────────────────────────────
+// Lecture d'une archive
 async function readHeader(file) {
   const fh = await fsp.open(file, 'r');
   try {

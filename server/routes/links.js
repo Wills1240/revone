@@ -5,7 +5,8 @@ import { hmac, randomCode, randomToken } from '../security.js';
 import { rateLimit } from '../limits.js';
 import { acceptedCollab, policies } from '../policy.js';
 import { config } from '../config.js';
-import { sendMail, accessCodeMail, inviteMail, shareMail } from '../mailer.js';
+import { sendMail, accessCodeMail, accessRejectedMail, inviteMail, shareMail } from '../mailer.js';
+import { deliver } from '../mail/notify.js';
 import { verifyChain } from '../events.js';
 import { log } from '../logger.js';
 import { alertMeta } from '../alertCategory.js';
@@ -56,7 +57,7 @@ export function registerLinkRoutes(r) {
     return { ok: true, delivered: res.delivered, mode: res.mode };
   });
 
-  // ── Demandes d'accès ───────────────────────────────────────────────────────
+  // Demandes d'accès
   function loadPendingRequest(ctx) {
     if (!ctx.user) throw unauthorized();
     const req = getEntity('AccessRequest', ctx.params.id); if (!req) throw notFound();
@@ -77,8 +78,8 @@ export function registerLinkRoutes(r) {
     updateEntity('AccessRequest', req.id, { status: 'approved', responded_at: nowIso(), responded_by_id: ctx.user.id, issued_code_id: record.id });
     insertEntity('Alert', {
       link_id: link.id, file_id: link.file_id, owner_id: link.config?.owner_user_id || link.created_by_id, authorized_viewer_ids: link.authorized_viewer_ids || [],
-      type: 'access_approved', severity: 'info', ...alertMeta('access_approved', 'info'), target_url: '/requests', title: 'Demande approuvée — code émis', is_read: false,
-      message: `${req.requester_name || req.requester_email} — ${isAction ? `action « ${type} »` : 'accès au document'} (code ${record.code_preview})`,
+      type: 'access_approved', severity: 'info', ...alertMeta('access_approved', 'info'), target_url: '/requests', title: 'Demande approuvée : code émis', is_read: false,
+      message: `${req.requester_name || req.requester_email}, ${isAction ? `action « ${type} »` : 'accès au document'} (code ${record.code_preview})`,
     }, ctx.user);
     let emailed = false;
     if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req.requester_email || '')) {
@@ -90,10 +91,11 @@ export function registerLinkRoutes(r) {
     const { req, link } = loadPendingRequest(ctx);
     updateEntity('AccessRequest', req.id, { status: 'rejected', responded_at: nowIso(), responded_by_id: ctx.user.id });
     insertEntity('Alert', { link_id: link.id, file_id: link.file_id, owner_id: link.config?.owner_user_id || link.created_by_id, authorized_viewer_ids: link.authorized_viewer_ids || [], type: 'access_rejected', severity: 'info', ...alertMeta('access_rejected', 'info'), target_url: '/requests', title: 'Demande rejetée', is_read: false, message: `${req.requester_name || req.requester_email}` }, ctx.user);
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req.requester_email || '')) deliver(req.requester_email, accessRejectedMail({ fileName: link.config?.display_name || 'Document' }));
     return { ok: true };
   });
 
-  // ── Collaborateurs ─────────────────────────────────────────────────────────
+  // Collaborateurs
   r.post('/api/collaborators/invite', async (ctx) => {
     const u = ctx.user; if (!u) throw unauthorized();
     if (!rateLimit(`invite:${u.id}`, 40, 3600_000).ok) throw new HttpError(429, 'Trop d\'invitations. Réessayez plus tard.', 'rate_limited');
@@ -138,11 +140,11 @@ export function registerLinkRoutes(r) {
     if (!ctx.user) throw unauthorized();
     const c = selectEntities('DocumentCollaborator', { invitation_token: ctx.params.token })[0];
     if (!c) throw notFound('Invitation introuvable.');
-    if (lc(c.collaborator_email) !== lc(ctx.user.email)) throw new HttpError(403, 'Cette invitation est destinée à une autre adresse e-mail.', 'email_mismatch', { invited_email: c.collaborator_email.replace(/^(.).*(@.*)$/, '$1•••$2') });
+    if (lc(c.collaborator_email) !== lc(ctx.user.email)) throw new HttpError(403, 'Cette invitation est destinée à une autre adresse e-mail.', 'email_mismatch', { invited_email: c.collaborator_email.replace(/^(.).*(@.*)$/, '$1***$2') });
     return c;
   });
 
-  // ── Sessions de lecture ouvertes sur un lien (propriétaire et associés autorisés) ──
+  // Sessions de lecture ouvertes sur un lien (propriétaire et associés autorisés)
   function manageableLink(ctx) {
     if (!ctx.user) throw unauthorized();
     const link = getEntity('ProtectedLink', ctx.params.id); if (!link) throw notFound();
@@ -171,7 +173,7 @@ export function registerLinkRoutes(r) {
     return { ok: true, revoked: n };
   });
 
-  // ── Vérification de la chaîne de traçabilité d'un lien (recalcul côté serveur) ──
+  // Vérification de la chaîne de traçabilité d'un lien (recalcul côté serveur)
   r.get('/api/links/:id/verify', (ctx) => {
     if (!ctx.user) throw unauthorized();
     const link = getEntity('ProtectedLink', ctx.params.id);

@@ -16,6 +16,7 @@ import { codeHash } from './links.js';
 import { streamUpload } from './files.js';
 import { config } from '../config.js';
 import { sendMail, firstViewMail } from '../mailer.js';
+import { notifyAccessRequest } from '../mail/notify.js';
 import { log } from '../logger.js';
 
 const lc = (s) => String(s || '').trim().toLowerCase();
@@ -24,12 +25,12 @@ const HIDDEN_CFG = ['file_url', 'owner_user_id', 'collaborator_user_id', 'collab
 const CLIENT_EVENTS = {
   print_attempt: ['warning', 'Tentative d\'impression restreinte'], copy_attempt: ['warning', 'Tentative de copie restreinte'],
   download_attempt: ['warning', 'Téléchargement restreint'], screenshot_attempt: ['warning', 'Capture d\'écran détectée et journalisée'],
-  devtools_open: ['warning', 'Outils développeur ouverts'], download: ['info', 'Document téléchargé (autorisé)'], print: ['info', 'Document imprimé (autorisé)'], screenshot: ['info', 'Capture autorisée'],
+  devtools_open: ['warning', 'Outils développeur ouverts'], context_menu_attempt: ['warning', 'Clic droit bloqué'], drag_attempt: ['warning', 'Glisser-déposer bloqué'], download: ['info', 'Document téléchargé (autorisé)'], print: ['info', 'Document imprimé (autorisé)'], screenshot: ['info', 'Capture autorisée'],
 };
 // Événements purement informatifs : jamais journalisés ni signalés (changer de fenêtre n'est pas une infraction)
 const IGNORED_EVENTS = new Set(['visibility_hidden']);
 // Anti-doublon d'UN SEUL geste (touche enfoncée puis relâchée, double envoi) : 1,2 s.
-const DEDUPE_MS = { print_attempt: 1200, copy_attempt: 1200, download_attempt: 1200, screenshot_attempt: 1200, devtools_open: 2000 };
+const DEDUPE_MS = { print_attempt: 1200, copy_attempt: 1200, download_attempt: 1200, screenshot_attempt: 1200, devtools_open: 2000, context_menu_attempt: 10_000, drag_attempt: 10_000 };
 const REQUEST_TYPES = ['access', 'download', 'print', 'screenshot'];
 const REQUEST_LABELS = { access: 'accès', download: 'téléchargement', print: 'impression', screenshot: 'capture d\'écran' };
 const VIEWER_COOKIE = 'rv_viewer';
@@ -55,7 +56,24 @@ function loadLink(ctx, opts) {
   return link;
 }
 
-// ── Sessions de lecture ──────────────────────────────────────────────────────
+// Accès personnel du propriétaire : seul le propriétaire, connecté à son compte, peut l'ouvrir (le lien seul ne suffit pas)
+const isOwnerAccess = (link) => link?.kind === 'owner';
+function assertOwnerAccess(ctx, link) {
+  if (!isOwnerAccess(link)) return;
+  if (!ctx.user || ctx.user.id !== link.config?.owner_user_id) {
+    throw new HttpError(403, 'Cet accès est personnel : il est réservé au propriétaire du document, connecté à son compte REVONE.', 'owner_only');
+  }
+}
+
+// Accès refusé hors du formulaire (lien fermé, session détournée) : journalisé et signalé, une fois par minute et par origine
+function reportRefusal(ctx, link, { event = 'access_denied', title, reason, ownerToo = false }) {
+  if (!shouldAlert(`refus:${link.id}:${ctx.ip}:${title}`, 60_000)) return;
+  const geo = resolveGeo(ctx.req, ctx.body?.geo);
+  recordEvent({ link, event_type: event, blocked: true, geo, ownerToo, alert: { type: event, severity: 'warning', title, message: reason, device: String(ctx.req.headers['user-agent'] || '').slice(0, 200) } });
+}
+const CLOSED_LINK = { revoked: 'Ouverture d\'un lien révoqué', expired: 'Ouverture d\'un lien expiré', limit_reached: 'Ouverture au delà du nombre de consultations' };
+
+// Sessions de lecture
 function issueViewerSession(ctx, link, { email, name, device, consentVersion }) {
   const now = Date.now();
   const ttl = config.viewerSessionMinutes * 60_000;
@@ -85,13 +103,20 @@ function viewerSession(ctx, link, { allowCookie = false } = {}) {
     if (s?.revoked_at) throw new HttpError(401, 'Votre session de lecture a été fermée par le propriétaire du document.', 'session_revoked');
     throw expired();
   }
-  if (s.ua_hash !== uaHash(ctx.req)) throw new HttpError(401, 'Session de lecture liée à un autre appareil.', 'session_device_mismatch');
-  if (config.viewerBindIp && s.ip !== ctx.ip) throw new HttpError(401, 'Session de lecture liée à un autre réseau. Rechargez la page pour vous identifier à nouveau.', 'session_network_mismatch');
+  const who = `${s.name || 'Lecteur anonyme'}${s.email ? ` (${s.email})` : ''}`;
+  if (s.ua_hash !== uaHash(ctx.req)) {
+    reportRefusal(ctx, link, { event: 'unauthorized_attempt', title: 'Session de lecture utilisée sur un autre appareil', reason: `La session de ${who} a été présentée par un autre navigateur.` });
+    throw new HttpError(401, 'Session de lecture liée à un autre appareil.', 'session_device_mismatch');
+  }
+  if (config.viewerBindIp && s.ip !== ctx.ip) {
+    reportRefusal(ctx, link, { event: 'unauthorized_attempt', title: 'Session de lecture utilisée depuis un autre réseau', reason: `La session de ${who} a été présentée depuis une autre adresse.` });
+    throw new HttpError(401, 'Session de lecture liée à un autre réseau. Rechargez la page pour vous identifier à nouveau.', 'session_network_mismatch');
+  }
   if (now - s.last_seen_at > 60_000) touchViewerSession(s.id, { lastSeenAt: now });
   return s;
 }
 
-function createAccessRequest(link, { email, name, message, type }) {
+function createAccessRequest(link, { email, name, message, type, geo }) {
   const key = `areq:${link.id}:${lc(email)}:${type}`;
   if (!rateLimit(key, 5, 3600_000).ok) throw new HttpError(429, 'Demande déjà transmise récemment. Patientez avant de réessayer.', 'rate_limited');
   const owner = link.config?.owner_user_id || link.created_by_id || null;
@@ -100,6 +125,7 @@ function createAccessRequest(link, { email, name, message, type }) {
     requester_email: lc(email) || 'non renseigné', requester_name: String(name || 'Lecteur').slice(0, 160),
     message: String(message || '').slice(0, 1000), request_type: type, status: 'pending',
   }, null);
+  notifyAccessRequest(link, { requester: req.requester_name, email: req.requester_email, kind: type === 'access' ? 'Accès au document' : REQUEST_LABELS[type], message: req.message, place: geoLabel(geo), geo });
   createAlert(link, {
     type: 'access_request', severity: 'info',
     title: type === 'access' ? 'Nouvelle demande d\'accès' : `Demande d'autorisation : ${REQUEST_LABELS[type]}`,
@@ -132,10 +158,10 @@ function consumeCode(link, plain, { email, scope, actionType }) {
 // et sans créer de demande d'accès (une demande n'existe que si la personne la formule elle-même).
 function reportUnknownVisitor(link, { email, name, ip, geo, reason }) {
   const key = `unk:${link.id}:${lc(email) || ip}`;
-  const alert = shouldAlert(key, 10 * 60_000)
-    ? { type: 'unauthorized_attempt', severity: 'warning', title: 'Tentative d\'accès par une personne non reconnue', message: `${name ? `${name}, ` : ''}${email || 'e-mail non renseigné'} : ${reason}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}` }
-    : null;
-  recordEvent({ link, event_type: 'unauthorized_attempt', blocked: true, geo, alert });
+  const found = { type: 'unauthorized_attempt', severity: 'warning', title: 'Tentative d\'accès par une personne non reconnue', message: `${name ? `${name}, ` : ''}${email || 'e-mail non renseigné'} : ${reason}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}` };
+  const alert = shouldAlert(key, 10 * 60_000) ? found : null;
+  const notice = shouldAlert(`mail:${key}`, 60_000) ? found : null;
+  recordEvent({ link, event_type: 'unauthorized_attempt', blocked: true, geo, alert, notice });
 }
 
 // Empreinte d'appareil déclarée par le navigateur : liste blanche de champs, longueurs bornées.
@@ -157,7 +183,7 @@ async function notifyFirstView(link, { label, geo, device }) {
     if (profile && profile.notify_first_view === false) return;
     await sendMail({
       to: owner.email,
-      ...firstViewMail({ fileName: link.config?.display_name || 'Document', viewer: label, place: geoLabel(geo), device, at: nowIso(), url: `${config.appUrl}/history` }),
+      ...firstViewMail({ fileName: link.config?.display_name || 'Document', viewer: label, place: geoLabel(geo), geo, device, at: nowIso(), url: `${config.appUrl}/history` }),
     });
   } catch (e) { log.warn('mail.first_view_failed', { link: link.id, error: e.message }); }
 }
@@ -166,9 +192,17 @@ export function registerPublicRoutes(r) {
   // Informations minimales pour afficher la bonne étape (aucun secret)
   r.get('/api/public/links/:token', (ctx) => {
     limited(`pl:${ctx.ip}`, 120, 60_000, 'Trop de requêtes.');
-    const link = loadLink(ctx, { forView: true });
+    const link = findLinkByToken(ctx.params.token);
+    try {
+      assertLinkUsable(link, { forView: true });
+      assertOwnerAccess(ctx, link);
+    } catch (err) {
+      if (link && CLOSED_LINK[err.code]) reportRefusal(ctx, link, { title: CLOSED_LINK[err.code], reason: 'Quelqu\'un a tenté d\'ouvrir ce document alors que le lien ne le permet plus.' });
+      else if (link && err.code === 'owner_only') reportRefusal(ctx, link, { title: 'Ouverture de votre accès personnel par un tiers', reason: 'Quelqu\'un a tenté d\'utiliser votre lien personnel sans être connecté à votre compte.', ownerToo: true });
+      throw err;
+    }
     return {
-      link_id: link.id, requires_email: needsEmail(link), requires_code: needsCode(link),
+      link_id: link.id, requires_email: needsEmail(link), requires_code: needsCode(link), owner_access: isOwnerAccess(link),
       consent_version: config.geoConsentVersion,
       config: publicConfig(link.config),
       file: { display_name: link.config?.display_name || 'Document', original_name: link.config?.original_name || link.config?.display_name || 'Document', file_type: link.config?.file_type || '' },
@@ -180,6 +214,7 @@ export function registerPublicRoutes(r) {
   r.post('/api/public/links/:token/identify', (ctx) => {
     limited(`idf:${ctx.ip}`, 30, 15 * 60_000);
     const link = loadLink(ctx, { forView: true });
+    assertOwnerAccess(ctx, link);
     limited(`idfl:${link.id}`, 200, 3600_000);
     const email = lc(ctx.body.email); const name = [ctx.body.first_name, ctx.body.last_name].filter(Boolean).join(' ').trim().slice(0, 160);
     if (!EMAIL_RE.test(email) || email.length > 200) throw badRequest('Adresse e-mail invalide.');
@@ -193,6 +228,7 @@ export function registerPublicRoutes(r) {
   r.post('/api/public/links/:token/request', (ctx) => {
     limited(`req:${ctx.ip}`, 20, 3600_000);
     const link = loadLink(ctx);
+    assertOwnerAccess(ctx, link);
     const type = REQUEST_TYPES.includes(ctx.body.type) ? ctx.body.type : 'access';
     let email = lc(ctx.body.email);
     if (type !== 'access') {
@@ -203,7 +239,7 @@ export function registerPublicRoutes(r) {
     if (type === 'access' && (!EMAIL_RE.test(email) || email.length > 200)) throw badRequest('Adresse e-mail invalide.');
     const name = [ctx.body.first_name, ctx.body.last_name].filter(Boolean).join(' ').trim() || String(ctx.body.name || 'Lecteur');
     const message = type === 'access' ? ctx.body.message : `DEMANDE : ${REQUEST_LABELS[type]}. ${ctx.body.message || 'Sans motif.'}`;
-    createAccessRequest(link, { email, name: name.slice(0, 160), type, message });
+    createAccessRequest(link, { email, name: name.slice(0, 160), type, message, geo: resolveGeo(ctx.req, ctx.body.geo) });
     return { ok: true };
   });
 
@@ -211,8 +247,12 @@ export function registerPublicRoutes(r) {
   r.post('/api/public/links/:token/unlock', (ctx) => {
     limited(`unl:${ctx.ip}`, 40, 15 * 60_000);
     let link = loadLink(ctx, { forView: true });
-    const b = ctx.body; const email = lc(b.email);
-    const name = [b.first_name, b.last_name].filter(Boolean).join(' ').trim().slice(0, 160);
+    assertOwnerAccess(ctx, link);
+    const ownerAccess = isOwnerAccess(link);
+    const b = ctx.body;
+    // Accès personnel : l'identité est celle du compte du propriétaire, jamais une saisie
+    const email = ownerAccess ? lc(link.config?.recipient_email) : lc(b.email);
+    const name = ownerAccess ? String(link.config?.recipient_name || '').slice(0, 160) : [b.first_name, b.last_name].filter(Boolean).join(' ').trim().slice(0, 160);
     if (b.consent_version !== config.geoConsentVersion) {
       throw new HttpError(428, 'Votre accord sur la journalisation de la consultation est requis pour ouvrir ce document.', 'consent_required', { consent_version: config.geoConsentVersion });
     }
@@ -222,7 +262,10 @@ export function registerPublicRoutes(r) {
 
     if (needsCode(link)) {
       const rl = rateLimit(`code:${link.id}:${ctx.ip}`, 6, 15 * 60_000);
-      if (!rl.ok) throw new HttpError(429, `Trop d'essais. Réessayez dans ${Math.ceil(rl.retryAfter / 60)} min.`, 'rate_limited', { retryAfter: rl.retryAfter });
+      if (!rl.ok) {
+        if (shouldAlert(`blocage:${link.id}:${ctx.ip}`, 15 * 60_000)) recordEvent({ link, event_type: 'code_invalid', blocked: true, geo, device_fp, alert: { type: 'code_invalid', severity: 'critical', title: 'Essais de code répétés, accès bloqué', message: `${name || 'Lecteur'}${email ? ` (${email})` : ''} insiste après plusieurs codes incorrects.` } });
+        throw new HttpError(429, `Trop d'essais. Réessayez dans ${Math.ceil(rl.retryAfter / 60)} min.`, 'rate_limited', { retryAfter: rl.retryAfter });
+      }
     }
     if (needsEmail(link) && (!EMAIL_RE.test(email) || lc(link.config.recipient_email) !== email)) {
       reportUnknownVisitor(link, { email, name, ip: ctx.ip, geo, reason: 'adresse e-mail non autorisée' });
@@ -231,10 +274,9 @@ export function registerPublicRoutes(r) {
     if (needsCode(link)) {
       const rec = String(b.code || '').trim() ? consumeCode(link, b.code, { email, scope: 'access' }) : null;
       if (!rec) {
-        const alert = shouldAlert(`code:${link.id}:${email || ctx.ip}`, 5 * 60_000)
-          ? { type: 'code_invalid', severity: 'warning', title: 'Code d\'accès incorrect saisi', message: `${name || 'Lecteur'}${email ? ` (${email})` : ''} a saisi un code incorrect. Ce n'est pas une demande d'accès.${geoLabel(geo) ? ` ${geoLabel(geo)}` : ''}` }
-          : null;
-        recordEvent({ link, event_type: 'code_invalid', blocked: true, geo, device_fp, alert });
+        const notice = { type: 'code_invalid', severity: 'warning', title: 'Code d\'accès incorrect saisi', message: `${name || 'Lecteur'}${email ? ` (${email})` : ''} a saisi un code incorrect. Ce n'est pas une demande d'accès.${geoLabel(geo) ? ` ${geoLabel(geo)}` : ''}` };
+        const alert = shouldAlert(`code:${link.id}:${email || ctx.ip}`, 5 * 60_000) ? notice : null;
+        recordEvent({ link, event_type: 'code_invalid', blocked: true, geo, device_fp, alert, notice });
         throw deny();
       }
     }
@@ -267,7 +309,7 @@ export function registerPublicRoutes(r) {
       link, event_type: 'view', geo, device_fp, session_id: session.id, consent_version: b.consent_version,
       alert: { type: 'view', severity: 'info', title: 'Document consulté', message: `${label}${name && email ? ` (${email})` : ''}${dev ? `, ${dev}` : ''}${device_fp?.browser ? `, ${device_fp.browser}` : ''}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}` },
     });
-    if (firstView) notifyFirstView(link, { label: `${label}${name && email ? ` (${email})` : ''}`, geo, device: dev });
+    if (firstView && !isOwnerAccess(link)) notifyFirstView(link, { label: `${label}${name && email ? ` (${email})` : ''}`, geo, device: dev });
     const vt = sessionToken(link, session);
     const ttlSec = Math.floor((session.expires_at - Date.now()) / 1000);
     setViewerCookie(ctx, vt, link, ttlSec);
@@ -309,7 +351,7 @@ export function registerPublicRoutes(r) {
     const geo = resolveGeo(ctx.req, ctx.body.geo);
     const who = `${s.name || 'Lecteur anonyme'}${s.email ? ` (${s.email})` : ''}${geoLabel(geo) ? `, ${geoLabel(geo)}` : ''}`;
     const blocked = ctx.body.event_type.endsWith('_attempt') || ctx.body.event_type === 'devtools_open';
-    recordEvent({ link, event_type: ctx.body.event_type, blocked, geo, session_id: s.id, consent_version: s.consent_version, alert: { type: ctx.body.event_type, severity: def[0], title: def[1], message: who } });
+    recordEvent({ link, event_type: ctx.body.event_type, blocked, geo, session_id: s.id, consent_version: s.consent_version, alert: { type: ctx.body.event_type, severity: def[0], title: def[1], message: who, device: s.device } });
     return { ok: true };
   });
 
@@ -322,7 +364,11 @@ export function registerPublicRoutes(r) {
     const rl = rateLimit(`auth:${s.id}`, 6, 15 * 60_000);
     if (!rl.ok) throw new HttpError(429, 'Trop d\'essais. Réessayez plus tard.', 'rate_limited', { retryAfter: rl.retryAfter });
     const rec = consumeCode(link, ctx.body.code || '', { email: s.email, scope: 'action', actionType: action });
-    if (!rec) throw new HttpError(401, 'Code invalide, expiré ou déjà utilisé pour cette action.', 'invalid_code');
+    if (!rec) {
+      const geo = resolveGeo(ctx.req, ctx.body.geo);
+      recordEvent({ link, event_type: 'code_invalid', blocked: true, geo, session_id: s.id, consent_version: s.consent_version, alert: { type: 'code_invalid', severity: 'warning', title: `Code d'autorisation incorrect : ${REQUEST_LABELS[action]}`, message: `${s.name || 'Lecteur anonyme'}${s.email ? ` (${s.email})` : ''}`, device: s.device } });
+      throw new HttpError(401, 'Code invalide, expiré ou déjà utilisé pour cette action.', 'invalid_code');
+    }
     recordEvent({ link, event_type: `${action}_authorized`, geo: resolveGeo(ctx.req, ctx.body.geo), session_id: s.id, consent_version: s.consent_version, alert: { type: `${action}_authorized`, severity: 'info', title: `Action autorisée : ${REQUEST_LABELS[action]}`, message: `${s.name || ''} ${s.email ? `(${s.email})` : ''}`.trim() } });
     return { ok: true, action };
   });

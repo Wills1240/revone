@@ -7,7 +7,7 @@ import { SECRET } from './config.js';
 /** @param {Buffer | Uint8Array | string} buf */
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 
-// ── Mots de passe (scrypt, asynchrone : le serveur n'est jamais bloqué) ─────
+// Mots de passe (scrypt, asynchrone : le serveur n'est jamais bloqué)
 // Format courant : scrypt2$N$r$p$sel$empreinte. L'ancien format « scrypt$sel$empreinte » (N=16384) reste vérifiable
 // et est automatiquement re-haché à la connexion suivante (voir needsRehash).
 const SCRYPT = { N: 32768, r: 8, p: 1, keylen: 64 };
@@ -86,7 +86,7 @@ export function characterClasses(s) {
   return n;
 }
 
-// ── Jetons signés HS256 ──────────────────────────────────────────────────────
+// Jetons signés HS256
 /** @param {Record<string, unknown>} payload @param {number} ttlSeconds */
 export function signToken(payload, ttlSeconds) {
   const now = Math.floor(Date.now() / 1000);
@@ -114,7 +114,7 @@ export function verifyToken(token, expectedKind) {
   } catch { return null; }
 }
 
-// ── Aléatoire ────────────────────────────────────────────────────────────────
+// Aléatoire
 export const randomToken = (bytes = 24) => crypto.randomBytes(bytes).toString('hex');
 export const uuid = () => crypto.randomUUID();
 export const newId = () => crypto.randomBytes(12).toString('hex'); // 24 car. hexadécimaux
@@ -126,7 +126,7 @@ export function randomCode(n = 8) {
 }
 export const randomDigits = (n = 6) => String(crypto.randomInt(0, 10 ** n)).padStart(n, '0');
 
-// ── Empreintes ───────────────────────────────────────────────────────────────
+// Empreintes
 /** HMAC avec poivre applicatif (codes d'accès, OTP, codes de secours). @param {unknown} value */
 export const hmac = (value) => crypto.createHmac('sha256', SECRET).update(String(value)).digest('hex');
 /** @param {unknown} value */
@@ -147,13 +147,13 @@ export function canonicalJson(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
 }
 
-// ── Dérivation de clés (HKDF-SHA256) à partir du secret applicatif ───────────
+// Dérivation de clés (HKDF-SHA256) à partir du secret applicatif
 /** @param {string} info @returns {Buffer} */
 export function deriveKey(info) {
   return Buffer.from(crypto.hkdfSync('sha256', Buffer.from(SECRET, 'utf8'), Buffer.from('revone', 'utf8'), Buffer.from(info, 'utf8'), 32));
 }
 
-// ── Chiffrement de champs au repos (secrets TOTP, mots de passe SMTP, clés API) ──
+// Chiffrement de champs au repos (secrets TOTP, mots de passe SMTP, clés API)
 const encKey = crypto.createHash('sha256').update(`enc:${SECRET}`).digest();
 /** @param {unknown} text */
 export function encrypt(text) {
@@ -174,7 +174,7 @@ export function decrypt(payload) {
   } catch { return ''; }
 }
 
-// ── TOTP (RFC 6238) ──────────────────────────────────────────────────────────
+// TOTP (RFC 6238)
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 /** @param {Uint8Array} buf */
 export function base32Encode(buf) {

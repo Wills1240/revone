@@ -9,7 +9,7 @@ const SENSITIVE = /pass|secret|token|authorization|cookie|code_hash|otp|grant|ap
 function redact(value, depth = 0) {
   if (value === null || typeof value !== 'object') return value;
   if (value instanceof Error) return { name: value.name, message: value.message, code: value.code, stack: config.isProd ? undefined : value.stack };
-  if (depth > 4) return '[…]';
+  if (depth > 4) return '[...]';
   if (Array.isArray(value)) return value.slice(0, 50).map((v) => redact(v, depth + 1));
   const out = {};
   for (const [k, v] of Object.entries(value)) out[k] = SENSITIVE.test(k) ? '[masqué]' : redact(v, depth + 1);

@@ -1,6 +1,7 @@
 // REVONE : serveur HTTP (API + fichiers statiques du front en production).
 import http from 'node:http';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
@@ -16,6 +17,7 @@ const { log } = await import('./logger.js');
 const { Router, HttpError, readJson, sendJson, clientIp, baseSecurityHeaders, pageCsp, API_CSP } = await import('./http.js');
 const { authenticate, adminGrantFor, requireUser } = await import('./auth.js');
 const { registerAuthRoutes } = await import('./routes/auth.js');
+const { registerGoogleRoutes } = await import('./routes/google.js');
 const { registerEntityRoutes } = await import('./routes/entities.js');
 const { registerFileRoutes } = await import('./routes/files.js');
 const { registerLinkRoutes } = await import('./routes/links.js');
@@ -27,7 +29,7 @@ const { mailerMode } = await import('./mailer.js');
 const { openStream, closeStreams } = await import('./realtime.js');
 const { startJobs, stopJobs } = await import('./jobs.js');
 
-// ── Contrôles de démarrage ──────────────────────────────────────────────────
+// Contrôles de démarrage
 function startupChecks() {
   const errors = []; const warnings = [];
   if (config.isProd) {
@@ -63,9 +65,9 @@ async function migratePlaintextUploads() {
   log.info('storage.migration_done', { encrypted: done, missing });
 }
 
-// ── Routes ──────────────────────────────────────────────────────────────────
+// Routes
 const router = new Router();
-registerAuthRoutes(router); registerEntityRoutes(router); registerFileRoutes(router);
+registerAuthRoutes(router); registerGoogleRoutes(router); registerEntityRoutes(router); registerFileRoutes(router);
 registerLinkRoutes(router); registerPublicRoutes(router); registerAdminRoutes(router);
 router.get('/api/stream', (ctx, res) => { requireUser(ctx); openStream(ctx, res); return 'raw'; });
 
@@ -93,6 +95,21 @@ function serveSeo(res, pathname) {
   return false;
 }
 
+// Fichiers texte compressés une fois puis gardés en mémoire (les noms de /assets changent à chaque compilation)
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.webmanifest', '.txt', '.xml', '.map']);
+const compressed = new Map();
+function compressedFile(file, stat, encoding) {
+  const key = `${encoding}:${file}:${stat.mtimeMs}`;
+  let body = compressed.get(key);
+  if (!body) {
+    const raw = fs.readFileSync(file);
+    body = encoding === 'br' ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.gzipSync(raw, { level: 6 });
+    if (compressed.size > 400) compressed.clear();
+    compressed.set(key, body);
+  }
+  return body;
+}
+
 function serveStatic(req, res, pathname) {
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   if (serveSeo(res, pathname)) return;
@@ -113,6 +130,13 @@ function serveStatic(req, res, pathname) {
   // Ressource statique introuvable (hors navigation) : vraie 404 plutôt que la page d'accueil
   if (isFallback && /\.[a-z0-9]{2,5}$/i.test(decoded)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Introuvable.'); }
   const stat = fs.statSync(file);
+  const accepts = String(req.headers['accept-encoding'] || '');
+  const encoding = /\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : null;
+  if (encoding && COMPRESSIBLE.has(ext) && stat.size > 1024) {
+    const body = compressedFile(file, stat, encoding);
+    res.writeHead(200, { ...headers, 'Content-Encoding': encoding, Vary: 'Accept-Encoding', 'Content-Length': body.length });
+    return res.end(req.method === 'HEAD' ? undefined : body);
+  }
   res.writeHead(200, { ...headers, 'Content-Length': stat.size });
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(file).pipe(res);

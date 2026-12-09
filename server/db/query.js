@@ -103,7 +103,7 @@ export function compileSort(sort) {
   return `(${expr} IS NULL) ASC, ${expr} ${desc ? 'DESC' : 'ASC'}, rowid ASC`;
 }
 
-// ── Filtrage JS (référence sémantique, utilisé pour les parties non compilables) ──
+// Filtrage JS (référence sémantique, utilisé pour les parties non compilables)
 const eq = (a, b) => (Array.isArray(a) ? a.includes(b) || JSON.stringify(a) === JSON.stringify(b) : a === b || (a == null && b == null));
 export function matchQuery(rec, q) {
   if (!q || typeof q !== 'object') return true;

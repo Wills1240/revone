@@ -8,6 +8,7 @@ import { insertEntity, tx, lastChainEvent, chainEvents } from './db/index.js';
 import { sha256, canonicalJson } from './security.js';
 import { clientIp, isPrivateIp } from './http.js';
 import { alertMeta } from './alertCategory.js';
+import { notifyIncident } from './mail/notify.js';
 import { config } from './config.js';
 
 export const HASH_VERSION = 2;
@@ -55,7 +56,7 @@ export const verifyLinkChain = (linkId) => verifyChain(chainEvents(linkId));
 
 // Localisation, par ordre de fiabilité :
 //   1. « gps »  : position du navigateur (avec consentement) puis ville retrouvée par géocodage inverse ;
-//   2. « edge » : pays fourni par un CDN ou proxy de confiance (Cloudflare…) ;
+//   2. « edge » : pays fourni par un CDN ou proxy de confiance (Cloudflare par exemple) ;
 //   3. « ip »   : estimation par adresse IP, approximative (souvent la ville du fournisseur d'accès).
 /** @param {unknown} v @param {number} lo @param {number} hi */
 const num = (v, lo, hi) => { const n = Number(v); return v !== null && v !== '' && Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
@@ -110,11 +111,11 @@ const ownerOf = (link) => link.config?.owner_user_id || link.created_by_id || nu
 
 /**
  * @param {{ link: Record<string, any>, event_type: string, blocked?: boolean, geo?: Record<string, any>, device_fp?: unknown,
- *   alert?: Record<string, any> | null, session_id?: string | null, consent_version?: string | null }} args
+ *   alert?: Record<string, any> | null, notice?: Record<string, any> | null, ownerToo?: boolean, session_id?: string | null, consent_version?: string | null }} args
  */
-export function recordEvent({ link, event_type, blocked = false, geo = {}, device_fp = null, alert = null, session_id = null, consent_version = null }) {
+export function recordEvent({ link, event_type, blocked = false, geo = {}, device_fp = null, alert = null, notice = alert, ownerToo = false, session_id = null, consent_version = null }) {
   const owner = ownerOf(link);
-  return tx(() => {
+  const written = tx(() => {
     const last = lastChainEvent(link.id);
     const prev = last?.event_hash || 'GENESIS';
     const seq = (last?.chain_seq || 0) + 1;
@@ -128,7 +129,7 @@ export function recordEvent({ link, event_type, blocked = false, geo = {}, devic
     };
     ev.event_hash = eventHashV2(ev);
     const saved = insertEntity('TrackingEvent', ev, null);
-    if (alert) {
+    if (alert && (link?.kind !== 'owner' || ownerToo)) {
       insertEntity('Alert', {
         link_id: link.id, file_id: link.file_id, owner_id: owner, authorized_viewer_ids: link.authorized_viewer_ids || [],
         type: alert.type || event_type, severity: alert.severity || 'info', ...alertMeta(alert.type || event_type, alert.severity || 'info'),
@@ -139,6 +140,12 @@ export function recordEvent({ link, event_type, blocked = false, geo = {}, devic
     }
     return saved;
   });
+  // Chaque action non autorisée part par e-mail, même quand l'alerte du tableau de bord est regroupée
+  if (notice && (link?.kind !== 'owner' || ownerToo) && alertMeta(notice.type || event_type, notice.severity || 'info').category === 'incident') {
+    const device = notice.device || /** @type {any} */ (device_fp)?.device || /** @type {any} */ (device_fp)?.userAgent || '';
+    notifyIncident(link, { title: notice.title, message: notice.message, place: geoLabel(geo), geo, device });
+  }
+  return written;
 }
 
 /**
@@ -146,6 +153,7 @@ export function recordEvent({ link, event_type, blocked = false, geo = {}, devic
  * @param {{ type: string, severity?: string, title: string, message?: string }} a
  */
 export function createAlert(link, { type, severity = 'info', title, message = '' }) {
+  if (link?.kind !== 'owner' && alertMeta(type, severity).category === 'incident') notifyIncident(link, { title, message, place: '', geo: null, device: '' });
   return insertEntity('Alert', {
     link_id: link.id, file_id: link.file_id, owner_id: ownerOf(link),
     authorized_viewer_ids: link.authorized_viewer_ids || [], type, severity, ...alertMeta(type, severity), title, message: String(message).slice(0, 1000), is_read: false,

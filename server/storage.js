@@ -36,7 +36,7 @@ export const uploadPath = (id) => {
   return path.join(UPLOAD_DIR, id);
 };
 
-// ── Clés de fichier ──────────────────────────────────────────────────────────
+// Clés de fichier
 export function newFileKey() {
   const dek = crypto.randomBytes(32);
   return { dek, wrapped: wrapKey(dek) };
@@ -69,7 +69,7 @@ const header = () => { const h = Buffer.alloc(HEADER_LEN); MAGIC.copy(h, 0); h.w
 export const totalChunks = (size) => Math.max(1, Math.ceil(size / CHUNK));
 export const encryptedSize = (size) => HEADER_LEN + size + totalChunks(size) * TAG;
 
-// ── Chiffrement en flux ──────────────────────────────────────────────────────
+// Chiffrement en flux
 // Calcule aussi l'empreinte SHA-256 du contenu en clair (preuve d'intégrité, export).
 export class EncryptStream extends Transform {
   constructor(fileId, dek) {
@@ -111,7 +111,7 @@ export function plainSizeFromEncrypted(encLen) {
   return body - chunks * TAG;
 }
 
-// ── Déchiffrement d'une plage [start, end] (octets du contenu en clair, bornes incluses) ──
+// Déchiffrement d'une plage [start, end] (octets du contenu en clair, bornes incluses)
 // baseOffset : position de l'en-tête « RVE1 » dans le fichier (0 pour les fichiers importés).
 export async function* decryptChunks({ file, baseOffset = 0, aadId, key, size, start, end }) {
   const fh = await fsp.open(file, 'r');

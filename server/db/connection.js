@@ -120,6 +120,11 @@ const MIGRATIONS = [
       );
     `);
   },
+  // Connexion Google : identifiant du compte Google lié à l'utilisateur
+  () => {
+    addColumn('users', 'google_sub', 'TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL');
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

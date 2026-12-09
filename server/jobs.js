@@ -46,10 +46,10 @@ export async function sendWeeklyDigests({ force = false } = {}) {
     const profile = findEntity('Profile', { created_by_id: uid });
     if (profile && profile.weekly_digest === false) continue;
     const rows = ownerActivity(uid, since);
-    const views = rows.filter((r) => r.type === 'view').reduce((n, r) => n + r.n, 0);
+    const views = rows.filter((r) => r.type === 'view' && getEntity('ProtectedLink', r.link_id)?.kind !== 'owner').reduce((n, r) => n + r.n, 0);
     const incidents = rows.filter((r) => INCIDENT_TYPES.has(r.type) || String(r.type).endsWith('_attempt')).reduce((n, r) => n + r.n, 0);
     const byLink = new Map();
-    for (const r of rows.filter((x) => x.type === 'view')) byLink.set(r.link_id, (byLink.get(r.link_id) || 0) + r.n);
+    for (const r of rows.filter((x) => x.type === 'view' && getEntity('ProtectedLink', x.link_id)?.kind !== 'owner')) byLink.set(r.link_id, (byLink.get(r.link_id) || 0) + r.n);
     const topDocuments = [...byLink.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
       .map(([linkId, n]) => ({ name: getEntity('ProtectedLink', linkId)?.config?.display_name || 'Document', views: n }));
     const pending = countEntities('AccessRequest', { owner_id: uid, status: 'pending' });

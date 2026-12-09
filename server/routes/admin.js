@@ -8,7 +8,7 @@ import { config } from '../config.js';
 import { hmac, safeEqual, encrypt, characterClasses } from '../security.js';
 import { limited, rateReset } from '../limits.js';
 import { requireUser, requireAdmin, issueAdminGrant, setAdminCookie, clearAdminCookie, ADMIN_GRANT_TTL } from '../auth.js';
-import { mailerMode, outbox, getSmtp, sendMail } from '../mailer.js';
+import { mailerMode, outbox, getSmtp, sendMail, testMail } from '../mailer.js';
 import { purgeUser } from '../account.js';
 import { createAnchor, verifyAnchors, anchorTargets } from '../anchor.js';
 import { listAnchors } from '../db/index.js';
@@ -152,7 +152,7 @@ export function registerAdminRoutes(r) {
     return { users: countUsers(), admins: countAdmins(), ...platformCounts(), storage: storageTotals() };
   });
 
-  // ── Ancrage externe du journal ─────────────────────────────────────────────
+  // Ancrage externe du journal
   r.get('/api/admin/anchors', (ctx) => {
     requireAdmin(ctx);
     return { targets: anchorTargets(), anchors: listAnchors(100).map((a) => ({ ...a, heads: undefined, published: JSON.parse(a.published || '{}') })) };
@@ -165,7 +165,7 @@ export function registerAdminRoutes(r) {
   });
   r.get('/api/admin/anchors/verify', (ctx) => { requireAdmin(ctx); return verifyAnchors(); });
 
-  // ── Sauvegardes chiffrées ──────────────────────────────────────────────────
+  // Sauvegardes chiffrées
   r.get('/api/admin/backups', (ctx) => { requireAdmin(ctx); return { configured: backupConfigured(), backups: listBackups() }; });
   r.post('/api/admin/backups', async (ctx) => {
     requireAdmin(ctx);
@@ -175,7 +175,7 @@ export function registerAdminRoutes(r) {
     return result;
   });
 
-  // ── SMTP configurable depuis l'administration ─────────────────────────────
+  // SMTP configurable depuis l'administration
   const smtpView = () => { const c = getSmtp(); return { host: c.host, port: c.port, secure: !!c.secure, user: c.user, from: c.from, has_password: !!c.pass, source: c.source, mode: mailerMode() }; };
   r.get('/api/admin/smtp', (ctx) => { requireAdmin(ctx); return smtpView(); });
   r.put('/api/admin/smtp', (ctx) => {
@@ -197,12 +197,12 @@ export function registerAdminRoutes(r) {
     limited(`smtptest:${ctx.user.id}`, 10, 600_000, 'Trop de tests. Patientez quelques minutes.');
     const to = String(ctx.body.to || ctx.user.email).trim();
     try {
-      const res = await sendMail({ to, subject: 'REVONE — test SMTP', text: 'Si vous lisez ce message, la configuration SMTP de REVONE fonctionne.' });
+      const res = await sendMail({ to, ...testMail() });
       return { ok: true, delivered: res.delivered, mode: res.mode };
     } catch (e) { throw new HttpError(502, `Échec d'envoi SMTP : ${e.message}`, 'smtp_failed'); }
   });
 
-  // ── Santé (supervision externe) ────────────────────────────────────────────
+  // Santé (supervision externe)
   // /api/health/live : le processus répond. /api/health : base accessible et disque au-dessus de la réserve.
   r.get('/api/health/live', () => ({ ok: true }));
   r.get('/api/health', (ctx) => {
