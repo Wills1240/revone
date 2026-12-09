@@ -60,7 +60,7 @@ export default function ForgotPassword() {
         <TextField id="forgot-email" label={tr("Adresse e-mail")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
           required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
         {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
-        <SubmitButton loading={loading} loadingLabel="Envoi en cours" icon={ArrowRight}>{tr("Envoyer le lien")}</SubmitButton>
+        <SubmitButton loading={loading} loadingLabel={tr("Envoi en cours")} icon={ArrowRight}>{tr("Envoyer le lien")}</SubmitButton>
       </form>
     </AuthLayout>
   );

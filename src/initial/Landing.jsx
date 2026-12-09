@@ -114,8 +114,8 @@ function RealitySection() {
           <p className="mt-4 md:mt-6 font-body text-[14px] md:text-base" style={{ color: "var(--text-secondary)", maxWidth: 480 }}>{tr("Vos NDA, business plans, prototypes, contrats. Une fois envoyés, leur trajet vous échappe. Aucune preuve, aucun retour. Revone change cela.")}</p>
         </div>
         <div className="grid gap-4">
-          <IncidentCard n="001" type="Fuite via WhatsApp" file="Business Plan v2.pdf" dest="Inconnu" country="Inconnu" proof="AUCUNE" mode="without" />
-          <IncidentCard n="002" type="Consultation tracée" file="NDA Confidentiel.docx" dest={tr("Identifié")} country="Abidjan, CI" proof={tr("GÉNÉRÉES")} mode="with" />
+          <IncidentCard n="001" type={tr("Fuite via WhatsApp")} file="Business Plan v2.pdf" dest={tr("Inconnu")} country={tr("Inconnu")} proof={tr("AUCUNE")} mode="without" />
+          <IncidentCard n="002" type={tr("Consultation tracée")} file={tr("NDA Confidentiel.docx")} dest={tr("Identifié")} country="Abidjan, CI" proof={tr("GÉNÉRÉES")} mode="with" />
         </div>
       </div>
     </section>);

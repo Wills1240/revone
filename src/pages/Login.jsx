@@ -143,7 +143,7 @@ export default function Login() {
           aside={<Link to="/forgot-password" className="text-[13px] font-medium underline-offset-4 hover:underline" style={{ color: "var(--gold-dark)" }}>{tr("Mot de passe oublié ?")}</Link>}
         />
         {error && <FormAlert title={error.title}>{error.message}</FormAlert>}
-        <SubmitButton loading={loading} loadingLabel="Connexion en cours" icon={ArrowRight}>{tr("Se connecter")}</SubmitButton>
+        <SubmitButton loading={loading} loadingLabel={tr("Connexion en cours")} icon={ArrowRight}>{tr("Se connecter")}</SubmitButton>
       </form>
     </AuthLayout>
   );
