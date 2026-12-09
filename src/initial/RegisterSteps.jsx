@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Check, Circle } from "lucide-react";
 import CustomSelect from "@/components/revone/CustomSelect";
@@ -298,10 +298,11 @@ export function StepConfirmation({ data, set, loading, error, onSubmit }) {
 
 // ─── Composants helpers ───────────────────────────────────────────────────────
 function Field({ label, value, onChange, type = "text", valid, invalid, readOnly }) {
+  const id = useId();
   return (
     <div>
-      <label className="label-tech block mb-2">{label}</label>
-      <input type={type} value={value} readOnly={readOnly} onChange={(e) => onChange(e.target.value)}
+      <label htmlFor={id} className="label-tech block mb-2">{label}</label>
+      <input id={id} type={type} value={value} readOnly={readOnly} onChange={(e) => onChange(e.target.value)}
         className={`rv-input ${valid ? "is-valid" : ""} ${invalid ? "is-invalid" : ""}`} />
     </div>
   );

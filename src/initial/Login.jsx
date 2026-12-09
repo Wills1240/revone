@@ -110,8 +110,8 @@ export default function Login() {
             ) : (
               <>
             <div>
-              <label className="label-tech block mb-2">ADRESSE E-MAIL</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" />
+              <label htmlFor="login-email" className="label-tech block mb-2">ADRESSE E-MAIL</label>
+              <input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" />
             </div>
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2">
