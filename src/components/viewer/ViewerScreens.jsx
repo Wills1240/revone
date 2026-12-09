@@ -75,21 +75,35 @@ export function ConsentCard({ fileName, onAccept, onRefuse, owner = false }) {
 }
 
 // Séquence d'entrée : les contrôles franchis s'affichent un à un avant l'ouverture du document.
-const STEPS = [tr("Identité vérifiée"), tr("Session sécurisée ouverte"), tr("Document déchiffré"), "Protection active"];
-export function EntrySequence({ fileName, onDone }) {
-  const [done, setDone] = useState(0);
+const STEPS = [tr("Identité vérifiée"), tr("Session sécurisée ouverte"), tr("Document déchiffré"), tr("Protection active")];
+export function EntrySequence({ fileName, onDone, ready = true }) {
+  const [shown, setShown] = useState(0);
+  const [timeline, setTimeline] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const finished = useRef(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { onDone(); return undefined; }
-    const timers = STEPS.map((_, i) => setTimeout(() => setDone(i + 1), 220 + i * 230));
-    timers.push(setTimeout(() => { if (!finished.current) { finished.current = true; onDone(); } }, 220 + STEPS.length * 230 + 260));
+    const timers = STEPS.map((_, i) => setTimeout(() => setShown(i + 1), 140 + i * 170));
+    timers.push(setTimeout(() => setTimeline(true), 140 + STEPS.length * 170 + 120));
     return () => timers.forEach(clearTimeout);
-  }, [onDone]);
+  }, []);
+  // Les deux dernières étapes ne sont cochées que lorsque le document est réellement prêt
+  const done = ready ? shown : Math.min(shown, 2);
+  useEffect(() => {
+    if (!timeline || !ready || finished.current) return undefined;
+    finished.current = true;
+    if (reduce) { doneRef.current(); return undefined; }
+    setLeaving(true);
+    window.setTimeout(() => doneRef.current(), 380);
+    return undefined;
+  }, [timeline, ready, reduce]);
   return (
-    <div className="fixed inset-0 z-[9990] flex items-center justify-center" style={{ background: "#050505" }} role="status" aria-label={tr("Ouverture sécurisée du document")}>
+    <motion.div className="fixed inset-0 z-[9990] flex items-center justify-center" style={{ background: "#050505", pointerEvents: "all" }} role="status" aria-label={tr("Ouverture sécurisée du document")}
+      initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: leaving ? 0.38 : 0.2, ease: [0.32, 0.72, 0, 1] }}>
       <div className="text-center px-6">
-        <motion.div initial={{ scale: 0.8, opacity: 0, rotate: -45 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="flex justify-center">
+        <motion.div initial={{ scale: 0.8, opacity: 0, rotate: -45 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="flex justify-center">
           <BrandSymbol size={68} />
         </motion.div>
         <div className="mt-6 font-display text-[11px] uppercase tracking-[0.3em]" style={{ color: "#C9A84C" }}>{tr("OUVERTURE SÉCURISÉE")}</div>
@@ -105,7 +119,7 @@ export function EntrySequence({ fileName, onDone }) {
           ))}
         </ul>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -47,6 +47,7 @@ export default function SecureViewer() {
   const [readerLastName, setReaderLastName] = useState("");
   const [code, setCode] = useState("");
   const [unlockError, setUnlockError] = useState(null);
+  const gateRef = useRef("consent"); // écran à retrouver si l'ouverture échoue
   const [reqMsg, setReqMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -164,13 +165,15 @@ export default function SecureViewer() {
 
   // Déverrouillage côté serveur : consentement, e-mail et code vérifiés, consultation journalisée, session ouverte
   async function unlock(consentOverride) {
+    gateRef.current = stage === "loading" || stage === "entering" ? "consent" : stage;
+    setStage("entering");
     const consent = consentOverride || storedConsent(link?.id, consentVersion) || {};
     const version = consent.version || consentVersion;
-    // La localisation ne retarde jamais l'ouverture : on lui laisse au plus 700 ms (sauf verrouillage géographique, qui
-    // en a besoin pour décider). Une position qui arrive après est ajoutée au journal juste après l'ouverture.
+    // La localisation ne retarde jamais l'ouverture : on ne l'attend que si elle est déjà connue (sauf verrouillage
+    // géographique, qui en a besoin pour décider). Une position qui arrive après est ajoutée au journal juste après.
     const geoPromise = getGeoHint(consent.gps !== false);
     const needsGeo = !!link?.config?.geo_lock;
-    const early = await Promise.race([geoPromise, new Promise((r) => setTimeout(r, needsGeo ? 6000 : 700, null))]);
+    const early = await Promise.race([geoPromise, new Promise((r) => setTimeout(r, needsGeo ? 6000 : 0, null))]);
     const geo = early || {};
     const res = await db.viewer.unlock(token, {
       email: email.trim().toLowerCase(), first_name: readerFirstName, last_name: readerLastName, code: code.trim(), geo,
@@ -193,9 +196,10 @@ export default function SecureViewer() {
     if (err?.code === "geo_locked") { setStatusMsg({ icon: Lock, title: tr("ACCÈS REFUSÉ"), text: err.message }); setStage("status"); return; }
     if (err?.code === "access_denied") {
       setUnlockError(err.message);
-      if (!link?.code_required) setStage("request"); // sans code, seule l'adresse e-mail pouvait être en cause
+      setStage(link?.code_required ? gateRef.current : "request"); // sans code, seule l'adresse e-mail pouvait être en cause
       return;
     }
+    setStage(gateRef.current);
     toast.error(err?.message || tr("Vérification impossible."));
   }
 
@@ -467,6 +471,8 @@ export default function SecureViewer() {
 
   // Vue document sécurisée
   if ((stage !== "view" && stage !== "entering") || !trackedFile) return null;
+  const entering = stage === "entering";
+  if (entering && !trackedFile.file_url) return <EntrySequence key="entry" fileName={trackedFile.display_name} ready={false} onDone={() => setStage("view")} />;
   const cfg = link?.config || {};
   const fileUrl = trackedFile.file_url || "";
   const name = trackedFile.original_name || trackedFile.display_name || "";
@@ -503,6 +509,8 @@ export default function SecureViewer() {
   };
 
   return (
+    <>
+    {entering && <EntrySequence key="entry" fileName={trackedFile.display_name} ready onDone={() => setStage("view")} />}
     <div ref={containerRef} className="h-screen flex flex-col"
       style={{ background: "var(--bg-base)", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
       <style>{`
@@ -515,7 +523,6 @@ export default function SecureViewer() {
         ${cfg.block_copy ? `*:not(input):not(textarea){user-select:none!important;-webkit-user-select:none!important;-moz-user-select:none!important;-ms-user-select:none!important;}input,textarea{user-select:text!important;-webkit-user-select:text!important;-moz-user-select:text!important;}` : ''}
       `}</style>
 
-      {stage === "entering" && <EntrySequence fileName={trackedFile.display_name} onDone={() => setStage("view")} />}
 
       <header className="px-4 md:px-6 py-3 flex items-center justify-between gap-4 flex-wrap flex-shrink-0"
         style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--separator)" }}>
@@ -607,5 +614,6 @@ export default function SecureViewer() {
         <span className="hidden sm:block truncate">{restrictions.join(", ")}</span>
       </footer>
     </div>
+    </>
   );
 }
