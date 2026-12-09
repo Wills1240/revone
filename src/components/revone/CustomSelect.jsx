@@ -61,7 +61,9 @@ export default function CustomSelect({ label, ariaLabel, value, onChange, option
     const below = vh - r.bottom - 12;
     const above = r.top - 12;
     const up = below < Math.min(PANEL_MAX, 220) && above > below;
-    setPos({ left: r.left, width: Math.max(r.width, 220), top: up ? undefined : r.bottom + 6, bottom: up ? vh - r.top + 6 : undefined, max: Math.min(PANEL_MAX, Math.max(140, up ? above : below)) });
+    const width = Math.max(r.width, 220);
+    const vw = document.documentElement.clientWidth / z;
+    setPos({ left: Math.max(8, Math.min(r.left, vw - width - 8)), width, top: up ? undefined : r.bottom + 6, bottom: up ? vh - r.top + 6 : undefined, max: Math.min(PANEL_MAX, Math.max(140, up ? above : below)) });
   }, []);
   useLayoutEffect(() => {
     if (!open) return undefined;
