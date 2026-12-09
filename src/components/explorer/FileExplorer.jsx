@@ -517,10 +517,12 @@ export default function FileExplorer({
         <div className="flex-1" />
         {importBusy && <Loader2 size={15} className="animate-spin" style={{ color: "var(--text-muted)" }} aria-label={tr("IMPORT EN COURS")} />}
         <button type="button" className="rv-iconbtn" onClick={sortMenu} aria-label={tr("Trier par")} title={tr("Trier par")}><SlidersHorizontal size={16} aria-hidden /></button>
-        <div role="group" aria-label={tr("Affichage")} className="inline-flex p-0.5" style={{ background: "var(--fill-input)", borderRadius: 10 }}>
+        <div role="group" aria-label={tr("Affichage")} className="relative inline-flex p-0.5" style={{ background: "var(--fill-input)", borderRadius: 10 }}>
+          {/* Pastille qui glisse d'un affichage à l'autre, même courbe iOS que les onglets du menu */}
+          <span aria-hidden className="absolute" style={{ top: 2, insetInlineStart: view === "list" ? 2 : 34, width: 32, height: 28, borderRadius: 8, background: "var(--bg-card)", boxShadow: "var(--shadow-sm)", transition: "inset-inline-start 560ms cubic-bezier(0.32, 0.72, 0, 1)" }} />
           {[["list", List, tr("Affichage en liste")], ["grid", LayoutGrid, tr("Affichage en grille")]].map(([id, Icon, label]) => (
             <button key={id} type="button" onClick={() => changeView(id)} aria-pressed={view === id} aria-label={label} title={label}
-              style={{ width: 32, height: 28, borderRadius: 8, display: "grid", placeItems: "center", background: view === id ? "var(--bg-card)" : "transparent", boxShadow: view === id ? "var(--shadow-sm)" : "none", color: view === id ? "var(--text-primary)" : "var(--text-muted)", transition: "all 0.25s cubic-bezier(0.32,0.72,0,1)" }}>
+              className="relative z-10" style={{ width: 32, height: 28, borderRadius: 8, display: "grid", placeItems: "center", color: view === id ? "var(--text-primary)" : "var(--text-muted)", transition: "color 0.3s" }}>
               <Icon size={15} aria-hidden />
             </button>
           ))}
