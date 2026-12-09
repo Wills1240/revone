@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { deviceFingerprint } from "@/components/viewer/device";
 import { instantCover, setCoverRelease } from "@/components/viewer/shield";
 import { useViewerProtections } from "@/components/viewer/useViewerProtections";
+import RouteSlide from "@/components/revone/RouteSlide";
+import { takeViewerInfo } from "@/lib/viewerPrefetch";
 import { locateViewer } from "@/components/viewer/geo";
 import { getPendingRequest, setPendingRequest, clearPendingRequest, storedConsent, consentKey } from "@/components/viewer/storage";
 import TextViewer from "@/components/viewer/TextViewer";
@@ -22,6 +24,8 @@ const OfficeViewer = lazy(() => import("@/components/revone/OfficeViewer"));
 const loadWatermark = () => import("@/lib/watermark");
 
 const ACTION_LABELS = { download: "téléchargement", print: "impression", screenshot: "capture d'écran" };
+
+const GATE_ORDER = ["loading", "status", "consent", "email", "code", "request", "requested"];
 
 const SESSION_END = {
   session_revoked: { title: "SESSION FERMÉE", text: "Le propriétaire du document a fermé votre session de lecture." },
@@ -134,7 +138,7 @@ export default function SecureViewer() {
     let alive = true;
     (async () => {
       try {
-        const info = await db.viewer.info(token);
+        const info = await takeViewerInfo(token);
         if (!alive) return;
         const cfg = info.config || {};
         setLink({ id: info.link_id, config: cfg, code_required: info.requires_code, requires_email: info.requires_email, info });
@@ -161,7 +165,12 @@ export default function SecureViewer() {
   async function unlock(consentOverride) {
     const consent = consentOverride || storedConsent(link?.id, consentVersion) || {};
     const version = consent.version || consentVersion;
-    const geo = await getGeoHint(consent.gps !== false);
+    // La localisation ne retarde jamais l'ouverture : on lui laisse au plus 700 ms (sauf verrouillage géographique, qui
+    // en a besoin pour décider). Une position qui arrive après est ajoutée au journal juste après l'ouverture.
+    const geoPromise = getGeoHint(consent.gps !== false);
+    const needsGeo = !!link?.config?.geo_lock;
+    const early = await Promise.race([geoPromise, new Promise((r) => setTimeout(r, needsGeo ? 6000 : 700, null))]);
+    const geo = early || {};
     const res = await db.viewer.unlock(token, {
       email: email.trim().toLowerCase(), first_name: readerFirstName, last_name: readerLastName, code: code.trim(), geo,
       device_fp: deviceFingerprint(), consent_version: version,
@@ -172,6 +181,7 @@ export default function SecureViewer() {
     setUnlockError(null);
     setTrackedFile((f) => ({ ...(f || {}), file_url: res.file_url, steg_sequence: res.steg_sequence || "" }));
     setStage("entering");
+    if (!early) geoPromise.then((g) => { if (g && Object.keys(g).length) db.viewer.event(token, { viewer_token: res.viewer_token, event_type: "location_update", geo: g }).catch(() => {}); });
     return res;
   }
 
@@ -366,89 +376,93 @@ export default function SecureViewer() {
     else { document.exitFullscreen?.(); setIsFs(false); }
   }
 
-  // Étapes d'authentification
-  if (stage === "loading") return (
-    <Centered>
-      <div className="rv-loader" aria-hidden><span /><span /><span /></div>
-      <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">AUTHENTIFICATION DU LIEN</div>
-    </Centered>
-  );
-
-  if (stage === "status" && statusMsg) {
-    const Icon = statusMsg.icon || AlertTriangle;
-    return (
+  // Étapes d'authentification : chaque écran glisse avec la transition des onglets, sans à-coup
+  const gate = (() => {
+    if (stage === "loading") return (
       <Centered>
-        <div className="rv-card p-8 max-w-md text-center" role="alert">
-          <Icon size={28} style={{ color: "var(--crimson)", margin: "0 auto" }} aria-hidden />
-          <h1 className="mt-3 font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{statusMsg.title}</h1>
-          <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{statusMsg.text}</p>
-        </div>
+        <div className="rv-loader" aria-hidden><span /><span /><span /></div>
+        <div className="mt-5 font-display text-[12px] uppercase tracking-[0.2em]" style={{ color: "var(--text-muted)" }} role="status">AUTHENTIFICATION DU LIEN</div>
       </Centered>
     );
-  }
 
-  if (stage === "consent") return (
-    <Centered>
-      <ConsentCard fileName={trackedFile?.display_name || "Document"} owner={!!link?.info?.owner_access} onAccept={acceptConsent} onRefuse={() => handleTerminal("refused")} />
-    </Centered>
-  );
-
-  if (stage === "email") return (
-    <Centered>
-      <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="VÉRIFICATION D'IDENTITÉ" title={link?.code_required ? "ÉTAPE 1 / 2 : VOTRE IDENTITÉ" : "VOTRE IDENTITÉ"} subtitle="Saisissez vos informations pour accéder au document.">
-        {unlockError && <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">{unlockError}</div>}
-        <form onSubmit={submitEmail} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="v-first" className="label-tech block mb-1">PRÉNOM *</label><input id="v-first" required value={readerFirstName} onChange={(e) => setReaderFirstName(e.target.value)} className="rv-input" autoComplete="given-name" maxLength={80} /></div>
-            <div><label htmlFor="v-last" className="label-tech block mb-1">NOM *</label><input id="v-last" required value={readerLastName} onChange={(e) => setReaderLastName(e.target.value)} className="rv-input" autoComplete="family-name" maxLength={80} /></div>
+    if (stage === "status" && statusMsg) {
+      const Icon = statusMsg.icon || AlertTriangle;
+      return (
+        <Centered>
+          <div className="rv-card p-8 max-w-md text-center" role="alert">
+            <Icon size={28} style={{ color: "var(--crimson)", margin: "0 auto" }} aria-hidden />
+            <h1 className="mt-3 font-display text-[20px]" style={{ color: "var(--text-primary)" }}>{statusMsg.title}</h1>
+            <p className="mt-2 font-body text-[13px]" style={{ color: "var(--text-secondary)" }}>{statusMsg.text}</p>
           </div>
-          <label htmlFor="v-email" className="label-tech block">E-MAIL *</label>
-          <input id="v-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder="vous@exemple.com" autoComplete="email" maxLength={200} />
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "CONTINUER"}</span></button>
-        </form>
-      </FormCard>
-    </Centered>
-  );
+        </Centered>
+      );
+    }
 
-  if (stage === "code") return (
-    <Centered>
-      <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="DOUBLE AUTHENTIFICATION" title={link?.requires_email ? "ÉTAPE 2 / 2 : CODE D'ACCÈS" : "CODE D'ACCÈS"} subtitle="Saisissez le code à usage unique communiqué par l'expéditeur.">
-        {unlockError && (
-          <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">
-            {unlockError}
-            <button type="button" className="block mt-2 underline font-display text-[11px] uppercase tracking-[0.1em]" onClick={() => { setReqMsg(""); setStage("request"); }}>Demander l'accès au propriétaire</button>
-          </div>
-        )}
-        <form onSubmit={submitCode} className="space-y-3">
-          <label htmlFor="v-code" className="label-tech block">CODE D'ACCÈS</label>
-          <input id="v-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="rv-input text-center" style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 600, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" autoFocus />
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "ACCÉDER AU DOCUMENT"}</span></button>
-          {link?.requires_email && <button type="button" className="btn-secondary w-full" onClick={() => { setUnlockError(null); setStage("email"); }}>MODIFIER MON IDENTITÉ</button>}
-        </form>
-      </FormCard>
-    </Centered>
-  );
+    if (stage === "consent") return (
+      <Centered>
+        <ConsentCard fileName={trackedFile?.display_name || "Document"} owner={!!link?.info?.owner_access} onAccept={acceptConsent} onRefuse={() => handleTerminal("refused")} />
+      </Centered>
+    );
 
-  if (stage === "request") return (
-    <Centered>
-      <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="ACCÈS NON AUTORISÉ" title="DEMANDER L'ACCÈS" subtitle="Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.">
-        <form onSubmit={submitRequest} className="space-y-3">
-          <div><label htmlFor="r-email" className="label-tech block mb-2">E-MAIL</label><input id="r-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" maxLength={200} /></div>
-          <div><label htmlFor="r-motif" className="label-tech block mb-2">MOTIF</label><textarea id="r-motif" value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} rows={3} className="rv-input" maxLength={1000} /></div>
-          <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI EN COURS" : "ENVOYER LA DEMANDE"}</span></button>
-          <button type="button" className="btn-secondary w-full" onClick={() => setStage(link?.code_required ? "code" : "email")}>RETOUR</button>
-        </form>
-      </FormCard>
-    </Centered>
-  );
+    if (stage === "email") return (
+      <Centered>
+        <FormCard icon={<Mail size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="VÉRIFICATION D'IDENTITÉ" title={link?.code_required ? "ÉTAPE 1 / 2 : VOTRE IDENTITÉ" : "VOTRE IDENTITÉ"} subtitle="Saisissez vos informations pour accéder au document.">
+          {unlockError && <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">{unlockError}</div>}
+          <form onSubmit={submitEmail} className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div><label htmlFor="v-first" className="label-tech block mb-1">PRÉNOM *</label><input id="v-first" required value={readerFirstName} onChange={(e) => setReaderFirstName(e.target.value)} className="rv-input" autoComplete="given-name" maxLength={80} /></div>
+              <div><label htmlFor="v-last" className="label-tech block mb-1">NOM *</label><input id="v-last" required value={readerLastName} onChange={(e) => setReaderLastName(e.target.value)} className="rv-input" autoComplete="family-name" maxLength={80} /></div>
+            </div>
+            <label htmlFor="v-email" className="label-tech block">E-MAIL *</label>
+            <input id="v-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" placeholder="vous@exemple.com" autoComplete="email" maxLength={200} />
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "CONTINUER"}</span></button>
+          </form>
+        </FormCard>
+      </Centered>
+    );
 
-  if (stage === "requested") return (
-    <Centered>
-      <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label="DEMANDE TRANSMISE" title="EN ATTENTE D'APPROBATION" subtitle="Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.">
-        <div />
-      </FormCard>
-    </Centered>
-  );
+    if (stage === "code") return (
+      <Centered>
+        <FormCard icon={<KeyRound size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="DOUBLE AUTHENTIFICATION" title={link?.requires_email ? "ÉTAPE 2 / 2 : CODE D'ACCÈS" : "CODE D'ACCÈS"} subtitle="Saisissez le code à usage unique communiqué par l'expéditeur.">
+          {unlockError && (
+            <div role="alert" className="mb-3 rv-callout rv-callout--crimson font-body text-[13px]">
+              {unlockError}
+              <button type="button" className="block mt-2 underline font-display text-[11px] uppercase tracking-[0.1em]" onClick={() => { setReqMsg(""); setStage("request"); }}>Demander l'accès au propriétaire</button>
+            </div>
+          )}
+          <form onSubmit={submitCode} className="space-y-3">
+            <label htmlFor="v-code" className="label-tech block">CODE D'ACCÈS</label>
+            <input id="v-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="rv-input text-center" style={{ letterSpacing: "0.4em", fontSize: 18, fontWeight: 600, userSelect: "text", WebkitUserSelect: "text" }} placeholder="XXXXXXXX" maxLength={12} autoComplete="one-time-code" autoFocus />
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "VÉRIFICATION EN COURS" : "ACCÉDER AU DOCUMENT"}</span></button>
+            {link?.requires_email && <button type="button" className="btn-secondary w-full" onClick={() => { setUnlockError(null); setStage("email"); }}>MODIFIER MON IDENTITÉ</button>}
+          </form>
+        </FormCard>
+      </Centered>
+    );
+
+    if (stage === "request") return (
+      <Centered>
+        <FormCard icon={<Send size={28} style={{ color: "var(--gold)" }} aria-hidden />} label="ACCÈS NON AUTORISÉ" title="DEMANDER L'ACCÈS" subtitle="Votre demande est transmise au propriétaire du document, qui décidera de vous accorder un code personnel.">
+          <form onSubmit={submitRequest} className="space-y-3">
+            <div><label htmlFor="r-email" className="label-tech block mb-2">E-MAIL</label><input id="r-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="rv-input" autoComplete="email" maxLength={200} /></div>
+            <div><label htmlFor="r-motif" className="label-tech block mb-2">MOTIF</label><textarea id="r-motif" value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} rows={3} className="rv-input" maxLength={1000} /></div>
+            <button type="submit" disabled={busy} className="btn-primary w-full"><span>{busy ? "ENVOI EN COURS" : "ENVOYER LA DEMANDE"}</span></button>
+            <button type="button" className="btn-secondary w-full" onClick={() => setStage(link?.code_required ? "code" : "email")}>RETOUR</button>
+          </form>
+        </FormCard>
+      </Centered>
+    );
+
+    if (stage === "requested") return (
+      <Centered>
+        <FormCard icon={<CheckCircle2 size={28} style={{ color: "var(--emerald)" }} aria-hidden />} label="DEMANDE TRANSMISE" title="EN ATTENTE D'APPROBATION" subtitle="Le propriétaire a été notifié. Vous recevrez un code d'accès personnel par e-mail.">
+          <div />
+        </FormCard>
+      </Centered>
+    );
+    return null;
+  })();
+  if (gate) return <RouteSlide routeKey={stage} order={GATE_ORDER} content={gate} />;
 
   // Vue document sécurisée
   if ((stage !== "view" && stage !== "entering") || !trackedFile) return null;

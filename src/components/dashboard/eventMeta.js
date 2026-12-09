@@ -6,6 +6,7 @@ const EVENTS = {
   view: { label: "Consultation", icon: Eye, tone: "gold" },
   screenshot_attempt: { label: "Capture bloquée", icon: Camera, tone: "crimson" },
   copy_attempt: { label: "Copie bloquée", icon: Copy, tone: "crimson" },
+  location_update: { label: "Position précisée", icon: Eye, tone: "gold" },
   print_attempt: { label: "Impression bloquée", icon: Printer, tone: "crimson" },
   download_attempt: { label: "Téléchargement bloqué", icon: Download, tone: "crimson" },
   context_menu_attempt: { label: "Clic droit bloqué", icon: ShieldAlert, tone: "crimson" },

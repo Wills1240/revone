@@ -3,6 +3,8 @@
 // Session web : cookie HttpOnly posé par le serveur, jamais accessible aux scripts (aucun jeton en localStorage).
 // Chaque requête porte l'en-tête « X-Revone-Client: web », exigé par le serveur pour toute écriture authentifiée
 // par cookie (protection CSRF). Le droit d'administration (grant) est lui aussi un cookie HttpOnly.
+import { trackRequest } from '@/lib/activity';
+
 const CLIENT_HEADER = { 'X-Revone-Client': 'web' };
 const ADMIN_UNTIL_KEY = 'revone_admin_until';
 const LEGACY_KEYS = ['revone_token']; // anciennes sessions stockées dans le navigateur : effacées au chargement
@@ -23,7 +25,12 @@ const emit = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name
 let sessionKnown = false; // vrai dès qu'une session a été établie dans cet onglet
 export const markSession = (on) => { sessionKnown = !!on; };
 
-export async function request(method, url, { body, raw, headers = {}, signal, expectSession = true, onProgress } = {}) {
+export async function request(method, url, options = {}) {
+  const done = trackRequest(method);
+  try { return await send(method, url, options); } finally { done(); }
+}
+
+async function send(method, url, { body, raw, headers = {}, signal, expectSession = true, onProgress } = {}) {
   const h = { ...CLIENT_HEADER, ...headers };
   if (!raw && body !== undefined) h['Content-Type'] = 'application/json';
   if (onProgress && raw) return uploadWithProgress(method, url, { body, headers: h, onProgress, signal });

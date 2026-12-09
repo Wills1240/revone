@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { lazyPage } from "@/lib/lazyPage";
+import ActivityBar from "@/components/revone/ActivityBar";
 import ToTop from "@/components/revone/ToTop";
 import RouteSlide from "@/components/revone/RouteSlide";
 import BrandToaster from "@/components/revone/BrandToaster";
@@ -40,6 +41,8 @@ const NetworkPage = lazyPage(() => import('@/pages/NetworkPage'));
 const Settings = lazyPage(() => import('@/pages/Settings'));
 const Admin = lazyPage(() => import('@/pages/Admin'));
 
+export const preloadViewer = () => SecureViewer.preload();
+
 // Pages hors de l'espace connecté : apparence de la version 1.0.0
 const initial = (page) => <div className="rv-initial">{page}</div>;
 
@@ -63,7 +66,7 @@ function Preloader() {
   }, []);
   useEffect(() => {
     if (pathname.startsWith("/v/")) return undefined; // le lecteur sécurisé ne charge rien d'autre
-    const queue = [...(inApp ? APP_PAGES : [Landing, Login, Register, ForgotPassword])];
+    const queue = [...(inApp ? APP_PAGES : [Landing, Login, Register, ForgotPassword, AuthenticatedLayout, Dashboard])];
     const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 300));
     let stopped = false;
     const next = () => { if (!stopped && queue.length) queue.shift().preload().then(() => idle(next)); };
@@ -140,6 +143,7 @@ function App() {
             <Router>
               <ScrollToTop />
             <Preloader />
+            <ActivityBar />
             <ToTop />
               <AppRoutes />
             </Router>

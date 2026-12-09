@@ -344,6 +344,12 @@ export function registerPublicRoutes(r) {
     const s = viewerSession(ctx, link);
     if (!rateLimit(`ev:${s.id}`, 120, 60_000).ok) throw new HttpError(429, 'Trop d\'événements.', 'rate_limited');
     if (IGNORED_EVENTS.has(ctx.body.event_type)) return { ok: true, ignored: true };
+    // Position précisée après l'ouverture (la localisation n'a pas retardé l'accès) : chaînée au journal, sans alerte
+    if (ctx.body.event_type === 'location_update') {
+      if (!shouldAlert(`ev:${link.id}:${s.id}:location_update`, 30_000)) return { ok: true, deduped: true };
+      recordEvent({ link, event_type: 'location_update', geo: resolveGeo(ctx.req, ctx.body.geo), session_id: s.id, consent_version: s.consent_version, alert: null, notice: null });
+      return { ok: true };
+    }
     const def = Object.prototype.hasOwnProperty.call(CLIENT_EVENTS, ctx.body.event_type) ? CLIENT_EVENTS[ctx.body.event_type] : null;
     if (!def) throw badRequest('Type d\'événement inconnu.');
     const win = DEDUPE_MS[ctx.body.event_type];
