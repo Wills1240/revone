@@ -236,12 +236,17 @@ export default function FileExplorer({
     if (!total(items)) return;
     if (items.files.length === 1 && !items.folders.length) { await onDelete(mine[0].data); return; }
     const foldersOnly = !items.files.length;
+    // Fichiers contenus dans les dossiers à supprimer (sous-dossiers compris)
+    const doomed = new Set(); items.folders.forEach((id) => { doomed.add(id); descendantIds(index, id).forEach((d) => doomed.add(d)); });
+    const inside = files.filter((f) => doomed.has(f.folder_id)).length;
     const ok = await confirmAction({
       title: foldersOnly ? tr("SUPPRIMER LE DOSSIER") : tr("SUPPRIMER LA SÉLECTION"),
       message: items.folders.length === 1 && !items.files.length ? tr("Supprimer le dossier « {p0} » ?", { p0: mine[0].data.name }) : tr("Supprimer {p0} éléments ?", { p0: total(items) }),
       detail: items.files.length
-        ? tr("Les fichiers sont supprimés définitivement avec leur suivi. Le contenu des dossiers supprimés remonte dans le dossier parent.")
-        : tr("Le contenu du dossier n'est pas supprimé : il remonte dans le dossier parent."),
+        ? tr("Les fichiers sont supprimés définitivement avec leur suivi, ainsi que le contenu des dossiers supprimés.")
+        : inside > 0
+          ? tr("Le dossier, ses sous-dossiers et leurs {p0} fichiers seront supprimés définitivement avec leur suivi.", { p0: inside })
+          : tr("Le dossier et ses sous-dossiers seront supprimés définitivement."),
       confirmLabel: tr("SUPPRIMER"), variant: "danger",
     });
     if (!ok) return;
@@ -632,7 +637,8 @@ export default function FileExplorer({
                         over={isFolder && over === entry.data.id} canDrop={isFolder ? !d || canDropInto(index, entry.data.id, d) : true}
                         renaming={renaming === k} count={isFolder ? counts.get(entry.data.id) || 0 : 0}
                         shared={!isFolder && (!!sharedFileMap[entry.data.id] || !!entry.data._shared)} locationLabel={locationOf(entry)}
-                        onMore={(e) => moreMenu(e, entry)} onRenameCommit={(v) => commitRename(entry, v)} onRenameCancel={() => setRenaming(null)}
+                        onMore={(e) => moreMenu(e, entry)} selectionMode={selected.size > 0}
+                        onCheck={() => { setSelected((cur) => { const n = new Set(cur); if (n.has(k)) n.delete(k); else n.add(k); return n; }); setAnchor(k); }} onRenameCommit={(v) => commitRename(entry, v)} onRenameCancel={() => setRenaming(null)}
                         handlers={{
                           onClick: (e) => { e.stopPropagation(); clickEntry(e, k); },
                           onDoubleClick: (e) => { e.stopPropagation(); if (!coarse()) activate(entry); },

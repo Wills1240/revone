@@ -33,6 +33,16 @@ export function removeUploadByUrl(url) {
   deleteUploadRow(m[1]);
   removeStoredFile(m[1]).catch((e) => log.warn('upload.remove_failed', { id: m[1], error: e.message }));
 }
+function purgeFolderTree(ownerId, folderId) {
+  for (const ch of selectEntities('Folder', { created_by_id: ownerId, parent_id: folderId })) {
+    purgeFolderTree(ownerId, ch.id);
+    deleteEntity('Folder', ch.id);
+  }
+  for (const f of selectEntities('TrackedFile', { created_by_id: ownerId, folder_id: folderId })) {
+    deleteEntity('TrackedFile', f.id);
+    afterDelete('TrackedFile', f);
+  }
+}
 export function afterDelete(name, rec) {
   if (name === 'TrackedFile') {
     for (const l of selectEntities('ProtectedLink', { file_id: rec.id })) purgeLink(l.id);
@@ -41,15 +51,9 @@ export function afterDelete(name, rec) {
   } else if (name === 'ProtectedLink') {
     purgeLink(rec.id);
   } else if (name === 'Folder') {
-    // Supprimer un dossier ne détruit jamais son contenu : fichiers et sous-dossiers remontent d'un niveau
-    const parent = rec.parent_id || null;
-    for (const f of selectEntities('TrackedFile', { created_by_id: rec.created_by_id, folder_id: rec.id })) updateEntity('TrackedFile', f.id, { folder_id: parent });
-    for (const ch of selectEntities('Folder', { created_by_id: rec.created_by_id, parent_id: rec.id })) {
-      const taken = new Set(selectEntities('Folder', { created_by_id: rec.created_by_id }).filter((x) => (x.parent_id || null) === parent && x.id !== ch.id).map((x) => String(x.name).toLowerCase()));
-      let name = ch.name; let i = 2;
-      while (taken.has(name.toLowerCase())) name = `${ch.name} (${i++})`;
-      updateEntity('Folder', ch.id, { parent_id: parent, name });
-    }
+    // Comme sous Windows : supprimer un dossier supprime ses sous-dossiers et les fichiers qu'ils contiennent
+    // (liens, codes, collaborations et contenu chiffré inclus, selon les règles de suppression d'un fichier).
+    purgeFolderTree(rec.created_by_id, rec.id);
   }
 }
 

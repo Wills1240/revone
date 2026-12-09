@@ -191,10 +191,17 @@ try {
   r = await api('POST', '/api/explorer/move', { token: T, body: { folder_ids: [dA.id], target: dC.id } }); ok('déplacer un dossier dans son descendant refusé', r.status === 400);
   r = await api('POST', '/api/explorer/move', { token: T, body: { file_ids: [file.id], folder_ids: [dI.id], target: dC.id } }); ok('déplacement en lot', r.status === 200 && r.data.moved === 2);
   // Supprimer un dossier ne détruit jamais son contenu ; le fichier copié survit à la suppression de l'original
-  r = await ent('DELETE', 'Folder', { token: T, id: dC.id }); ok('dossier supprimé', r.status === 200);
-  r = await ent('GET', 'TrackedFile', { token: T, id: file.id }); ok('fichier remonté au dossier parent', r.data.folder_id === dB.id);
-  r = await ent('GET', 'Folder', { token: T, id: dI.id }); ok('sous-dossier remonté au dossier parent', r.data.parent_id === dB.id);
-  r = await ent('DELETE', 'TrackedFile', { token: T, id: cp }); r = await api('GET', fileUrl, { token: T }); ok('contenu conservé tant que référencé', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
+  // Supprimer un dossier supprime aussi ses sous-dossiers et les fichiers qu'ils contiennent (comme sous Windows) ;
+  // le contenu chiffré n'est effacé que si plus aucun fichier ne le référence.
+  r = await api('POST', '/api/explorer/move', { token: T, body: { file_ids: [file.id], target: null } });
+  r = await api('POST', '/api/explorer/copy', { token: T, body: { file_ids: [file.id], target: dC.id } }); const cp2 = r.data.created.files[0];
+  r = await ent('DELETE', 'Folder', { token: T, id: dA.id }); ok('dossier supprimé avec son arborescence', r.status === 200);
+  r = await ent('GET', 'Folder', { token: T, id: dC.id }); ok('sous-dossiers supprimés', r.status === 404);
+  r = await ent('GET', 'Folder', { token: T, id: dI.id }); ok('autre sous-dossier supprimé', r.status === 404);
+  r = await ent('GET', 'TrackedFile', { token: T, id: cp2 }); ok('fichier du sous-dossier supprimé', r.status === 404);
+  r = await ent('GET', 'TrackedFile', { token: T, id: cp }); ok('copie rangée dans le dossier supprimée', r.status === 404);
+  r = await ent('GET', 'TrackedFile', { token: T, id: file.id }); ok('fichier original hors du dossier conservé', r.status === 200);
+  r = await api('GET', fileUrl, { token: T }); ok('contenu conservé tant que référencé', r.status === 200 && Buffer.compare(r.data, pdf) === 0);
   // Nettoyage : le reste de la suite attend l'état initial
   for (const f of (await ent('GET', 'TrackedFile', { token: T })).data) if (!filesBefore.has(f.id)) await ent('DELETE', 'TrackedFile', { token: T, id: f.id });
   await ent('PUT', 'TrackedFile', { token: T, id: file.id, body: { folder_id: null } });

@@ -873,3 +873,9 @@ html[dir="rtl"] .lucide-arrow-up-right, html[dir="rtl"] .lucide-corner-down-righ
 .rv-lang--menu { width: 100%; height: auto; }
 .rv-lang--menu .rv-select-trigger { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .rv-lang, .rv-lang .rv-select-trigger, .rv-lang .rv-select-trigger > *, .rv-lang .rv-select-trigger > span > * { transition: none !important; } }
+
+/* Explorateur : case de sélection, visible au survol, dès qu'une sélection existe, et en permanence au toucher */
+.rv-ex-check { opacity: 0; transform: scale(0.8); transition: opacity 0.22s, transform 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+.rv-ex-check.is-visible, [role="option"]:hover .rv-ex-check, .rv-ex-check:focus-visible { opacity: 1; transform: scale(1); }
+@media (pointer: coarse) { .rv-ex-check { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-ex-check { transition: none; } }
